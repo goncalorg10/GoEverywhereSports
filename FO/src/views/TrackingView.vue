@@ -306,10 +306,35 @@
   display: inline-block;
 }
 
-@media(max-width: 768px) {
-  .tracking-header .flex { flex-direction: column; align-items: flex-start; }
-  .timeline { flex-direction: column; gap: 2rem; }
+@media (max-width: 900px) {
+  .tracking-header { flex-direction: column; align-items: stretch; gap: 1rem; padding: 1.25rem 1.5rem; }
+  .tracking-header > .flex { align-items: center; }
+  .map-area { height: 320px; }
+  .map-widgets { padding: 1rem; }
+  .widget-top-left { top: 1rem; left: 1rem; }
+  .widget-top-left .title-medium { font-size: 1.1rem; }
+  .arrival-widget { top: 1rem; right: 1rem; padding: 0.65rem 1rem; font-size: 0.8rem; }
+  .arrival-widget .title-medium { font-size: 0.95rem; }
+  .distance-tooltip { display: none; }
+  .timeline-area { padding: 2rem 1.5rem; }
+  .timeline { flex-direction: column; gap: 1.25rem; align-items: flex-start; }
+  .timeline-step { flex-direction: row; width: 100%; text-align: left; gap: 0.75rem; }
+  .timeline-step p { margin-top: 0 !important; }
+  .step-icon { width: 2.75rem; height: 2.75rem; font-size: 1rem; }
   .timeline-line { display: none; }
-  .tracking-footer .flex { flex-direction: column; gap: 1rem; align-items: flex-start; }
+  .tracking-footer { padding: 1.25rem 1.5rem; }
+  .tracking-footer .flex.justify-between { flex-direction: column; gap: 1.25rem; align-items: flex-start; }
+  .actions { flex-wrap: wrap; width: 100%; }
+  .contactar-btn { flex: 1; text-align: center; padding: 0.85rem 1rem; font-size: 0.7rem; }
+}
+
+@media (max-width: 600px) {
+  .map-area { height: 240px; }
+  .widget-top-left { display: none; }
+  .arrival-widget { top: 0.75rem; right: 0.75rem; padding: 0.5rem 0.9rem; }
+  .arrival-widget .title-medium { font-size: 0.85rem; }
+  .courier-info { width: 100%; }
+  .actions { gap: 0.5rem; }
+  .status-badge-gray { font-size: 0.65rem; padding: 0.4rem 0.75rem; }
 }
 </style>

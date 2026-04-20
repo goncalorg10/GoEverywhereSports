@@ -324,8 +324,26 @@ import { RouterLink } from 'vue-router'
   opacity: 0.8;
 }
 
-@media(max-width: 768px) {
-  .courier-card { flex-direction: column; gap: 1rem; border-radius: var(--radius-md); text-align: center; }
-  .chat-container { padding: 2rem 5%; }
+@media (max-width: 900px) {
+  .contact-header { padding: 1rem 1.25rem; }
+  .header-left h1 { display: none; }
+  .courier-card { flex-direction: column; gap: 1rem; border-radius: var(--radius-lg); text-align: center; padding: 1.25rem; }
+  .c-left, .c-right { width: 100%; justify-content: center; flex-wrap: wrap; }
+  .eta-box { text-align: center; }
+  .chat-container { padding: 1.5rem 5%; }
+  .msg-row { max-width: 85%; }
+}
+
+@media (max-width: 600px) {
+  .header-right .icon-btn:first-child { display: none; }
+  .c-right { flex-direction: column; gap: 1rem; }
+  .btn-rounded { width: 100%; justify-content: center; padding: 0.85rem 1rem; }
+  .chat-container { padding: 1rem 1.25rem; }
+  .msg-row { max-width: 90%; }
+  .msg-bubble { padding: 0.85rem 1.25rem; font-size: 0.85rem; }
+  .chat-input { padding: 1.1rem 4rem 1.1rem 1.25rem; font-size: 0.9rem; }
+  .send-btn { width: 2.5rem; height: 2.5rem; right: 0.5rem; }
+  .quick-chip { padding: 0.6rem 1.1rem; font-size: 0.7rem; }
+  .input-area { padding-bottom: 1.25rem; }
 }
 </style>

@@ -32,7 +32,7 @@
       <!-- Encomenda 1 -->
       <div class="order-card">
         <div class="order-logo">
-          <img src="https://placehold.co/80x80/000000/ffffff?text=D&font=Outfit" alt="Decathlon" class="rounded-full" />
+          <img src="/images/logos/logo-decathlon.png" alt="Decathlon" class="rounded-full" />
         </div>
         
         <div class="order-info">
@@ -59,7 +59,7 @@
       <!-- Encomenda 2 -->
       <div class="order-card">
         <div class="order-logo">
-          <img src="https://placehold.co/80x80/000000/ffffff?text=JD&font=Outfit" alt="JD Sports" class="rounded-full" />
+          <img src="/images/logos/logo-jd.png" alt="JD Sports" class="rounded-full" />
         </div>
         
         <div class="order-info">
@@ -87,7 +87,7 @@
       <!-- Encomenda 3 -->
       <div class="order-card">
         <div class="order-logo">
-          <img src="https://placehold.co/80x80/ffffff/e5002b?text=SD&font=Outfit" alt="Sports Direct" class="rounded-full" style="border: 1px solid #eee;" />
+          <img src="/images/logos/logo-sports_direct.png" alt="Sports Direct" class="rounded-full" style="border: 1px solid #eee;" />
         </div>
         
         <div class="order-info">
@@ -253,12 +253,37 @@
   font-weight: 700;
 }
 
-@media(max-width: 768px) {
+.order-logo img {
+  object-fit: contain;
+  padding: 0.35rem;
+}
+
+@media (max-width: 900px) {
+  .filters-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+  .search-wrap { max-width: none; }
+  .sort-wrap { align-self: flex-start; }
   .order-card {
     flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.5rem;
   }
-  .hidden-mobile {
-    display: none;
+  .hidden-mobile { display: none; }
+  .order-actions { min-width: 0; width: 100%; flex-direction: row; justify-content: space-between; align-items: center; }
+  .order-actions h2 { margin-bottom: 0; }
+}
+
+@media (max-width: 600px) {
+  .order-card {
+    padding: 1.25rem;
+    gap: 0.75rem;
   }
+  .order-logo img { width: 56px; height: 56px; }
+  .order-info { min-width: 0; flex-basis: calc(100% - 72px); }
+  .order-actions h2 { font-size: 1.25rem; }
+  .btn-sm { padding: 0.6rem 1rem; font-size: 0.7rem; }
 }
 </style>

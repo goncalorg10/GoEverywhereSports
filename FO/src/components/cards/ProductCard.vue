@@ -1,6 +1,8 @@
 <script setup>
 import { RouterLink } from 'vue-router'
-import { defineProps } from 'vue'
+import { defineProps, ref } from 'vue'
+import { addToCart } from '@/stores/cart'
+import { stores } from '@/data/mockData'
 
 const props = defineProps({
   product: {
@@ -17,23 +19,41 @@ const props = defineProps({
   }
 })
 
-// Adicionar um delay de animação escalonado dependendo do index.
 const staggerClass = `stagger-${(props.index % 5) + 1}`
+const justAdded = ref(false)
+
+function handleAdd(e) {
+  e.preventDefault()
+  e.stopPropagation()
+  const store = stores.find(s => s.id === props.storeId)
+  addToCart({
+    storeId: props.storeId,
+    storeName: store?.name || props.storeId,
+    productId: props.product.id,
+    name: props.product.name,
+    image: props.product.image,
+    price: props.product.price,
+    quantity: 1
+  })
+  justAdded.value = true
+  setTimeout(() => { justAdded.value = false }, 1200)
+}
 </script>
 
 <template>
-  <div class="product-card animate-fade-up shadow-premium" :class="staggerClass">
+  <div class="product-card animate-fade-up" :class="staggerClass">
     <RouterLink :to="`/lojas/${storeId}/produto/${product.id}`" class="product-card-inner">
       <div class="product-img">
         <img :src="product.image" :alt="product.name" />
       </div>
       <div class="product-info">
-        <h3 class="font-bold text-body mb-2">{{ product.name }}</h3>
-        <p class="text-xs opacity-70 clamp-2">{{ product.description }}</p>
+        <h3 class="product-name">{{ product.name }}</h3>
+        <p class="product-desc">{{ product.description }}</p>
         <div class="product-footer">
-          <span class="price title-small">€{{ product.price.toFixed(2).replace('.', ',') }}</span>
-          <button class="add-btn" aria-label="Adicionar">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+          <span class="product-price">€{{ product.price.toFixed(2).replace('.', ',') }}</span>
+          <button class="add-btn" :class="{ 'just-added': justAdded }" aria-label="Adicionar ao carrinho" @click="handleAdd">
+            <svg v-if="!justAdded" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
           </button>
         </div>
       </div>
@@ -43,10 +63,16 @@ const staggerClass = `stagger-${(props.index % 5) + 1}`
 
 <style scoped>
 .product-card {
-  background-color: var(--color-surface);
-  border-radius: var(--radius-md);
+  background-color: var(--color-white);
+  border-radius: var(--radius-lg);
   overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.05);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.1);
 }
 
 .product-card-inner {
@@ -58,7 +84,7 @@ const staggerClass = `stagger-${(props.index % 5) + 1}`
 }
 
 .product-img {
-  background-color: #fcf9f5;
+  background-color: #f8f4f0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -67,13 +93,13 @@ const staggerClass = `stagger-${(props.index % 5) + 1}`
 
 .product-img img {
   width: 100%;
-  aspect-ratio: 1.2;
+  aspect-ratio: 4/3;
   object-fit: cover;
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .product-card:hover .product-img img {
-  transform: scale(1.08); /* Efeito muito sharp na imagem */
+  transform: scale(1.06);
 }
 
 .product-info {
@@ -83,34 +109,51 @@ const staggerClass = `stagger-${(props.index % 5) + 1}`
   flex: 1;
 }
 
-.clamp-2 {
+.product-name {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 0.5rem;
+}
+
+.product-desc {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  opacity: 0.6;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
+  flex: 1;
 }
 
 .product-footer {
-  margin-top: auto;
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 
+.product-price {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
 .add-btn {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background-color: var(--color-gray-light);
+  background-color: var(--color-surface);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.25s ease;
   color: var(--color-text);
   border: none;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .product-card:hover .add-btn {
@@ -119,9 +162,9 @@ const staggerClass = `stagger-${(props.index % 5) + 1}`
   transform: scale(1.1);
 }
 
-.text-xs { font-size: 0.75rem; font-weight: 700; }
-.text-body { font-size: 1.125rem; }
-.font-bold { font-weight: 700; }
-.mb-2 { margin-bottom: 0.5rem; }
-.opacity-70 { opacity: 0.7; }
+.add-btn.just-added {
+  background-color: #2a7a4f;
+  color: var(--color-white);
+  transform: scale(1.1);
+}
 </style>

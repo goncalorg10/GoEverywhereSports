@@ -11,7 +11,7 @@
       </div>
 
       <div class="image-banner mb-lg animate-fade-up stagger-1">
-        <img src="https://placehold.co/1200x500/1a1614/ffffff?text=ESTAFETA+EM+MOVIMENTO&font=Outfit" alt="Estafeta" class="w-full rounded-lg" />
+        <img src="/images/heroes/hero-player.png" alt="Estafeta" class="w-full rounded-lg" />
       </div>
 
       <div class="about-grid mb-lg">
@@ -218,5 +218,28 @@
   align-items: center;
   justify-content: center;
   font-size: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .pt-large { padding-top: 2.5rem; }
+  .mb-lg { margin-bottom: 3rem; }
+  .p-lg { padding: 2rem; }
+  .image-banner img { height: 300px; }
+  .about-grid { flex-direction: column; gap: 2.5rem; align-items: stretch; }
+  .areas-grid { grid-template-columns: repeat(2, 1fr); }
+  .como-funciona .flex { flex-wrap: wrap; gap: 2rem 1rem; justify-content: center; }
+  .step { width: calc(50% - 0.75rem); }
+}
+
+@media (max-width: 600px) {
+  .about-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat-box { padding: 1.25rem; aspect-ratio: 1; }
+  .areas-grid { grid-template-columns: 1fr; gap: 1rem; }
+  .area-card { padding: 1.5rem 1.25rem; }
+  .p-lg { padding: 1.5rem; }
+  .image-banner img { height: 220px; }
+  .step { width: 100%; }
+  .mission-vision.grid-2 { grid-template-columns: 1fr !important; gap: 1rem; }
+  .mv-card { padding: 1.5rem; }
 }
 </style>

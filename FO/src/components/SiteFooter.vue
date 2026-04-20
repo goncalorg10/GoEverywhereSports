@@ -64,4 +64,11 @@
 .footer-nav a:hover {
   opacity: 1;
 }
+
+@media (max-width: 600px) {
+  .site-footer { padding: 2.5rem 0; margin-top: 2.5rem; }
+  .footer-inner { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+  .footer-nav ul { flex-wrap: wrap; gap: 1rem 1.5rem; }
+  .copyright { font-size: 0.7rem; }
+}
 </style>
