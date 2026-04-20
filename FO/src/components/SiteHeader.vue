@@ -36,10 +36,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
     <div class="container header-inner">
       <!-- Logo -->
       <RouterLink to="/" class="logo">
-        <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
-          <rect width="40" height="40" rx="8" fill="var(--color-accent)"/>
-          <text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle" fill="white" font-size="10" font-weight="900" font-family="Outfit,sans-serif">GE</text>
-        </svg>
+        <img src="/images/logos/goeverywhere.png" alt="GoEverywhere" class="header-logo" />
       </RouterLink>
 
       <!-- Desktop Nav -->
@@ -159,6 +156,12 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
   display: flex;
   align-items: center;
   flex-shrink: 0;
+}
+
+.header-logo {
+  height: 34px;
+  width: auto;
+  object-fit: contain;
 }
 
 .main-nav {

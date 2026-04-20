@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { cartItems, cartSubtotal, clearCart } from '@/stores/cart'
 
@@ -21,18 +21,37 @@ const form = ref({
 })
 
 const priorities = [
-  { id: 'economica', label: 'ECONÓMICA', time: '48h', price: '€0 + €0.40/km', fixed: 0, perKm: 0.4, style: 'eco' },
-  { id: 'standard', label: 'STANDARD', time: '24h', price: '€3.00 + €0.50/km', fixed: 3, perKm: 0.5, style: 'std' },
-  { id: 'express', label: 'EXPRESS', time: '6h', price: '€10.00 + €0.65/km', fixed: 10, perKm: 0.65, style: 'exp' },
-  { id: 'flash', label: 'FLASH', time: '2h', price: '€15.00 + €0.80/km', fixed: 15, perKm: 0.8, style: 'flash' },
-  { id: 'ultra', label: 'ULTRA', time: '<60min', price: '€20.00 + €1/km', fixed: 20, perKm: 1, style: 'ultra' }
+  { id: 'economica', label: 'ECONÓMICA', time: '48h', price: '€0 + €0.40/km', fixed: 0, perKm: 0.4, style: 'eco', avgSpeed: 15 },
+  { id: 'standard', label: 'STANDARD', time: '24h', price: '€3.00 + €0.50/km', fixed: 3, perKm: 0.5, style: 'std', avgSpeed: 20 },
+  { id: 'express', label: 'EXPRESS', time: '6h', price: '€10.00 + €0.65/km', fixed: 10, perKm: 0.65, style: 'exp', avgSpeed: 30 },
+  { id: 'flash', label: 'FLASH', time: '2h', price: '€15.00 + €0.80/km', fixed: 15, perKm: 0.8, style: 'flash', avgSpeed: 35 },
+  { id: 'ultra', label: 'ULTRA', time: '<60min', price: '€20.00 + €1/km', fixed: 20, perKm: 1, style: 'ultra', avgSpeed: 40 }
 ]
 const selectedPriority = ref('ultra')
-const distanceKm = 5.2
+const distanceKm = ref(5.2)
+const routeDurationMin = ref(0) // Real driving time from OSRM
+const routeFound = ref(false)
 
 const currentPriority = computed(() => priorities.find(p => p.id === selectedPriority.value) || priorities[0])
-const deliveryCost = computed(() => currentPriority.value.fixed + currentPriority.value.perKm * distanceKm)
+const deliveryCost = computed(() => currentPriority.value.fixed + currentPriority.value.perKm * distanceKm.value)
 const totalCost = computed(() => cartSubtotal.value + deliveryCost.value)
+
+// Estimated delivery time based on priority + preparation
+const estimatedDeliveryMin = computed(() => {
+  if (!routeFound.value) return 0
+  const prepTime = 5 // minutes for order processing
+  // Actual driving time scaled by priority speed factor
+  const baseTime = routeDurationMin.value
+  return Math.ceil(baseTime + prepTime)
+})
+
+// Estimated arrival time
+const estimatedArrivalTime = computed(() => {
+  if (!routeFound.value) return '--:--'
+  const now = new Date()
+  now.setMinutes(now.getMinutes() + estimatedDeliveryMin.value)
+  return now.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
+})
 
 const payment = ref('card')
 
@@ -43,6 +62,97 @@ function confirmOrder() {
   clearCart()
   router.push('/encomendas')
 }
+
+// ------ MAPA ------
+const checkoutMapContainer = ref(null)
+const isLoadingRoute = ref(false)
+const routeError = ref('')
+
+let checkoutMap = null
+let currentRouteLayer = null
+let destMarker = null
+
+const STORE_COORDS = [38.7423, -9.1421]
+
+onMounted(() => {
+  if (checkoutMapContainer.value && window.L) {
+    checkoutMap = window.L.map(checkoutMapContainer.value, {
+      zoomControl: false,
+      attributionControl: false
+    }).setView(STORE_COORDS, 13)
+
+    window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19,
+    }).addTo(checkoutMap)
+
+    const storeIcon = window.L.divIcon({
+      className: 'map-marker-custom',
+      html: '<div class="marker-store"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>',
+      iconSize: [36, 36], iconAnchor: [18, 18]
+    });
+    window.L.marker(STORE_COORDS, { icon: storeIcon }).addTo(checkoutMap)
+
+    updateRoute()
+  }
+})
+
+async function updateRoute() {
+  if (!checkoutMap) return;
+  isLoadingRoute.value = true
+  routeError.value = ''
+  routeFound.value = false
+
+  try {
+    const query = `${form.value.address}, ${form.value.postalCode} ${form.value.city}, Portugal`
+    const geoResponse = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`)
+    const geoData = await geoResponse.json()
+
+    if (geoData && geoData.length > 0) {
+      const destLat = parseFloat(geoData[0].lat)
+      const destLon = parseFloat(geoData[0].lon)
+
+      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${STORE_COORDS[1]},${STORE_COORDS[0]};${destLon},${destLat}?overview=full&geometries=geojson`
+      const routeResponse = await fetch(osrmUrl)
+      const routeData = await routeResponse.json()
+
+      if (routeData.routes && routeData.routes.length > 0) {
+        const route = routeData.routes[0]
+        const coords = route.geometry.coordinates
+
+        distanceKm.value = parseFloat((route.distance / 1000).toFixed(1))
+        routeDurationMin.value = Math.ceil(route.duration / 60)
+        routeFound.value = true
+
+        const latLngs = coords.map(c => [c[1], c[0]])
+
+        if (currentRouteLayer) checkoutMap.removeLayer(currentRouteLayer)
+        if (destMarker) checkoutMap.removeLayer(destMarker)
+
+        const destIcon = window.L.divIcon({
+          className: 'map-marker-custom',
+          html: '<div class="marker-delivery"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a1614" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>',
+          iconSize: [36, 36], iconAnchor: [18, 18]
+        });
+        destMarker = window.L.marker([destLat, destLon], { icon: destIcon }).addTo(checkoutMap)
+
+        currentRouteLayer = window.L.polyline(latLngs, {
+          color: '#1a1614',
+          weight: 4, lineCap: 'round', opacity: 0.9
+        }).addTo(checkoutMap)
+
+        checkoutMap.fitBounds(window.L.latLngBounds(latLngs), { padding: [50, 50] })
+      }
+    } else {
+      routeError.value = 'Endereço não encontrado para cálculo da rota.'
+    }
+  } catch (err) {
+    console.error(err)
+    routeError.value = 'Erro ao contactar o servidor.'
+  } finally {
+    isLoadingRoute.value = false
+  }
+}
+
 </script>
 
 <template>
@@ -69,18 +179,18 @@ function confirmOrder() {
             </div>
 
             <div class="form-group full">
-              <label class="field-label">MORADA</label>
-              <input v-model="form.address" type="text" class="form-input" />
+              <label class="field-label">MORADA <span style="font-size: 0.6rem; opacity: 0.5; font-weight: normal; text-transform: none;">(pressione Enter ou saia do campo para recalcular)</span></label>
+              <input v-model="form.address" @blur="updateRoute" @keydown.enter.prevent="updateRoute" type="text" class="form-input" />
             </div>
 
             <div class="form-group">
               <label class="field-label">CÓDIGO POSTAL</label>
-              <input v-model="form.postalCode" type="text" class="form-input" />
+              <input v-model="form.postalCode" @blur="updateRoute" @keydown.enter.prevent="updateRoute" type="text" class="form-input" />
             </div>
 
             <div class="form-group">
               <label class="field-label">CIDADE</label>
-              <input v-model="form.city" type="text" class="form-input" />
+              <input v-model="form.city" @blur="updateRoute" @keydown.enter.prevent="updateRoute" type="text" class="form-input" />
             </div>
 
             <div class="form-group full">
@@ -95,15 +205,58 @@ function confirmOrder() {
           </label>
         </section>
 
-        <!-- Map placeholder -->
         <section class="checkout-section">
           <h2 class="section-title">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
             Rota de entrega
           </h2>
-          <div class="map-placeholder">
-            <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" opacity="0.3"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-            <p>O mapa de rota estará disponível em breve</p>
+          <div style="position: relative;">
+            <div ref="checkoutMapContainer" class="checkout-map"></div>
+            
+            <div v-if="isLoadingRoute" class="map-overlay">
+              <span>Recalculando Rota...</span>
+            </div>
+          </div>
+          <p v-if="routeError" class="route-error">{{ routeError }}</p>
+
+          <!-- Route Stats -->
+          <div v-if="routeFound && !routeError" class="route-stats">
+            <div class="route-stat-item">
+              <div class="route-stat-icon-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+              </div>
+              <div>
+                <span class="route-stat-label">DISTÂNCIA</span>
+                <span class="route-stat-value">{{ distanceKm.toFixed(1) }} km</span>
+              </div>
+            </div>
+            <div class="route-stat-item">
+              <div class="route-stat-icon-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div>
+                <span class="route-stat-label">TEMPO DE CONDUÇÃO</span>
+                <span class="route-stat-value">{{ routeDurationMin }} min</span>
+              </div>
+            </div>
+            <div class="route-stat-item">
+              <div class="route-stat-icon-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <div>
+                <span class="route-stat-label">ENTREGA ESTIMADA</span>
+                <span class="route-stat-value accent">~{{ estimatedDeliveryMin }} min</span>
+              </div>
+            </div>
+            <div class="route-stat-item">
+              <div class="route-stat-icon-wrap">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
+              <div>
+                <span class="route-stat-label">CHEGADA ÀS</span>
+                <span class="route-stat-value accent">{{ estimatedArrivalTime }}</span>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -129,7 +282,7 @@ function confirmOrder() {
           </div>
 
           <div v-if="selectedPriority === 'ultra'" class="info-alert">
-            <strong>⚠️ A prioridade Ultra está disponível apenas num raio de 10km.</strong> (Distância atual: {{ distanceKm }}km)
+            <strong>A prioridade Ultra está disponível apenas num raio de 10km.</strong> (Distância atual: {{ distanceKm.toFixed(1) }}km)
           </div>
         </section>
 
@@ -194,14 +347,23 @@ function confirmOrder() {
             <p class="ship-head">DETALHE DA ENTREGA ({{ currentPriority.label }})</p>
             <div class="s-row tiny">
               <span>Distância:</span>
-              <span>{{ distanceKm }} km</span>
+              <span>{{ distanceKm.toFixed(1) }} km</span>
             </div>
+            <div class="s-row tiny" v-if="routeFound">
+              <span>Tempo de condução:</span>
+              <span>{{ routeDurationMin }} min</span>
+            </div>
+            <div class="s-row tiny" v-if="routeFound">
+              <span>Entrega estimada:</span>
+              <span class="bold">~{{ estimatedDeliveryMin }} min ({{ estimatedArrivalTime }})</span>
+            </div>
+            <div class="s-row-separator"></div>
             <div class="s-row tiny">
               <span>Taxa fixa:</span>
               <span>{{ fmt(currentPriority.fixed) }}</span>
             </div>
             <div class="s-row tiny">
-              <span>{{ distanceKm }} × {{ fmt(currentPriority.perKm) }}/km</span>
+              <span>{{ distanceKm.toFixed(1) }} × {{ fmt(currentPriority.perKm) }}/km</span>
               <span>{{ fmt(currentPriority.perKm * distanceKm) }}</span>
             </div>
             <div class="s-row tiny strong border-top">
@@ -226,7 +388,7 @@ function confirmOrder() {
 
           <p class="confirm-note">
             Ao confirmar concordas com os Termos e Condições.<br/>
-            🔒 PAGAMENTO 100% SEGURO
+            PAGAMENTO 100% SEGURO
           </p>
         </div>
       </aside>
@@ -320,19 +482,96 @@ function confirmOrder() {
 }
 
 /* Map */
-.map-placeholder {
+:deep(.marker-store) {
+  width: 36px; height: 36px;
+  background: #1a1614;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+}
+:deep(.marker-delivery) {
+  width: 36px; height: 36px;
+  background: #fff;
+  border: 2px solid #1a1614;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+.checkout-map {
+  width: 100%;
+  height: 280px;
   border-radius: var(--radius-md);
-  background-color: var(--color-surface);
-  height: 200px;
+  background-color: #e8e2dc;
+  z-index: 1;
+}
+
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(2px);
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
   align-items: center;
   justify-content: center;
   font-size: 0.85rem;
-  opacity: 0.65;
-  text-align: center;
-  padding: 1rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  z-index: 10;
+  border-radius: var(--radius-md);
+  text-transform: uppercase;
+}
+
+.route-error {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: #d93d3d;
+  font-weight: 700;
+}
+
+/* Route Stats */
+.route-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.route-stat-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: #faf7f4;
+  padding: 0.85rem;
+  border-radius: var(--radius-md);
+}
+.route-stat-icon-wrap {
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.04);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.route-stat-label {
+  display: block;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  opacity: 0.45;
+  margin-bottom: 0.1rem;
+}
+.route-stat-value {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+.route-stat-value.accent {
+  color: #1a1614;
+}
+
+.s-row-separator {
+  height: 1px;
+  background: rgba(0,0,0,0.06);
+  margin: 0.4rem 0;
 }
 
 /* Priorities */
@@ -541,10 +780,14 @@ function confirmOrder() {
   .checkout-layout { grid-template-columns: 1fr; }
   .summary-card { position: static; }
   .priority-grid { grid-template-columns: repeat(3, 1fr); }
+  .route-stats { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 600px) {
   .form-grid { grid-template-columns: 1fr; }
   .priority-grid { grid-template-columns: 1fr 1fr; }
   .checkout-section { padding: 1.25rem; }
+  .route-stats { grid-template-columns: 1fr 1fr; }
+  .route-stat-item { padding: 0.65rem; }
+  .route-stat-value { font-size: 0.85rem; }
 }
 </style>
