@@ -1,0 +1,13 @@
+:root {
+  --cor-primaria: #2C1A0E;
+  --cor-fundo: #EAE6DF;
+  --cor-fundo-card: #F5F2EE;
+  --cor-fundo-input: #F0EDE8;
+  --cor-texto-principal: #1A1208;
+  --cor-texto-secundario: #8C7B6B;
+  --cor-sucesso: #4CAF50;
+  --cor-erro: #E53935;
+  --border-radius-botoes: 50px;
+  --border-radius-cards: 16px;
+  --border-radius-inputs: 14px;
+}
