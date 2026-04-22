@@ -1,0 +1,43 @@
+{
+    "kind": "collectionType",
+    "collectionName": "courier_profiles",
+    "info": {
+        "singularName": "courier-profile",
+        "pluralName": "courier-profiles",
+        "displayName": "Courier Profile (Estafeta)"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "user": {
+            "type": "relation",
+            "relation": "oneToOne",
+            "target": "plugin::users-permissions.user"
+        },
+        "phone": {
+            "type": "string"
+        },
+        "vehicle": {
+            "type": "enumeration",
+            "enum": ["bike", "moto", "car", "van"],
+            "default": "moto"
+        },
+        "rating": {
+            "type": "decimal",
+            "default": 5.0
+        },
+        "totalDeliveries": {
+            "type": "integer",
+            "default": 0
+        },
+        "isAvailable": {
+            "type": "boolean",
+            "default": false
+        },
+        "currentLocation": {
+            "type": "json"
+        }
+    }
+}

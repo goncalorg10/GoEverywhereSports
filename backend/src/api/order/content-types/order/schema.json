@@ -1,0 +1,76 @@
+{
+    "kind": "collectionType",
+    "collectionName": "orders",
+    "info": {
+        "singularName": "order",
+        "pluralName": "orders",
+        "displayName": "Order (Encomenda)"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "orderNumber": {
+            "type": "string",
+            "required": true
+        },
+        "customerName": {
+            "type": "string",
+            "required": true
+        },
+        "customerAddress": {
+            "type": "string",
+            "required": true
+        },
+        "totalAmount": {
+            "type": "decimal",
+            "required": true
+        },
+        "priority": {
+            "type": "enumeration",
+            "enum": [
+                "economica",
+                "standard",
+                "express",
+                "flash",
+                "ultra"
+            ],
+            "default": "standard",
+            "required": true
+        },
+        "status": {
+            "type": "enumeration",
+            "enum": [
+                "confirmed",
+                "pickup",
+                "transit",
+                "delivered",
+                "canceled"
+            ],
+            "default": "confirmed",
+            "required": true
+        },
+        "items": {
+            "type": "json"
+        },
+        "user": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::users-permissions.user"
+        },
+        "notes": {
+            "type": "text"
+        },
+        "courier": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::courier-profile.courier-profile"
+        },
+        "store": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::store.store"
+        }
+    }
+}
