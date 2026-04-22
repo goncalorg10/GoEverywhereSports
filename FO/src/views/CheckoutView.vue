@@ -13,8 +13,8 @@ onMounted(() => {
 
 const form = ref({
   name: 'Ricardo Silva',
-  address: 'Avenida da Liberdade, 120, 3º Esq',
-  postalCode: '1250-146',
+  address: 'Avenida Eusébio da Silva Ferreira',
+  postalCode: '1500-313',
   city: 'Lisboa',
   phone: '+351 912 345 678',
   saveAddress: true

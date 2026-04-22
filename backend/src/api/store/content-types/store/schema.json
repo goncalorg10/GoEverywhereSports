@@ -1,0 +1,42 @@
+{
+    "kind": "collectionType",
+    "collectionName": "stores",
+    "info": {
+        "singularName": "store",
+        "pluralName": "stores",
+        "displayName": "Store (Loja)",
+        "description": "Lojas físicas parceiras (ex: Decathlon)"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "name": {
+            "type": "string",
+            "required": true
+        },
+        "address": {
+            "type": "string",
+            "required": true
+        },
+        "coordinates": {
+            "type": "json"
+        },
+        "isActive": {
+            "type": "boolean",
+            "default": true
+        },
+        "logo": {
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": ["images"]
+        },
+        "category": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::category.category"
+        }
+    }
+}

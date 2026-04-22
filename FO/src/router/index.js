@@ -63,6 +63,11 @@ const router = createRouter({
             path: '/tracking/contactar',
             name: 'contactar-estafeta',
             component: () => import('../views/ContactCourierView.vue')
+        },
+        {
+            path: '/parceiro/painel',
+            name: 'partner-dashboard',
+            component: () => import('../views/PartnerDashboardView.vue')
         }
     ]
 })
