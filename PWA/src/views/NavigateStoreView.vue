@@ -25,8 +25,8 @@
           </svg>
         </div>
         <div class="row-texts">
-          <p class="title-text">DECATHLON</p>
-          <p class="subtitle-text">Rua Garrett 12, Lisboa</p>
+          <p class="title-text">{{ storeName }}</p>
+          <p class="subtitle-text">{{ storeAddress }}</p>
         </div>
       </div>
 
@@ -37,7 +37,7 @@
           height="100%" 
           frameborder="0" 
           style="border:0;" 
-          src="https://maps.google.com/maps?q=Av.+Liberdade+190,+Lisboa&t=&z=14&ie=UTF8&iwloc=&output=embed" 
+          :src="mapUrl" 
           allowfullscreen>
         </iframe>
       </div>
@@ -63,10 +63,20 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 
 const router = useRouter()
+const route = useRoute()
+
+const storeName = computed(() => route.query.storeName || 'Loja')
+const storeAddress = computed(() => route.query.storeAddress || '')
+
+const mapUrl = computed(() => {
+  if (!storeAddress.value) return ''
+  return `https://maps.google.com/maps?q=${encodeURIComponent(storeAddress.value)}&t=&z=14&ie=UTF8&iwloc=&output=embed`
+})
 
 const goBack = () => {
   router.go(-1)

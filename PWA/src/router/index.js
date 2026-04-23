@@ -13,16 +13,16 @@ const routes = [
   { path: '/update-status', component: () => import('../views/UpdateStatusView.vue') },
   { path: '/update-status-recolhido', component: () => import('../views/UpdateStatusRecolhidoView.vue') },
   { path: '/update-status-a-caminho', component: () => import('../views/UpdateStatusACaminhoView.vue') },
-  { path: '/navigate-store', component: () => import('../views/NavigateStoreView.vue') },
+  { path: '/navigate-store', name: 'navigate-store', component: () => import('../views/NavigateStoreView.vue') },
   { path: '/navigate-client', component: () => import('../views/NavigateClientView.vue') },
   { path: '/confirm-delivery', component: () => import('../views/ConfirmDeliveryView.vue') },
   { path: '/proof-delivery', component: () => import('../views/ProofDeliveryView.vue') },
   { path: '/delivery-success', component: () => import('../views/DeliverySuccessView.vue') },
   { path: '/exchange-size', component: () => import('../views/ExchangeSizeView.vue') },
   { path: '/exchange-success', component: () => import('../views/ExchangeSuccessView.vue') },
-  { path: '/history', component: () => import('../views/HistoryView.vue') },
-  { path: '/profile', component: () => import('../views/ProfileView.vue') },
-  { path: '/profile/edit', component: () => import('../views/ProfileEditView.vue') }
+  { path: '/history', component: () => import('../views/HistoricoView.vue') },
+  { path: '/profile', component: () => import('../views/PerfilView.vue') },
+  { path: '/profile/edit', component: () => import('../views/EditarPerfilView.vue') }
 ]
 
 const router = createRouter({

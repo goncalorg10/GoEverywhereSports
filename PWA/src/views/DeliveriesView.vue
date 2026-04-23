@@ -69,9 +69,9 @@
 
           <div class="card-actions">
             <button @click="goToDetail(1)" class="btn-primary-card">Continuar Entrega</button>
-            <button @click="goToMap(1)" class="btn-map">
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
+            <button @click="goToMap({ id: 1, name: 'SPORTS DIRECT', address: 'R. Quinta de Passos 133, Braga' })" class="btn-map">
+              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2C1A0E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
                 <circle cx="12" cy="10" r="3"/>
               </svg>
             </button>
@@ -111,9 +111,9 @@
 
           <div class="card-actions">
             <button @click="goToDetail(delivery.id)" class="btn-primary-card">Ver Detalhes</button>
-            <button @click="goToMap(delivery.id)" class="btn-map">
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
+            <button @click="goToMap(delivery)" class="btn-map">
+              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2C1A0E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
                 <circle cx="12" cy="10" r="3"/>
               </svg>
             </button>
@@ -155,8 +155,15 @@ const goToDetail = (id) => {
   router.push(`/deliveries/${id}`)
 }
 
-const goToMap = (id) => {
-  router.push('/navigate-store')
+const goToMap = (delivery) => {
+  router.push({
+    name: 'navigate-store',
+    query: {
+      storeName: delivery.name,
+      storeAddress: delivery.address,
+      deliveryId: delivery.id
+    }
+  })
 }
 </script>
 
@@ -423,19 +430,20 @@ const goToMap = (id) => {
 .delivery-card .card-actions .btn-map {
   width: 52px;
   height: 52px;
-  background-color: transparent;
-  border: 2px solid var(--cor-texto-principal);
+  background-color: #FFFFFF;
+  border: 1px solid #E0DDD6;
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--cor-texto-principal);
   cursor: pointer;
   transition: background-color 0.2s;
 }
 
 .delivery-card .card-actions .btn-map svg {
-  stroke-width: 2.5px;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
 }
 
 .delivery-card .card-actions .btn-map:hover {
