@@ -4,7 +4,7 @@
     <header class="app-header">
       <div class="header-content">
         <div class="user-info">
-          <p class="brand">GOEVERYWHERE SPORTS</p>
+          <img :src="logoUrl" alt="GoEverywhere Sports" class="brand-logo" />
           <h1 class="user-name">João Silva</h1>
         </div>
         <div class="notification-btn">
@@ -131,6 +131,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
+import logoUrl from '../../../BO/public/images/logos/goeverywhere.png'
 
 const router = useRouter()
 
@@ -171,10 +172,10 @@ const goToMap = (delivery) => {
 .deliveries-view {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--cor-fundo);
   /* Espaço para o BottomNav fixo não tapar o último card */
-  padding-bottom: 96px; 
+  padding-bottom: 110px; 
 }
 
 .app-header {
@@ -191,11 +192,10 @@ const goToMap = (delivery) => {
   align-items: center;
 }
 
-.app-header .user-info .brand {
-  font-size: 10px;
-  font-weight: 800;
-  color: var(--cor-texto-secundario);
-  letter-spacing: 1px;
+.app-header .user-info .brand-logo {
+  height: 24px;
+  width: auto;
+  object-fit: contain;
   margin-bottom: 2px;
 }
 

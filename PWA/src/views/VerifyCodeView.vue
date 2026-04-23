@@ -1,7 +1,7 @@
 <template>
   <div class="auth-view">
     <header class="auth-header">
-      <img src="/assets/logo.png" alt="Go Everywhere Sports" class="logo" />
+      <img :src="logoUrl" alt="GoEverywhere Sports" class="logo" />
       <p class="subtitle-top">Portal do Estafeta</p>
     </header>
 
@@ -55,6 +55,7 @@
 </template>
 
 <script setup>
+import logoUrl from '../../../BO/public/images/logos/goeverywhere.png'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 

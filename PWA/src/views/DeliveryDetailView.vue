@@ -74,14 +74,7 @@
 
       <!-- Mapa -->
       <div class="map-area">
-        <iframe 
-          width="100%" 
-          height="100%" 
-          frameborder="0" 
-          style="border:0;" 
-          src="https://maps.google.com/maps?q=Av.+Liberdade+190,+Lisboa&t=&z=14&ie=UTF8&iwloc=&output=embed" 
-          allowfullscreen>
-        </iframe>
+        <div id="map-detail" style="width:100%;height:100%;"></div>
         <div class="eta-pill">
           {{ order.distancia }} • {{ order.tempo }}
         </div>
@@ -100,7 +93,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 
@@ -128,16 +121,75 @@ const startDelivery = () => {
 const contactClient = () => {
   router.push('/contact-client')
 }
+
+let map = null
+
+async function fetchRoute(from, to) {
+  try {
+    const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
+    const data = await res.json()
+    const route = data.routes[0]
+    return { coords: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: route.distance, duration: route.duration }
+  } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 } }
+}
+
+onMounted(async () => {
+  if (!window.L) return
+  
+  const storeLL = { lat: 38.722, lng: -9.140 }
+  const courierLL = { lat: 38.710, lng: -9.155 }
+  const destLL = { lat: 38.726, lng: -9.145 }
+
+  map = window.L.map('map-detail', { 
+    zoomControl: false,
+    dragging: false,
+    touchZoom: false,
+    scrollWheelZoom: false,
+    doubleClickZoom: false,
+    boxZoom: false,
+    tap: false
+  }).setView([38.720, -9.147], 13)
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
+
+  // Loja
+  window.L.marker([storeLL.lat, storeLL.lng], { icon: window.L.divIcon({
+    className: '',
+    html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="14" height="14" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
+    iconSize: [34, 34], iconAnchor: [17, 17]
+  })}).addTo(map).bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">${order.value.loja.nome}</div>`, { permanent:true, direction:'bottom', offset:[0,10], className:'leaflet-tooltip-clean' })
+
+  // Estafeta
+  window.L.marker([courierLL.lat, courierLL.lng], { icon: window.L.divIcon({
+    className: '',
+    html: `<div style="width:44px;height:44px;background:#1C1510;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:3px solid #fff;"><svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg></div>`,
+    iconSize: [44, 44], iconAnchor: [22, 22]
+  })}).addTo(map).bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;">Estafeta</div>`, { permanent:true, direction:'top', offset:[0,-26], className:'leaflet-tooltip-clean' })
+
+  // Destino
+  window.L.marker([destLL.lat, destLL.lng], { icon: window.L.divIcon({
+    className: '',
+    html: `<div style="width:32px;height:32px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>`,
+    iconSize: [32, 32], iconAnchor: [16, 16]
+  })}).addTo(map).bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">Destino</div>`, { permanent:true, direction:'bottom', offset:[0,10], className:'leaflet-tooltip-clean' })
+
+  // Rotas
+  const r1 = await fetchRoute(courierLL, storeLL)
+  const r2 = await fetchRoute(storeLL, destLL)
+  
+  window.L.polyline(r1.coords, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
+  window.L.polyline(r2.coords, { color: '#9C7F59', weight: 4, opacity: 0.45 }).addTo(map)
+  try { map.fitBounds(window.L.polyline([...r1.coords, ...r2.coords]).getBounds(), { padding: [30, 30] }) } catch {}
+})
+
+onUnmounted(() => { if (map) { map.remove(); map = null } })
 </script>
 
 <style scoped>
 .delivery-detail-view {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--cor-fundo);
-  /* padding bottom grande para os botões fixos e o bottom nav não taparem conteúdo final do scroll */
-  padding-bottom: 260px; 
 }
 
 .detail-header {
@@ -152,6 +204,7 @@ const contactClient = () => {
 }
 
 .detail-header .btn-back {
+  padding: 0; /* script */
   width: 44px;
   height: 44px;
   background-color: #FFFFFF;
@@ -186,7 +239,7 @@ const contactClient = () => {
 }
 
 .main-content {
-  padding: 8px 24px 24px;
+  padding: 8px 24px 240px; /* padding grande para os botões e bottom nav não taparem conteúdo */
 }
 
 .info-card {
@@ -270,6 +323,7 @@ const contactClient = () => {
   overflow: hidden;
   background-color: #C8D8E4;
   box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+  z-index: 1; /* Isto impede que os mapas do Leaflet sobreponham os botões de ação */
 }
 
 .map-area .eta-pill {

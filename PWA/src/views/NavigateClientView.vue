@@ -26,17 +26,8 @@
         </div>
       </div>
 
-      <!-- Mapa Placeholder -->
-      <div class="map-placeholder">
-        <iframe 
-          width="100%" 
-          height="100%" 
-          frameborder="0" 
-          style="border:0;" 
-          src="https://maps.google.com/maps?q=Av.+Liberdade+190,+Lisboa&t=&z=14&ie=UTF8&iwloc=&output=embed" 
-          allowfullscreen>
-        </iframe>
-      </div>
+      <!-- Mapa Leaflet -->
+      <div id="map-navigate-client" class="map-placeholder"></div>
 
       <!-- Barra distância/tempo -->
       <div class="eta-bar">
@@ -59,12 +50,13 @@
 </template>
 
 <script setup>
+import { onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 
 const router = useRouter()
 
-defineProps({
+const props = defineProps({
   clientName: {
     type: String,
     default: 'João Costa'
@@ -94,6 +86,53 @@ const handleArrived = () => {
   emit('arrived-at-client')
   router.push('/update-status-a-caminho')
 }
+
+let map = null
+
+async function fetchRoute(from, to) {
+  try {
+    const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
+    const data = await res.json()
+    const route = data.routes[0]
+    return { coords: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: route.distance, duration: route.duration }
+  } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 } }
+}
+
+onMounted(async () => {
+  if (!window.L) return
+  
+  // Dados simulados
+  const clientLL = { lat: 38.726, lng: -9.145 }
+  const courierLL = { lat: 38.722, lng: -9.140 }
+
+  map = window.L.map('map-navigate-client', { zoomControl: false }).setView([38.724, -9.142], 13)
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
+
+  // Marcador Estafeta
+  window.L.marker([courierLL.lat, courierLL.lng], { icon: window.L.divIcon({
+    className: '',
+    html: `<div style="width:44px;height:44px;background:#1C1510;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:3px solid #fff;"><svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg></div>`,
+    iconSize: [44, 44], iconAnchor: [22, 22]
+  })}).addTo(map)
+    .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;">Estafeta</div>`,
+      { permanent: true, direction: 'top', offset: [0, -26], className: 'leaflet-tooltip-clean' })
+
+  // Marcador Cliente (Destino)
+  window.L.marker([clientLL.lat, clientLL.lng], { icon: window.L.divIcon({
+    className: '',
+    html: `<div style="width:32px;height:32px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>`,
+    iconSize: [32, 32], iconAnchor: [16, 16]
+  })}).addTo(map)
+    .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">Destino</div>`,
+      { permanent: true, direction: 'bottom', offset: [0, 10], className: 'leaflet-tooltip-clean' })
+
+  // Rota
+  const r = await fetchRoute(courierLL, clientLL)
+  window.L.polyline(r.coords, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
+  try { map.fitBounds(window.L.polyline(r.coords).getBounds(), { padding: [30, 30] }) } catch {}
+})
+
+onUnmounted(() => { if (map) { map.remove(); map = null } })
 </script>
 
 <style scoped>
@@ -117,6 +156,7 @@ const handleArrived = () => {
 }
 
 .detail-header .btn-back {
+  padding: 0; /* script */
   width: 44px;
   height: 44px;
   background-color: #FFFFFF;

@@ -13,7 +13,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   display: flex;
   justify-content: center;
-  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
 }
 
@@ -21,7 +21,7 @@ body {
   width: 100%;
   max-width: 430px; /* Mobile-first approach */
   background-color: var(--cor-fundo);
-  min-height: 100vh;
+  min-height: 100dvh;
   position: relative;
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.05); /* Soft shadow for desktop view */
 }
@@ -69,3 +69,12 @@ input:focus {
   border-radius: var(--border-radius-cards);
   padding: 16px;
 }
+
+/* ── Leaflet tooltip override (global) ─────────────────── */
+.leaflet-tooltip-clean {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.leaflet-tooltip-clean::before { display: none !important; }

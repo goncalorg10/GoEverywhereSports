@@ -86,10 +86,10 @@ const onDeliveryClick = (delivery) => {
 .historico-container {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: #EAE6DF;
   font-family: sans-serif;
-  padding-bottom: 96px; /* espaço para o bottom-nav */
+  padding-bottom: 110px; /* espaço para o bottom-nav */
 }
 
 /* Header */

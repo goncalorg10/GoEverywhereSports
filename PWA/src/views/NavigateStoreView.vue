@@ -30,17 +30,8 @@
         </div>
       </div>
 
-      <!-- Mapa Placeholder (Google Maps iframe) -->
-      <div class="map-placeholder">
-        <iframe 
-          width="100%" 
-          height="100%" 
-          frameborder="0" 
-          style="border:0;" 
-          :src="mapUrl" 
-          allowfullscreen>
-        </iframe>
-      </div>
+      <!-- Mapa Leaflet -->
+      <div id="map-navigate" class="map-placeholder"></div>
 
       <!-- Barra distância/tempo -->
       <div class="eta-bar">
@@ -63,7 +54,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 
@@ -73,11 +64,6 @@ const route = useRoute()
 const storeName = computed(() => route.query.storeName || 'Loja')
 const storeAddress = computed(() => route.query.storeAddress || '')
 
-const mapUrl = computed(() => {
-  if (!storeAddress.value) return ''
-  return `https://maps.google.com/maps?q=${encodeURIComponent(storeAddress.value)}&t=&z=14&ie=UTF8&iwloc=&output=embed`
-})
-
 const goBack = () => {
   router.go(-1)
 }
@@ -85,6 +71,53 @@ const goBack = () => {
 const pickupConfirmed = () => {
   router.push('/update-status-recolhido')
 }
+
+let map = null
+
+async function fetchRoute(from, to) {
+  try {
+    const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
+    const data = await res.json()
+    const route = data.routes[0]
+    return { coords: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: route.distance, duration: route.duration }
+  } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 } }
+}
+
+onMounted(async () => {
+  if (!window.L) return
+  
+  // Dados simulados
+  const storeLL = { lat: 38.722, lng: -9.140 }
+  const courierLL = { lat: 38.710, lng: -9.155 }
+
+  map = window.L.map('map-navigate', { zoomControl: false }).setView([38.716, -9.147], 13)
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
+
+  // Marcador Estafeta
+  window.L.marker([courierLL.lat, courierLL.lng], { icon: window.L.divIcon({
+    className: '',
+    html: `<div style="width:44px;height:44px;background:#1C1510;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:3px solid #fff;"><svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg></div>`,
+    iconSize: [44, 44], iconAnchor: [22, 22]
+  })}).addTo(map)
+    .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;">Estafeta</div>`,
+      { permanent: true, direction: 'top', offset: [0, -26], className: 'leaflet-tooltip-clean' })
+
+  // Marcador Loja
+  window.L.marker([storeLL.lat, storeLL.lng], { icon: window.L.divIcon({
+    className: '',
+    html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="14" height="14" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
+    iconSize: [34, 34], iconAnchor: [17, 17]
+  })}).addTo(map)
+    .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">${storeName.value}</div>`,
+      { permanent: true, direction: 'bottom', offset: [0, 10], className: 'leaflet-tooltip-clean' })
+
+  // Rota
+  const r = await fetchRoute(courierLL, storeLL)
+  window.L.polyline(r.coords, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
+  try { map.fitBounds(window.L.polyline(r.coords).getBounds(), { padding: [30, 30] }) } catch {}
+})
+
+onUnmounted(() => { if (map) { map.remove(); map = null } })
 </script>
 
 <style scoped>
@@ -108,6 +141,7 @@ const pickupConfirmed = () => {
 }
 
 .detail-header .btn-back {
+  padding: 0; /* script */
   width: 44px;
   height: 44px;
   background-color: #FFFFFF;

@@ -167,6 +167,7 @@ const handleConfirmDelivery = () => {
 }
 
 .detail-header .btn-back {
+  padding: 0; /* script */
   width: 44px;
   height: 44px;
   background-color: #FFFFFF;

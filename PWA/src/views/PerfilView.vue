@@ -163,10 +163,10 @@ const doLogout = () => {
 .perfil-container {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: #EAE6DF;
   font-family: sans-serif;
-  padding-bottom: 96px; /* Space for BottomNav */
+  padding-bottom: 110px; /* Space for BottomNav */
 }
 
 /* Header */

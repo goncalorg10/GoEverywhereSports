@@ -117,9 +117,9 @@ const goBack = () => {
 .update-status-view {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
   background-color: var(--cor-fundo);
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .detail-header {
@@ -134,6 +134,7 @@ const goBack = () => {
 }
 
 .detail-header .btn-back {
+  padding: 0; /* script */
   width: 44px;
   height: 44px;
   background-color: #FFFFFF;
@@ -164,7 +165,7 @@ const goBack = () => {
 
 .main-content {
   flex: 1;
-  padding: 8px 24px 86px; /* espaço para o BottomNav */
+  padding: 8px 24px 110px; /* espaço para o BottomNav */
   display: flex;
   flex-direction: column;
 }

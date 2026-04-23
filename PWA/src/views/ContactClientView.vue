@@ -206,8 +206,7 @@ onMounted(() => {
   padding: 16px 24px;
 }
 
-.detail-header .btn-back,
-.detail-header .btn-call {
+.detail-header .btn-back {
   width: 44px;
   height: 44px;
   background-color: #FFFFFF;
@@ -221,16 +220,36 @@ onMounted(() => {
   color: var(--cor-texto-principal);
   flex-shrink: 0;
   transition: background-color 0.2s;
+  padding: 0;
 }
 
-.detail-header .btn-back:hover,
-.detail-header .btn-call:hover {
+.detail-header .btn-call {
+  width: 44px;
+  height: 44px;
+  background-color: transparent;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--cor-texto-principal);
+  flex-shrink: 0;
+  transition: background-color 0.2s;
+  padding: 0;
+}
+
+.detail-header .btn-back:hover {
   background-color: #f9f9f9;
+}
+
+.detail-header .btn-call:hover {
+  background-color: rgba(0,0,0,0.05);
+  border-radius: 50%;
 }
 
 .detail-header .header-title {
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--cor-texto-principal);
 }
 
@@ -374,8 +393,8 @@ onMounted(() => {
 }
 
 .quick-replies .reply-pill {
-  background-color: var(--cor-fundo);
-  border: 1px solid #C4BCB4;
+  background-color: #EAE3D6;
+  border: none;
   border-radius: 50px;
   padding: 10px 16px;
   font-size: 12px;
@@ -388,7 +407,7 @@ onMounted(() => {
 }
 
 .quick-replies .reply-pill:hover {
-  background-color: #E2DDD5;
+  background-color: #DCD5CB;
 }
 
 .input-area {
@@ -417,6 +436,7 @@ onMounted(() => {
 }
 
 .input-area .btn-send {
+  padding: 0;
   width: 42px;
   height: 42px;
   background-color: var(--cor-primaria);
