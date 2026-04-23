@@ -31,4 +31,5 @@ const route = useRoute()
 .main-content {
   flex: 1;
 }
+
 </style>

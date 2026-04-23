@@ -5,7 +5,7 @@ export const stores = [
         logo: '/images/logos/logo-decathlon.png',
         image: '/images/lojas/store-decathlon.png',
         description: 'Líder mundial em equipamento e vestuário desportivo para mais de 70 desportos.',
-        categories: ['📋', '👕', '🔄']
+        categories: ['equipment', 'clothing', 'exchange']
     },
     {
         id: 'jd-sports',
@@ -13,7 +13,7 @@ export const stores = [
         logo: '/images/logos/logo-jd.png',
         image: '/images/lojas/store-jd.png',
         description: 'O rei indiscutível das sapatilhas e moda urbana das melhores marcas do mundo.',
-        categories: ['👟', '🎽', '📦']
+        categories: ['sneakers', 'urban', 'delivery']
     },
     {
         id: 'sports-direct',
@@ -21,7 +21,7 @@ export const stores = [
         logo: '/images/logos/logo-sports_direct.png',
         image: '/images/lojas/store-sports_direct.png',
         description: 'As melhores marcas aos melhores preços, com a maior variedade de stock em Portugal.',
-        categories: ['⚽', '👤', '📦']
+        categories: ['football', 'fitness', 'delivery']
     }
 ];
 

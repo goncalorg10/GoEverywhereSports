@@ -11,7 +11,7 @@
       </div>
 
       <div class="image-banner mb-lg animate-fade-up stagger-1">
-        <img src="/images/heroes/hero-player.png" alt="Estafeta" class="w-full rounded-lg" />
+        <img src="/images/heroes/sobre_nos.png" alt="Sobre a GoEverywhere" class="w-full rounded-lg" />
       </div>
 
       <div class="about-grid mb-lg">
@@ -34,7 +34,9 @@
             <p class="text-small opacity-70">média</p>
           </div>
           <div class="stat-box stat-light">
-            <h3 class="title-medium text-center">✨</h3>
+            <span class="stat-icon mb-2">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </span>
             <p class="text-small opacity-70">inteligente</p>
           </div>
         </div>
@@ -47,23 +49,31 @@
 
         <div class="areas-grid">
           <div class="area-card text-dark bg-white">
-            <div class="icon mb-4">⚽</div>
+            <div class="icon mb-4">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+            </div>
             <h4 class="font-bold mb-2">GOEVERYWHERE SPORT</h4>
             <p class="text-small opacity-70 mb-4">Entrega de artigos desportivos em tempo recorde.</p>
             <span class="text-small font-bold">PREMIUM DELIVERY</span>
           </div>
           <div class="area-card" style="background-color: var(--color-accent); border: 1px solid rgba(255,255,255,0.1);">
-            <div class="icon mb-4">🍴</div>
+            <div class="icon mb-4">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+            </div>
             <h4 class="font-bold mb-2 text-white">GOEVERYWHERE FOOD</h4>
             <p class="text-small opacity-70">Entrega de refeições em pontos estratégicos.</p>
           </div>
           <div class="area-card" style="background-color: var(--color-accent); border: 1px solid rgba(255,255,255,0.1);">
-            <div class="icon mb-4">💊</div>
+            <div class="icon mb-4">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+            </div>
             <h4 class="font-bold mb-2 text-white">GOEVERYWHERE PHARMA</h4>
             <p class="text-small opacity-70">Entrega de produtos de saúde e farmácia.</p>
           </div>
           <div class="area-card" style="background-color: var(--color-accent); border: 1px solid rgba(255,255,255,0.1);">
-            <div class="icon mb-4">🚚</div>
+            <div class="icon mb-4">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            </div>
             <h4 class="font-bold mb-2 text-white">GOEVERYWHERE URBAN</h4>
             <p class="text-small opacity-70">Entrega corporativa e personalizada.</p>
           </div>
@@ -75,22 +85,30 @@
         <h2 class="title-small mb-8">COMO FUNCIONA</h2>
         <div class="flex justify-between max-w-lg mx-auto">
           <div class="step">
-            <div class="step-icon-round mb-4">👆</div>
+            <div class="step-icon-round mb-4">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            </div>
             <h5 class="font-bold text-small">O cliente escolhe</h5>
             <p class="text-xs opacity-70 mt-2">Navega e adquire na loja.</p>
           </div>
           <div class="step">
-            <div class="step-icon-round mb-4">📦</div>
+            <div class="step-icon-round mb-4">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.89 1.45l8 4A2 2 0 0 1 22 7.24v9.53a2 2 0 0 1-1.11 1.79l-8 4a2 2 0 0 1-1.78 0l-8-4a2 2 0 0 1-1.11-1.8V7.24a2 2 0 0 1 1.11-1.79l8-4a2 2 0 0 1 1.78 0z"/><polyline points="2.32 6.16 12 11 21.68 6.16"/><line x1="12" y1="22.76" x2="12" y2="11"/></svg>
+            </div>
             <h5 class="font-bold text-small">A loja prepara</h5>
             <p class="text-xs opacity-70 mt-2">A loja parceira organiza.</p>
           </div>
           <div class="step">
-            <div class="step-icon-round mb-4">🛵</div>
+            <div class="step-icon-round mb-4">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><path d="M15 5h4l3 8h-7"/><path d="M2 17.5h3.5"/><path d="M9 17.5H15V8H2v5.5"/></svg>
+            </div>
             <h5 class="font-bold text-small">O estafeta recolhe</h5>
             <p class="text-xs opacity-70 mt-2">A recolha é feita.</p>
           </div>
           <div class="step">
-            <div class="step-icon-round mb-4">✔️</div>
+            <div class="step-icon-round mb-4">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
             <h5 class="font-bold text-small">Entrega rápida</h5>
             <p class="text-xs opacity-70 mt-2">Entregue na sua morada.</p>
           </div>
@@ -100,11 +118,17 @@
       <!-- Missão / Visão -->
       <div class="mission-vision grid-2 gap-4">
         <div class="mv-card bg-white rounded-lg p-lg">
-          <h4 class="title-small mb-4 flex items-center gap-2"><span class="opacity-50">🚀</span> Missão</h4>
+          <h4 class="title-small mb-4 flex items-center gap-2">
+            <span class="opacity-50"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+            Missão
+          </h4>
           <p class="text-body opacity-80">"Facilitar o acesso a produtos e serviços através da uma logística rápida, eficiente e tecnológica."</p>
         </div>
         <div class="mv-card bg-white rounded-lg p-lg">
-          <h4 class="title-small mb-4 flex items-center gap-2"><span class="opacity-50">👁️</span> Visão</h4>
+          <h4 class="title-small mb-4 flex items-center gap-2">
+            <span class="opacity-50"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></span>
+            Visão
+          </h4>
           <p class="text-body opacity-80">"Tornar-se a principal plataforma de entrega urbana inteligente em várias áreas de negócio."</p>
         </div>
       </div>
@@ -217,7 +241,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+}
+
+.stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
 }
 
 @media (max-width: 900px) {

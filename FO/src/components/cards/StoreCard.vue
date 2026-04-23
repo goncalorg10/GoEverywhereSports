@@ -3,17 +3,22 @@ import { defineProps } from 'vue'
 import { RouterLink } from 'vue-router'
 
 const props = defineProps({
-  store: {
-    type: Object,
-    required: true
-  },
-  index: {
-    type: Number,
-    default: 0
-  }
+  store: { type: Object, required: true },
+  index: { type: Number, default: 0 }
 })
 
 const staggerClass = `stagger-${(props.index % 3) + 1}`
+
+const categoryIcons = {
+  equipment: { label: 'Equipamento', svg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>` },
+  clothing:  { label: 'Vestuário',   svg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.57a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.57a2 2 0 0 0-1.34-2.23z"/></svg>` },
+  exchange:  { label: 'Trocas',      svg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>` },
+  sneakers:  { label: 'Sapatilhas',  svg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12l4-4 4 4 4-4 4 4"/><path d="M4 20h16a2 2 0 0 0 2-2v-2H2v2a2 2 0 0 0 2 2z"/></svg>` },
+  urban:     { label: 'Streetwear',  svg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>` },
+  delivery:  { label: 'Entrega',     svg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.89 1.45l8 4A2 2 0 0 1 22 7.24v9.53a2 2 0 0 1-1.11 1.79l-8 4a2 2 0 0 1-1.78 0l-8-4a2 2 0 0 1-1.11-1.8V7.24a2 2 0 0 1 1.11-1.79l8-4a2 2 0 0 1 1.78 0z"/></svg>` },
+  football:  { label: 'Futebol',     svg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>` },
+  fitness:   { label: 'Fitness',     svg: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>` },
+}
 </script>
 
 <template>
@@ -26,13 +31,19 @@ const staggerClass = `stagger-${(props.index % 3) + 1}`
       <h2 class="store-name">{{ store.name }}</h2>
 
       <div class="store-cats">
-        <span v-for="cat in store.categories" :key="cat" class="cat-icon">{{ cat }}</span>
+        <span
+          v-for="cat in store.categories"
+          :key="cat"
+          class="cat-tag"
+          v-html="(categoryIcons[cat]?.svg ?? '') + '<span>' + (categoryIcons[cat]?.label ?? cat) + '</span>'"
+        ></span>
       </div>
 
       <p class="store-desc">{{ store.description }}</p>
 
       <RouterLink :to="`/lojas/${store.id}`" class="store-cta">
-        ENTRAR NA LOJA <span class="cta-arrow">→</span>
+        ENTRAR NA LOJA
+        <svg class="cta-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </RouterLink>
     </div>
   </div>
@@ -40,21 +51,23 @@ const staggerClass = `stagger-${(props.index % 3) + 1}`
 
 <style scoped>
 .store-card {
-  background-color: var(--color-surface);
+  background-color: var(--color-white);
   border-radius: var(--radius-lg);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
 }
 
 .store-card:hover {
   transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.1);
 }
 
 .store-img-wrap {
   width: 100%;
-  aspect-ratio: 4/3;
+  aspect-ratio: 16/10;
   overflow: hidden;
 }
 
@@ -62,7 +75,9 @@ const staggerClass = `stagger-${(props.index % 3) + 1}`
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  image-rendering: high-quality;
 }
 
 .store-card:hover .store-img {
@@ -80,23 +95,33 @@ const staggerClass = `stagger-${(props.index % 3) + 1}`
   font-size: 1.375rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .store-cats {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   margin-bottom: 1rem;
 }
 
-.cat-icon {
-  font-size: 1.1rem;
+.cat-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  background-color: var(--color-surface);
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  opacity: 0.75;
 }
 
 .store-desc {
   font-size: 0.875rem;
   line-height: 1.6;
-  opacity: 0.65;
+  opacity: 0.6;
   margin-bottom: 1.5rem;
   flex: 1;
 }
@@ -104,7 +129,7 @@ const staggerClass = `stagger-${(props.index % 3) + 1}`
 .store-cta {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.5px;
@@ -115,6 +140,7 @@ const staggerClass = `stagger-${(props.index % 3) + 1}`
 
 .cta-arrow {
   transition: transform 0.25s ease;
+  flex-shrink: 0;
 }
 
 .store-card:hover .cta-arrow {

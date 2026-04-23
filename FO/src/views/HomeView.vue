@@ -77,19 +77,22 @@
       <div class="home-lojas-grid">
         <RouterLink to="/lojas/decathlon" class="home-loja-card">
           <div class="home-loja-logo">
-            <img src="/images/logos/logo-decathlon.png" alt="Decathlon" />
+            <img src="/images/logos/logo-decathlon.png" alt="Decathlon" style="max-width:60%;max-height:60%;" />
           </div>
           <div class="home-loja-body">
             <p class="loja-tag-line">
               <span class="loja-tag-green">★ ENTREGA DISPONÍVEL</span>
             </p>
             <p class="loja-category-line">DESPORTO & OUTDOOR</p>
-            <span class="loja-cta">Ver loja →</span>
+            <span class="loja-cta">
+              Ver loja
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
           </div>
         </RouterLink>
 
         <RouterLink to="/lojas/jd-sports" class="home-loja-card">
-          <div class="home-loja-logo" style="background-color: #fff;">
+          <div class="home-loja-logo">
             <img src="/images/logos/logo-jd.png" alt="JD Sports" />
           </div>
           <div class="home-loja-body">
@@ -97,12 +100,15 @@
               <span class="loja-tag-green">★ ENTREGA DISPONÍVEL</span>
             </p>
             <p class="loja-category-line">SNEAKERS & STREETWEAR</p>
-            <span class="loja-cta">Ver loja →</span>
+            <span class="loja-cta">
+              Ver loja
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
           </div>
         </RouterLink>
 
         <RouterLink to="/lojas/sports-direct" class="home-loja-card">
-          <div class="home-loja-logo" style="background-color: #fff;">
+          <div class="home-loja-logo">
             <img src="/images/logos/logo-sports_direct.png" alt="Sports Direct" />
           </div>
           <div class="home-loja-body">
@@ -110,14 +116,20 @@
               <span class="loja-tag-green">★ ENTREGA DISPONÍVEL</span>
             </p>
             <p class="loja-category-line">EQUIPAMENTO & VESTUÁRIO</p>
-            <span class="loja-cta">Ver loja →</span>
+            <span class="loja-cta">
+              Ver loja
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
           </div>
         </RouterLink>
       </div>
 
       <div class="lojas-more-text">
         <span>MAIS PARCEIROS EM BREVE — ÉS UMA LOJA E QUERES ADERIR?</span>
-        <a href="#" class="lojas-contacta">CONTACTA-NOS →</a>
+        <a href="#" class="lojas-contacta">
+          CONTACTA-NOS
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
       </div>
     </section>
 
@@ -152,7 +164,7 @@
           <h3 class="serv-time">6h</h3>
           <p class="serv-price">€10.00 + €0.65/km</p>
           <span class="serv-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
           </span>
         </div>
 
@@ -161,7 +173,7 @@
           <h3 class="serv-time">2h</h3>
           <p class="serv-price">€15.00 + €0.80/km</p>
           <span class="serv-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </span>
         </div>
 
@@ -185,7 +197,7 @@
           <button class="btn-trade">SABER MAIS →</button>
         </div>
         <div class="trade-illustration">
-          <img src="/images/heroes/hero-player.png" alt="Trocas Rápidas" />
+          <img src="/images/heroes/troca.png" alt="Trocas Rápidas" />
         </div>
       </div>
     </section>
@@ -503,18 +515,19 @@
 }
 
 .home-loja-logo {
-  height: 120px;
+  height: 140px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f0f0f0;
+  background-color: #fff;
   overflow: hidden;
 }
 
 .home-loja-logo img {
-  max-width: 70%;
-  max-height: 70%;
+  max-width: 75%;
+  max-height: 75%;
   object-fit: contain;
+  image-rendering: high-quality;
 }
 
 .home-loja-body {
@@ -546,7 +559,9 @@
   font-size: 0.8rem;
   font-weight: 800;
   margin-top: 0.5rem;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 
 .lojas-more-text {
@@ -567,6 +582,9 @@
   font-weight: 800;
   opacity: 1;
   text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 .lojas-contacta:hover { text-decoration: underline; }
 

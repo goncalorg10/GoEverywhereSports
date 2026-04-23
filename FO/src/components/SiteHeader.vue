@@ -115,6 +115,32 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
       </div>
     </div>
 
+    <!-- Ticker -->
+    <div class="ticker-strip">
+      <div class="ticker-track">
+        <span class="ticker-item">DECATHLON</span>
+        <span class="ticker-sep">✦</span>
+        <span class="ticker-item">JD SPORTS</span>
+        <span class="ticker-sep">✦</span>
+        <span class="ticker-item">SPORTS DIRECT</span>
+        <span class="ticker-sep">✦</span>
+        <span class="ticker-item">ENTREGAS EM MENOS DE 1 HORA</span>
+        <span class="ticker-sep">✦</span>
+        <span class="ticker-item">12.000+ ENTREGAS</span>
+        <span class="ticker-sep">✦</span>
+        <span class="ticker-item">DECATHLON</span>
+        <span class="ticker-sep">✦</span>
+        <span class="ticker-item">JD SPORTS</span>
+        <span class="ticker-sep">✦</span>
+        <span class="ticker-item">SPORTS DIRECT</span>
+        <span class="ticker-sep">✦</span>
+        <span class="ticker-item">ENTREGAS EM MENOS DE 1 HORA</span>
+        <span class="ticker-sep">✦</span>
+        <span class="ticker-item">12.000+ ENTREGAS</span>
+        <span class="ticker-sep">✦</span>
+      </div>
+    </div>
+
     <!-- Mobile menu drawer -->
     <Transition name="drawer">
       <div v-if="showMobileMenu" class="mobile-menu">
@@ -136,11 +162,13 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
 
 <style scoped>
 .site-header {
-  padding: 1.25rem 0;
+  padding: 1.25rem 0 0;
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: var(--color-bg);
+  background-color: rgba(244, 240, 234, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid transparent;
   transition: border-color 0.2s;
 }
@@ -176,19 +204,40 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
   letter-spacing: 1px;
   color: var(--color-text);
   opacity: 0.5;
-  transition: opacity 0.2s;
-  padding-bottom: 3px;
-  border-bottom: 2px solid transparent;
+  transition: opacity 0.25s;
+  padding-bottom: 4px;
   text-decoration: none;
+  position: relative;
+}
+
+.main-nav a::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background-color: var(--color-text);
+  border-radius: 1px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .main-nav a:hover {
   opacity: 0.85;
 }
 
+.main-nav a:hover::after {
+  transform: scaleX(1);
+}
+
 .main-nav a.active {
   opacity: 1;
-  border-bottom-color: var(--color-text);
+}
+
+.main-nav a.active::after {
+  transform: scaleX(1);
 }
 
 .header-actions {
@@ -371,6 +420,54 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
 .drawer-enter-from, .drawer-leave-to {
   opacity: 0;
   transform: translateY(-8px);
+}
+
+
+/* ── Ticker ── */
+.ticker-strip {
+  overflow: hidden;
+  padding: 0.6rem 0;
+  margin-top: 0.75rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+  background: transparent;
+  cursor: default;
+  display: flex;
+  align-items: center;
+}
+
+.ticker-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  line-height: 1;
+  animation: ticker-scroll 55s linear infinite;
+}
+
+.ticker-strip:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-item {
+  white-space: nowrap;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-text);
+  opacity: 0.72;
+  padding: 0 3rem;
+}
+
+.ticker-sep {
+  font-size: 0.45rem;
+  opacity: 0.35;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+@keyframes ticker-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
 }
 
 @media (max-width: 820px) {

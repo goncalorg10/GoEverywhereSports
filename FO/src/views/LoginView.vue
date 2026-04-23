@@ -32,30 +32,23 @@ function continueAsGuest() {
 
 <template>
   <div class="login-layout">
-    <!-- Left: Brand / Illustration -->
-    <aside class="login-image-side">
-      <div class="image-overlay"></div>
 
-      <div class="brand-copy">
-        <h1 class="brand-title">Move Fast.<br/>Wear Better.</h1>
-        <p class="brand-sub">Entrega rápida de sportswear<br/>das tuas lojas favoritas.</p>
-      </div>
+    <!-- Background overlay -->
+    <div class="bg-overlay"></div>
 
-      <div class="brand-mark">
-        <div class="brand-mark-text">
-          <span class="mm-top">Go</span>
-          <span class="mm-mid">Everywhere</span>
-          <span class="mm-bot">Sports</span>
-        </div>
-      </div>
+    <!-- Back link -->
+    <RouterLink to="/" class="back-home">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      VOLTAR
+    </RouterLink>
 
-      <RouterLink to="/" class="back-home" aria-label="Voltar à homepage">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-        VOLTAR
-      </RouterLink>
-    </aside>
+    <!-- Brand copy (bottom-left) -->
+    <div class="brand-copy">
+      <h1 class="brand-title">Move Fast.<br/>Wear Better.</h1>
+      <p class="brand-sub">Entrega rápida de sportswear<br/>das tuas lojas favoritas.</p>
+    </div>
 
-    <!-- Right: Form -->
+    <!-- Glass card -->
     <section class="login-form-side">
       <div class="login-card">
         <h2 class="login-title">Iniciar Sessão</h2>
@@ -88,7 +81,7 @@ function continueAsGuest() {
               <span class="cb-custom"></span>
               <span class="cb-text">Manter sessão<br/>iniciada</span>
             </label>
-            <a href="#" class="forgot-link">Esqueceste-te da palavra-<br/>passe?</a>
+            <a href="#" class="forgot-link">Esqueceste-te da<br/>palavra-passe?</a>
           </div>
 
           <p v-if="error" class="form-error">{{ error }}</p>
@@ -99,9 +92,7 @@ function continueAsGuest() {
           </button>
         </form>
 
-        <div class="divider">
-          <span>OU</span>
-        </div>
+        <div class="divider"><span>OU</span></div>
 
         <button type="button" class="btn-guest" @click="continueAsGuest">
           Continuar como convidado
@@ -112,89 +103,42 @@ function continueAsGuest() {
         </p>
       </div>
     </section>
+
   </div>
 </template>
 
 <style scoped>
 .login-layout {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
   min-height: 100vh;
-  background-color: var(--color-bg);
-}
-
-.login-image-side {
   position: relative;
-  overflow: hidden;
-  background-color: #e5ddd0;
+  background-color: #e3d6c5;
   background-image: url('/images/heroes/hero-player.png');
-  background-size: cover;
-  background-position: center left;
-  padding: 3rem 4rem;
+  background-size: auto 100%;
+  background-repeat: no-repeat;
+  background-position: left center;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.image-overlay {
+.bg-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(232, 222, 212, 0.15) 0%, rgba(232, 222, 212, 0.05) 60%, rgba(232, 222, 212, 0.25) 100%);
+  background: linear-gradient(
+    to right,
+    rgba(20, 15, 10, 0.1) 0%,
+    rgba(20, 15, 10, 0.05) 50%,
+    rgba(20, 15, 10, 0.0) 100%
+  );
   pointer-events: none;
 }
 
-.brand-copy {
-  position: relative;
-  z-index: 2;
-}
-
-.brand-title {
-  font-size: clamp(2.5rem, 5vw, 4.25rem);
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  color: var(--color-text);
-  line-height: 0.95;
-  margin-bottom: 1.5rem;
-}
-
-.brand-sub {
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--color-text);
-  opacity: 0.75;
-  line-height: 1.45;
-  max-width: 380px;
-}
-
-.brand-mark {
-  position: absolute;
-  right: 3rem;
-  bottom: 2.5rem;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--color-text);
-  opacity: 0.85;
-}
-
-.brand-mark-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 0.85;
-  font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: -0.01em;
-}
-
-.mm-top { font-size: 0.85rem; font-style: italic; }
-.mm-mid { font-size: 1.5rem; }
-.mm-bot { font-size: 0.65rem; letter-spacing: 0.5em; padding-left: 2px; margin-top: 2px; }
-
+/* Back link */
 .back-home {
   position: absolute;
-  top: 2rem;
-  left: 4rem;
-  z-index: 3;
+  top: 2.5rem;
+  left: 3rem;
+  z-index: 10;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -202,26 +146,67 @@ function continueAsGuest() {
   font-weight: 800;
   letter-spacing: 1.5px;
   text-decoration: none;
-  color: var(--color-text);
-  opacity: 0.55;
+  color: #2c1e16;
+  opacity: 0.8;
   transition: opacity 0.2s;
 }
 .back-home:hover { opacity: 1; }
 
+/* Brand copy */
+.brand-copy {
+  position: absolute;
+  top: 50%;
+  left: 45%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  text-align: center;
+}
+
+.brand-title {
+  font-size: clamp(2.5rem, 4.5vw, 4rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: #2c1e16;
+  line-height: 0.95;
+  margin-bottom: 1rem;
+  text-shadow: none;
+}
+
+.brand-sub {
+  font-size: 1rem;
+  font-weight: 500;
+  color: rgba(44, 30, 22, 0.85);
+  line-height: 1.45;
+}
+
+/* Form side */
 .login-form-side {
+  position: relative;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 3rem 2rem;
+  padding: 3rem 2.5rem;
+  margin-right: 4rem;
+  border-radius: 32px;
+  height: auto;
+  width: 380px;
+  flex-shrink: 0;
+  background: #f8f6f2;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
 }
 
+/* Glass card */
 .login-card {
   width: 100%;
-  max-width: 420px;
-  background-color: var(--color-white);
-  border-radius: 28px;
-  padding: 2.75rem 2.5rem;
-  box-shadow: 0 25px 70px rgba(30, 20, 10, 0.12);
+  max-width: 360px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
 }
 
 .login-title {
@@ -229,6 +214,7 @@ function continueAsGuest() {
   font-weight: 900;
   letter-spacing: -0.02em;
   margin-bottom: 0.4rem;
+  color: var(--color-text);
 }
 
 .login-sub {
@@ -242,9 +228,7 @@ function continueAsGuest() {
   flex-direction: column;
 }
 
-.form-group {
-  margin-bottom: 1.1rem;
-}
+.form-group { margin-bottom: 1.1rem; }
 
 .form-label {
   display: block;
@@ -273,22 +257,17 @@ function continueAsGuest() {
   padding: 0.95rem 1rem 0.95rem 2.5rem;
   border-radius: var(--radius-full);
   border: 1px solid transparent;
-  background-color: #ecebe8;
+  background-color: rgba(255, 255, 255, 0.6);
   font-family: inherit;
   font-size: 0.9rem;
   color: var(--color-text);
   outline: none;
   transition: background-color 0.2s, border-color 0.2s;
 }
-
-.form-input::placeholder {
-  color: var(--color-text);
-  opacity: 0.35;
-}
-
+.form-input::placeholder { color: var(--color-text); opacity: 0.35; }
 .form-input:focus {
-  background-color: #f5f4f0;
-  border-color: var(--color-text);
+  background-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(26, 22, 20, 0.3);
 }
 
 .form-options {
@@ -310,8 +289,7 @@ function continueAsGuest() {
 .cb-input { position: absolute; opacity: 0; pointer-events: none; }
 
 .cb-custom {
-  width: 18px;
-  height: 18px;
+  width: 18px; height: 18px;
   border-radius: 50%;
   border: 1.5px solid var(--color-text);
   flex-shrink: 0;
@@ -322,14 +300,10 @@ function continueAsGuest() {
 }
 .cb-input:checked + .cb-custom {
   background-color: var(--color-text);
-  box-shadow: inset 0 0 0 3px var(--color-white);
+  box-shadow: inset 0 0 0 3px rgba(253,250,246,0.8);
 }
 
-.cb-text {
-  font-size: 0.78rem;
-  line-height: 1.2;
-  opacity: 0.65;
-}
+.cb-text { font-size: 0.78rem; line-height: 1.2; opacity: 0.65; }
 
 .forgot-link {
   font-size: 0.78rem;
@@ -363,7 +337,7 @@ function continueAsGuest() {
 }
 .btn-login-submit:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(26, 22, 20, 0.25);
+  box-shadow: 0 10px 24px rgba(26, 22, 20, 0.3);
 }
 .btn-login-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -375,13 +349,13 @@ function continueAsGuest() {
 .divider::before, .divider::after {
   content: '';
   flex: 1;
-  border-bottom: 1px solid #e0dcd5;
+  border-bottom: 1px solid rgba(26,22,20,0.12);
 }
 .divider span {
   padding: 0 1rem;
   font-size: 0.7rem;
   font-weight: 800;
-  opacity: 0.5;
+  opacity: 0.45;
   letter-spacing: 1px;
 }
 
@@ -391,16 +365,17 @@ function continueAsGuest() {
   border-radius: var(--radius-full);
   background-color: transparent;
   color: var(--color-text);
-  border: 1.5px solid var(--color-text);
+  border: 1.5px solid rgba(26,22,20,0.3);
   font-family: inherit;
   font-size: 0.9rem;
   font-weight: 800;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 .btn-guest:hover {
   background-color: var(--color-text);
   color: var(--color-white);
+  border-color: var(--color-text);
 }
 
 .signup-line {
@@ -414,7 +389,6 @@ function continueAsGuest() {
   font-weight: 800;
   color: var(--color-text);
   text-decoration: none;
-  opacity: 1;
   margin-left: 0.2rem;
 }
 .signup-link:hover { text-decoration: underline; }
@@ -422,24 +396,21 @@ function continueAsGuest() {
 /* Responsive */
 @media (max-width: 960px) {
   .login-layout {
-    grid-template-columns: 1fr;
-  }
-  .login-image-side {
-    min-height: 40vh;
-    padding: 3rem 2rem 2rem;
+    justify-content: center;
     background-position: center;
   }
-  .brand-mark { right: 2rem; bottom: 1.5rem; }
-  .back-home { left: 2rem; top: 1.25rem; }
-  .login-form-side { padding: 2rem 1.25rem 3rem; }
+  .login-form-side {
+    padding: 2rem 1.5rem;
+    min-height: 100vh;
+  }
+  .brand-copy { bottom: auto; top: 30%; left: 1.5rem; }
+  .brand-title { font-size: 2.25rem; }
+  .brand-mark { display: none; }
+  .back-home { left: 1.5rem; top: 1.5rem; }
 }
 
 @media (max-width: 480px) {
-  .login-card {
-    padding: 2rem 1.5rem;
-    border-radius: 22px;
-  }
-  .brand-title { font-size: 2.25rem; }
-  .brand-sub { font-size: 0.9rem; }
+  .login-card { padding: 2rem 1.5rem; border-radius: 22px; }
+  .brand-copy { display: none; }
 }
 </style>
