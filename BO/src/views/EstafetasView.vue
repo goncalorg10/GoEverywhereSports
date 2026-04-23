@@ -40,56 +40,27 @@
               </tr>
             </thead>
             <tbody>
-              <!-- João Silva -->
-              <tr class="tr--selected">
-                <td class="td-avatar"><img src="https://i.pravatar.cc/150?u=joaosilva" alt="João Silva" class="avatar" /></td>
+              <tr v-for="c in couriers" :key="c.id"
+                  :class="{ 'tr--selected': selected.id === c.id }"
+                  @click="selected = c">
+                <td class="td-avatar">
+                  <img :src="c.avatar" :alt="c.name" class="avatar" :style="{ opacity: c.status === 'Offline' ? 0.55 : 1 }" />
+                </td>
                 <td>
                   <div class="name-cell">
-                    <span class="name-main">João Silva</span>
-                    <span class="name-id">ID: #4492</span>
+                    <span class="name-main" :style="{ color: c.status === 'Offline' ? '#888' : c.status === 'Ocupado' ? '#666' : '#111' }">{{ c.name }}</span>
+                    <span class="name-id">ID: {{ c.id }}</span>
                   </div>
                 </td>
                 <td>
-                  <div class="vehicle-cell">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg>
-                    <span>E-Bike Pro</span>
+                  <div class="vehicle-cell" :class="c.status !== 'Disponível' ? 'vehicle-cell--dim' : ''">
+                    <span v-html="c.vehicleIcon"></span>
+                    <span>{{ c.vehicle }}</span>
                   </div>
                 </td>
-                <td class="text-center"><span class="badge-status badge-status--green">Disponível</span></td>
-              </tr>
-              <!-- Ana Oliveira -->
-              <tr>
-                <td class="td-avatar"><img src="https://i.pravatar.cc/150?u=anaoliveira" alt="Ana Oliveira" class="avatar avatar--dim" /></td>
-                <td>
-                  <div class="name-cell">
-                    <span class="name-main name-main--dim">Ana Oliveira</span>
-                    <span class="name-id">ID: #3921</span>
-                  </div>
+                <td class="text-center">
+                  <span class="badge-status" :class="c.statusClass">{{ c.status }}</span>
                 </td>
-                <td>
-                  <div class="vehicle-cell vehicle-cell--dim">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="1.5"/><circle cx="18.5" cy="18.5" r="1.5"/></svg>
-                    <span>Van Compact</span>
-                  </div>
-                </td>
-                <td class="text-center"><span class="badge-status badge-status--red">Ocupado</span></td>
-              </tr>
-              <!-- Rui Sousa -->
-              <tr>
-                <td class="td-avatar"><img src="https://i.pravatar.cc/150?u=ruisousa" alt="Rui Sousa" class="avatar avatar--faint" /></td>
-                <td>
-                  <div class="name-cell">
-                    <span class="name-main name-main--faint">Rui Sousa</span>
-                    <span class="name-id">ID: #8812</span>
-                  </div>
-                </td>
-                <td>
-                  <div class="vehicle-cell vehicle-cell--dim">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a4 4 0 100 8 4 4 0 000-8zm0 0H8m4 8v2m-4-6H4m16 0h-4"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 18H3v-3l3-5h10l2 4h1a2 2 0 010 4h-1"/></svg>
-                    <span>Moto X200</span>
-                  </div>
-                </td>
-                <td class="text-center"><span class="badge-status badge-status--gray">Offline</span></td>
               </tr>
             </tbody>
           </table>
@@ -97,21 +68,22 @@
       </div>
 
       <!-- Coluna Direita: Detalhe -->
-      <div class="col-detail">
+      <Transition name="panel-slide" mode="out-in">
+      <div class="col-detail" :key="selected.id">
 
         <!-- Header detalhe -->
         <div class="detail-header">
           <div class="detail-user">
             <div class="detail-avatar-wrap">
               <div class="detail-avatar">
-                <img src="https://i.pravatar.cc/150?u=joaosilva" alt="João Silva" />
+                <img :src="selected.avatar" :alt="selected.name" />
               </div>
-              <div class="detail-online-dot"></div>
+              <div class="detail-online-dot" :style="{ background: selected.onlineDot }"></div>
             </div>
             <div class="detail-info">
-              <h2 class="detail-name">João Silva</h2>
-              <span class="detail-contact">joao.silva@goeverywhere.com</span>
-              <span class="detail-contact">+351 912 345 678</span>
+              <h2 class="detail-name">{{ selected.name }}</h2>
+              <span class="detail-contact">{{ selected.email }}</span>
+              <span class="detail-contact">{{ selected.phone }}</span>
             </div>
           </div>
           <button class="btn-edit">
@@ -123,15 +95,15 @@
         <div class="metrics-grid">
           <div class="metric-card metric-card--accent">
             <span class="metric-label">Total<br>Entregas</span>
-            <span class="metric-value">1.240</span>
+            <span class="metric-value">{{ selected.deliveries }}</span>
           </div>
           <div class="metric-card">
             <span class="metric-label metric-label--gray">Avaliação</span>
-            <span class="metric-value">4.9 <span class="metric-star">★</span></span>
+            <span class="metric-value">{{ selected.rating }} <span class="metric-star">★</span></span>
           </div>
           <div class="metric-card metric-card--accent">
             <span class="metric-label">T. Médio</span>
-            <span class="metric-value">22 <span class="metric-unit">min</span></span>
+            <span class="metric-value">{{ selected.avgTime }} <span class="metric-unit">min</span></span>
           </div>
         </div>
 
@@ -139,24 +111,14 @@
         <div class="activity-section">
           <h3 class="activity-title">Histórico de Atividade</h3>
           <div class="activity-list">
-            <div class="activity-item">
+            <div v-for="act in selected.activity" :key="act.id" class="activity-item">
               <div class="activity-dot"></div>
               <div class="activity-body">
                 <div class="activity-row">
-                  <h4 class="activity-label">Entrega Concluída - ID #A881</h4>
-                  <span class="activity-time">Hoje, 14:20</span>
+                  <h4 class="activity-label">Entrega Concluída - ID {{ act.id }}</h4>
+                  <span class="activity-time">{{ act.time }}</span>
                 </div>
-                <p class="activity-desc">Sapatilhas Sport Elite • Rua da Liberdade, 120</p>
-              </div>
-            </div>
-            <div class="activity-item">
-              <div class="activity-dot"></div>
-              <div class="activity-body">
-                <div class="activity-row">
-                  <h4 class="activity-label">Entrega Concluída - ID #A875</h4>
-                  <span class="activity-time">Hoje, 11:45</span>
-                </div>
-                <p class="activity-desc">Pack Proteína Gold • Av. da Boavista, 45</p>
+                <p class="activity-desc">{{ act.product }} • {{ act.address }}</p>
               </div>
             </div>
           </div>
@@ -170,19 +132,75 @@
           </h3>
           <div class="incident-body">
             <div class="incident-row">
-              <h4 class="incident-label">1 Atraso Reportado</h4>
+              <h4 class="incident-label">{{ selected.incident }}</h4>
               <span class="incident-period">Últimos 30 Dias</span>
             </div>
-            <p class="incident-quote">"Trânsito condicionado por evento desportivo na zona baixa."</p>
+            <p class="incident-quote">{{ selected.incidentQuote }}</p>
           </div>
         </div>
 
       </div>
+      </Transition>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+
+const bikeIcon = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg>`
+const vanIcon  = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="1.5"/><circle cx="18.5" cy="18.5" r="1.5"/></svg>`
+const motoIcon = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a4 4 0 100 8 4 4 0 000-8zm0 0H8m4 8v2m-4-6H4m16 0h-4"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 18H3v-3l3-5h10l2 4h1a2 2 0 010 4h-1"/></svg>`
+
+const couriers = [
+  {
+    id: '#4492', name: 'João Silva',
+    email: 'joao.silva@goeverywhere.com', phone: '+351 912 345 678',
+    vehicle: 'E-Bike Pro', vehicleIcon: bikeIcon,
+    status: 'Disponível', statusClass: 'badge-status--green',
+    onlineDot: '#21895B',
+    avatar: 'https://i.pravatar.cc/150?u=joaosilva',
+    deliveries: '1.240', rating: '4.9', avgTime: '22',
+    activity: [
+      { id: '#A881', time: 'Hoje, 14:20', product: 'Sapatilhas Sport Elite', address: 'Rua da Liberdade, 120' },
+      { id: '#A875', time: 'Hoje, 11:45', product: 'Pack Proteína Gold', address: 'Av. da Boavista, 45' },
+    ],
+    incident: '1 Atraso Reportado',
+    incidentQuote: '"Trânsito condicionado por evento desportivo na zona baixa."',
+  },
+  {
+    id: '#3921', name: 'Ana Oliveira',
+    email: 'ana.oliveira@goeverywhere.com', phone: '+351 963 456 789',
+    vehicle: 'Van Compact', vehicleIcon: vanIcon,
+    status: 'Ocupado', statusClass: 'badge-status--red',
+    onlineDot: '#B02828',
+    avatar: 'https://i.pravatar.cc/150?u=anaoliveira',
+    deliveries: '892', rating: '4.7', avgTime: '28',
+    activity: [
+      { id: '#A902', time: 'Hoje, 13:10', product: 'Camisola Técnica XL', address: 'Rua Augusta, 34' },
+      { id: '#A896', time: 'Hoje, 10:30', product: 'Kit Fitness Pro', address: 'Av. Almirante Reis, 88' },
+    ],
+    incident: '0 Incidentes',
+    incidentQuote: '"Sem ocorrências nos últimos 30 dias."',
+  },
+  {
+    id: '#8812', name: 'Rui Sousa',
+    email: 'rui.sousa@goeverywhere.com', phone: '+351 934 789 012',
+    vehicle: 'Moto X200', vehicleIcon: motoIcon,
+    status: 'Offline', statusClass: 'badge-status--gray',
+    onlineDot: '#9ca3af',
+    avatar: 'https://i.pravatar.cc/150?u=ruisousa',
+    deliveries: '540', rating: '4.5', avgTime: '31',
+    activity: [
+      { id: '#A850', time: 'Ontem, 18:40', product: 'Garrafas Térmica Set', address: 'Rua do Ouro, 12' },
+      { id: '#A841', time: 'Ontem, 16:00', product: 'Bicicleta MTB Lite', address: 'Largo Camões, 5' },
+    ],
+    incident: '2 Atrasos Reportados',
+    incidentQuote: '"Problema mecânico reportado durante entrega noturna."',
+  },
+]
+
+const selected = ref(couriers[0])
 </script>
 
 <style scoped>
@@ -211,10 +229,10 @@ table { width: 100%; text-align: left; border-collapse: collapse; }
 thead { background: #FDFCFB; border-bottom: 1px solid rgba(243,244,246,0.5); }
 thead th { padding: 1.25rem 1.5rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #1f2937; }
 .text-center { text-align: center; }
-tbody tr { border-bottom: 1px solid #f9fafb; transition: background 0.15s; cursor: pointer; }
+tbody tr { border-bottom: 1px solid #f9fafb; transition: background 0.15s, border-left-color 0.15s; cursor: pointer; border-left: 3px solid transparent; }
 tbody tr:last-child { border-bottom: none; }
-tbody tr:hover { background: #f9fafb; }
-.tr--selected { background: #FDFCFA; }
+tbody tr:hover { background: #FDFAF6; border-left-color: #2D241C; }
+.tr--selected { background: #FDFCFA; border-left: 3px solid #2D241C !important; }
 tbody td { padding: 1.25rem 1.5rem; }
 .td-avatar { display: flex; justify-content: center; }
 .avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid #e5e7eb; object-fit: cover; }
@@ -229,10 +247,34 @@ tbody td { padding: 1.25rem 1.5rem; }
 .vehicle-cell span { font-size: 0.75rem; font-weight: 700; color: #4b5563; }
 .vehicle-cell--dim { color: #9ca3af; }
 .vehicle-cell--dim span { color: #6b7280; }
-.badge-status { display: inline-block; font-size: 0.5625rem; font-weight: 800; padding: 0.375rem 0.75rem; border-radius: 0.375rem; text-transform: uppercase; letter-spacing: 0.1em; }
-.badge-status--green { background: #E4F4EC; color: #21895B; }
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(33, 137, 91, 0.4); }
+  50%       { box-shadow: 0 0 0 6px rgba(33, 137, 91, 0); }
+}
+@keyframes dot-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.3); opacity: 0.7; }
+}
+.badge-status { display: inline-block; font-size: 0.5625rem; font-weight: 800; padding: 0.375rem 0.75rem; border-radius: 0.375rem; text-transform: uppercase; letter-spacing: 0.1em; position: relative; }
+.badge-status--green {
+  background: #E4F4EC;
+  color: #21895B;
+  animation: pulse-glow 2s ease infinite;
+}
+.badge-status--green::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #21895B;
+  margin-right: 5px;
+  vertical-align: middle;
+  animation: dot-pulse 2s ease infinite;
+}
 .badge-status--red   { background: #FAEBEB; color: #B02828; }
 .badge-status--gray  { background: #e5e7eb; color: #6b7280; }
+.detail-online-dot { animation: dot-pulse 2s ease infinite; }
 
 /* Right Column */
 .col-detail { display: flex; flex-direction: column; gap: 2.5rem; }
@@ -275,4 +317,9 @@ tbody td { padding: 1.25rem 1.5rem; }
 .incident-label { font-size: 0.75rem; font-weight: 900; color: #111; }
 .incident-period { font-size: 0.5rem; font-weight: 800; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.1em; }
 .incident-quote { font-size: 0.75rem; font-weight: 700; color: #4b5563; line-height: 1.6; font-style: italic; }
+
+.panel-slide-enter-active { transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1); }
+.panel-slide-leave-active { transition: all 0.12s ease; }
+.panel-slide-enter-from   { opacity: 0; transform: translateX(12px); }
+.panel-slide-leave-to     { opacity: 0; transform: translateX(-8px); }
 </style>

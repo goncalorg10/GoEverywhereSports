@@ -2,7 +2,7 @@
   <div class="app-shell">
 
     <!-- Sidebar -->
-    <aside class="sidebar">
+    <aside class="sidebar" :class="{ 'sidebar--collapsed': collapsed }">
 
       <!-- Logo -->
       <div class="sidebar-logo">
@@ -20,9 +20,19 @@
           :class="isActive(item) ? 'nav-link--active' : ''"
         >
           <div v-html="item.icon" class="nav-icon"></div>
-          {{ item.name }}
+          <span class="nav-label">{{ item.name }}</span>
         </router-link>
       </nav>
+
+      <!-- Collapse Toggle -->
+      <button class="sidebar-toggle" @click="collapsed = !collapsed" :title="collapsed ? 'Expandir' : 'Colapsar'">
+        <svg v-if="!collapsed" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+        <svg v-else width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
 
       <!-- User -->
       <div class="sidebar-user">
@@ -37,7 +47,7 @@
     </aside>
 
     <!-- Main -->
-    <main class="main-content">
+    <main class="main-content" :class="{ 'main-content--collapsed': collapsed }">
       <div class="page-wrapper">
         <router-view v-slot="{ Component }">
           <transition name="fade" mode="out-in">
@@ -50,9 +60,11 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
+const collapsed = ref(false)
 
 function isActive(item) {
   if (item.path === '/dashboard') return route.path === '/dashboard'
@@ -99,6 +111,14 @@ const menuItems = [
   display: flex;
   min-height: 100vh;
   background-color: #F5F3EF;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(180,170,160,0.18) 0px,
+    rgba(180,170,160,0.18) 1px,
+    transparent 1px,
+    transparent 22px
+  );
+  background-size: 22px 22px;
   font-family: 'Inter', sans-serif;
 }
 
@@ -116,12 +136,19 @@ const menuItems = [
   padding: 1.5rem 0 1.5rem;
   box-shadow: 4px 0 20px rgba(0,0,0,0.2);
   z-index: 100;
-  transition: all 0.3s;
+  transition: width 0.3s ease;
+  overflow: hidden;
+}
+
+.sidebar--collapsed {
+  width: 64px;
 }
 
 .sidebar-logo {
   padding: 0 1.5rem;
   margin-bottom: 2.5rem;
+  overflow: hidden;
+  white-space: nowrap;
 }
 .sidebar-brand {
   display: block;
@@ -130,6 +157,12 @@ const menuItems = [
   font-size: 1.125rem;
   letter-spacing: 0.12em;
   margin-bottom: 0.25rem;
+  transition: opacity 0.2s ease, width 0.3s ease;
+}
+.sidebar--collapsed .sidebar-brand {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
 }
 .sidebar-tagline {
   font-size: 0.625rem;
@@ -138,6 +171,10 @@ const menuItems = [
   letter-spacing: 0.15em;
   font-weight: 500;
   text-transform: uppercase;
+  transition: opacity 0.2s ease;
+}
+.sidebar--collapsed .sidebar-tagline {
+  opacity: 0;
 }
 
 /* ── Navigation ───────────────────────────────────────── */
@@ -148,6 +185,7 @@ const menuItems = [
   flex-direction: column;
   gap: 0.25rem;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .nav-link {
@@ -161,6 +199,8 @@ const menuItems = [
   color: #9ca3af;
   transition: background-color 0.2s, color 0.2s;
   text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
 }
 .nav-link:hover {
   background-color: rgba(255,255,255,0.05);
@@ -180,11 +220,41 @@ const menuItems = [
 }
 .nav-icon svg { width: 100%; height: 100%; }
 
+.nav-label {
+  transition: opacity 0.2s ease, width 0.3s ease;
+  overflow: hidden;
+}
+.sidebar--collapsed .nav-label {
+  opacity: 0;
+  width: 0;
+}
+
+/* ── Collapse Toggle ──────────────────────────────────── */
+.sidebar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.75rem 0.75rem 0.5rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  background: rgba(255,255,255,0.05);
+  color: #9ca3af;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+  flex-shrink: 0;
+}
+.sidebar-toggle:hover {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+}
+
 /* ── User Area ────────────────────────────────────────── */
 .sidebar-user {
   padding: 1.5rem 1rem 0;
   margin-top: 0.5rem;
   border-top: 1px solid rgba(255,255,255,0.1);
+  overflow: hidden;
 }
 .user-row {
   display: flex;
@@ -214,6 +284,12 @@ const menuItems = [
   display: flex;
   flex-direction: column;
   min-width: 0;
+  transition: opacity 0.2s ease, width 0.3s ease;
+  overflow: hidden;
+}
+.sidebar--collapsed .user-info {
+  opacity: 0;
+  width: 0;
 }
 .user-name {
   font-size: 0.875rem;
@@ -237,6 +313,10 @@ const menuItems = [
   min-height: 100vh;
   position: relative;
   overflow: hidden;
+  transition: margin-left 0.3s ease;
+}
+.main-content--collapsed {
+  margin-left: 64px;
 }
 .page-wrapper {
   flex: 1;
@@ -251,5 +331,21 @@ const menuItems = [
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+</style>
+
+<!-- Global styles: applied to all views via .page-header -->
+<style>
+.page-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(245, 243, 239, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  margin: -2rem -2rem 0 -2rem;
+  padding: 1.25rem 2rem;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+  margin-bottom: 0;
 }
 </style>

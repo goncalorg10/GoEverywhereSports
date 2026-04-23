@@ -9,33 +9,64 @@
 
     <!-- KPI Cards -->
     <section class="kpi-grid">
-      <div class="kpi-card kpi-card--accent">
-        <h3 class="kpi-label">Total Encomendas</h3>
-        <p class="kpi-value">1.248</p>
-      </div>
-      <div class="kpi-card">
-        <h3 class="kpi-label">Pendentes Validação</h3>
-        <div class="kpi-row">
-          <p class="kpi-value">24</p>
-          <span class="badge badge--warning">ATENÇÃO!</span>
+
+      <!-- 1. Total Encomendas -->
+      <div class="kpi-card kpi-card--g1">
+        <h3 class="kpi-label kpi-label--light">Total Encomendas</h3>
+        <p class="kpi-value kpi-value--light">1.248</p>
+        <div class="kpi-watermark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
         </div>
       </div>
-      <div class="kpi-card">
-        <h3 class="kpi-label">Em Curso</h3>
-        <p class="kpi-value">82</p>
+
+      <!-- 2. Pendentes Validação -->
+      <div class="kpi-card kpi-card--g2">
+        <h3 class="kpi-label kpi-label--light">Pendentes Validação</h3>
+        <div class="kpi-row">
+          <p class="kpi-value kpi-value--light">24</p>
+          <span class="badge badge--warning">ATENÇÃO!</span>
+        </div>
+        <div class="kpi-watermark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
       </div>
-      <div class="kpi-card">
-        <h3 class="kpi-label">Concluídas</h3>
-        <p class="kpi-value">1.142</p>
+
+      <!-- 3. Em Curso -->
+      <div class="kpi-card kpi-card--g3">
+        <h3 class="kpi-label kpi-label--dark">Em Curso</h3>
+        <p class="kpi-value kpi-value--dark">82</p>
+        <div class="kpi-watermark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="1" y="3" width="15" height="13" rx="1" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 8h4l3 5v4h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </div>
       </div>
-      <div class="kpi-card">
-        <h3 class="kpi-label">Estafetas <span class="kpi-label-sub">(D/O/Off)</span></h3>
-        <p class="kpi-value">45 <span class="kpi-value-sub">/ 12 / 8</span></p>
+
+      <!-- 4. Concluídas -->
+      <div class="kpi-card kpi-card--g4">
+        <h3 class="kpi-label kpi-label--dark">Concluídas</h3>
+        <p class="kpi-value kpi-value--dark">1.142</p>
+        <div class="kpi-watermark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
       </div>
-      <div class="kpi-card">
-        <h3 class="kpi-label">SLA Médio</h3>
-        <p class="kpi-value">14 <span class="kpi-value-unit">min</span></p>
+
+      <!-- 5. Estafetas -->
+      <div class="kpi-card kpi-card--g5">
+        <h3 class="kpi-label kpi-label--light">Estafetas <span class="kpi-label-sub kpi-label-sub--light">(D/O/Off)</span></h3>
+        <p class="kpi-value kpi-value--light">45 <span class="kpi-value-sub kpi-value-sub--light">/ 12 / 8</span></p>
+        <div class="kpi-watermark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </div>
       </div>
+
+      <!-- 6. SLA Médio -->
+      <div class="kpi-card kpi-card--g6">
+        <h3 class="kpi-label kpi-label--dark">SLA Médio</h3>
+        <p class="kpi-value kpi-value--dark">14 <span class="kpi-value-unit kpi-value-unit--dark">min</span></p>
+        <div class="kpi-watermark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+      </div>
+
     </section>
 
     <!-- Charts -->
@@ -86,13 +117,7 @@
     <!-- Map Section -->
     <section class="map-section">
       <div class="map-header">
-        <div>
-          <h2 class="map-title">Monitorização em Tempo Real</h2>
-          <div class="map-status">
-            <div class="status-dot"></div>
-            <span class="status-text">65 Estafetas Ativos — 12 Lojas Parceiras</span>
-          </div>
-        </div>
+        <h2 class="map-title">Monitorização em Tempo Real</h2>
         <router-link to="/monitorizacao" class="btn-fullscreen">Ver em Ecrã Inteiro</router-link>
       </div>
       <div class="map-container">
@@ -101,11 +126,11 @@
           <h4 class="legend-title">Legenda Operacional</h4>
           <div class="legend-list">
             <div class="legend-item">
-              <div class="legend-dot" style="background:#EACFA8"></div>
+              <div class="legend-dot" style="background:#EBE5DB;border:1.5px solid #1C1510"></div>
               <span class="legend-text">Estafeta Disponível</span>
             </div>
             <div class="legend-item">
-              <div class="legend-dot" style="background:#2D241C"></div>
+              <div class="legend-dot" style="background:#1C1510"></div>
               <span class="legend-text">Em Entrega</span>
             </div>
             <div class="legend-item">
@@ -194,48 +219,25 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tool
 
 let dashMap = null
 
-async function fetchRoute(fromLat, fromLng, toLat, toLng) {
-  try {
-    const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`)
-    const data = await res.json()
-    return data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng])
-  } catch { return [[fromLat, fromLng], [toLat, toLng]] }
-}
-
-onMounted(async () => {
-  dashMap = window.L.map('map-dashboard', { zoomControl: false, dragging: false, scrollWheelZoom: false })
+onMounted(() => {
+  dashMap = window.L.map('map-dashboard', { zoomControl: true, dragging: true, scrollWheelZoom: true })
     .setView([38.726, -9.145], 11)
   window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(dashMap)
 
   const couriers = [
-    { lat: 38.7180, lng: -9.1850, delivering: true,  dest: { lat: 38.6978, lng: -9.2057 } },
-    { lat: 38.7580, lng: -9.1050, delivering: true,  dest: { lat: 38.7138, lng: -9.1292 } },
-    { lat: 38.7420, lng: -9.1500, delivering: true,  dest: { lat: 38.7099, lng: -9.1413 } },
-    { lat: 38.7526, lng: -9.1900, delivering: false },
-    { lat: 38.7216, lng: -9.1363, delivering: false },
-    { lat: 38.7657, lng: -9.0920, delivering: false },
+    { lat: 38.7180, lng: -9.1850, active: true },
+    { lat: 38.7580, lng: -9.1050, active: true },
+    { lat: 38.7420, lng: -9.1500, active: true },
+    { lat: 38.7526, lng: -9.1900, active: false },
+    { lat: 38.7216, lng: -9.1363, active: false },
+    { lat: 38.7657, lng: -9.0920, active: false },
   ]
+
   const stores = [
-    { lat: 38.7349, lng: -9.1817, name: 'Decathlon Colombo' },
+    { lat: 38.7349, lng: -9.1817, name: 'Decathlon' },
     { lat: 38.7639, lng: -9.0955, name: 'JD Sports' },
     { lat: 38.7380, lng: -9.1452, name: 'Sports Direct' },
   ]
-
-  couriers.forEach(c => {
-    const bg = c.delivering ? '#1C1510' : '#EBE5DB'
-    const stroke = c.delivering ? '#EACFA8' : '#1C1510'
-    const border = c.delivering ? '#fff' : '#1C1510'
-    window.L.marker([c.lat, c.lng], { icon: window.L.divIcon({
-      className: '',
-      html: `<div style="width:32px;height:32px;background:${bg};border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.3);border:2px solid ${border};">
-               <svg width="13" height="13" fill="none" stroke="${stroke}" stroke-width="2" viewBox="0 0 24 24">
-                 <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
-                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/>
-               </svg>
-             </div>`,
-      iconSize: [32, 32], iconAnchor: [16, 16]
-    })}).addTo(dashMap)
-  })
 
   stores.forEach(s => {
     window.L.marker([s.lat, s.lng], { icon: window.L.divIcon({
@@ -248,12 +250,25 @@ onMounted(async () => {
              </div>`,
       iconSize: [28, 28], iconAnchor: [14, 14]
     })}).addTo(dashMap)
+      .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:6px;padding:3px 8px;font-size:9px;font-weight:700;letter-spacing:1px;">${s.name}</div>`,
+        { permanent: false, direction: 'top', offset: [0, -18], className: 'leaflet-tooltip-clean' })
   })
 
-  for (const c of couriers.filter(c => c.delivering)) {
-    const coords = await fetchRoute(c.lat, c.lng, c.dest.lat, c.dest.lng)
-    window.L.polyline(coords, { color: '#1C1510', weight: 3, opacity: 0.7 }).addTo(dashMap)
-  }
+  couriers.forEach(c => {
+    const bg     = c.active ? '#1C1510' : '#EBE5DB'
+    const stroke = c.active ? '#EACFA8' : '#1C1510'
+    const border = c.active ? '#fff'    : '#1C1510'
+    window.L.marker([c.lat, c.lng], { icon: window.L.divIcon({
+      className: '',
+      html: `<div style="width:32px;height:32px;background:${bg};border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.3);border:2px solid ${border};">
+               <svg width="13" height="13" fill="none" stroke="${stroke}" stroke-width="2" viewBox="0 0 24 24">
+                 <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/>
+               </svg>
+             </div>`,
+      iconSize: [32, 32], iconAnchor: [16, 16]
+    })}).addTo(dashMap)
+  })
 })
 
 onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
@@ -296,25 +311,54 @@ const statusChartOptions = {
 /* KPI Grid */
 .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; }
 .kpi-card {
-  background: #fff;
   border-radius: 0.75rem;
   padding: 1.25rem;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-  border: 1px solid #f3f4f6;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  border: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  min-height: 100px;
 }
-.kpi-card--accent { background: #F4DEC5; border-color: #EACFA8; }
-.kpi-label { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; margin-bottom: 0.5rem; }
-.kpi-card--accent .kpi-label { color: #374151; }
-.kpi-label-sub { font-size: 0.5625rem; color: #9ca3af; font-weight: 500; text-transform: none; letter-spacing: 0; }
-.kpi-value { font-size: 1.875rem; font-weight: 700; color: #222; line-height: 1; }
-.kpi-value-sub { font-size: 1rem; font-weight: 500; color: #9ca3af; }
-.kpi-value-unit { font-size: 0.875rem; font-weight: 500; color: #6b7280; }
+.kpi-card--g1 { background: linear-gradient(135deg, #2D241C, #4A3828); }
+.kpi-card--g2 { background: linear-gradient(135deg, #7C3D1A, #A0521F); }
+.kpi-card--g3 { background: linear-gradient(135deg, #EACFA8, #D4B88A); }
+.kpi-card--g4 { background: linear-gradient(135deg, #EAE4D7, #D9D0C0); }
+.kpi-card--g5 { background: linear-gradient(135deg, #9B8878, #7A6A5C); }
+.kpi-card--g6 { background: linear-gradient(135deg, #F0EBE3, #E2D9CE); }
+
+/* Watermark icon */
+.kpi-watermark {
+  position: absolute;
+  bottom: -8px;
+  right: -8px;
+  width: 68px;
+  height: 68px;
+  opacity: 0.1;
+  pointer-events: none;
+}
+.kpi-watermark svg { width: 100%; height: 100%; }
+
+/* Text variants */
+.kpi-label { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem; }
+.kpi-label--light { color: rgba(255,255,255,0.75); }
+.kpi-label--dark  { color: rgba(45,36,28,0.65); }
+.kpi-label-sub { font-size: 0.5625rem; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.kpi-label-sub--light { color: rgba(255,255,255,0.5); }
+
+.kpi-value { font-size: 1.875rem; font-weight: 700; line-height: 1; }
+.kpi-value--light { color: #fff; }
+.kpi-value--dark  { color: #2D241C; }
+.kpi-value-sub { font-size: 1rem; font-weight: 500; }
+.kpi-value-sub--light { color: rgba(255,255,255,0.6); }
+.kpi-value-unit { font-size: 0.875rem; font-weight: 500; }
+.kpi-value-unit--dark { color: rgba(45,36,28,0.55); }
+
 .kpi-row { display: flex; align-items: center; gap: 0.75rem; }
 .badge { display: inline-block; font-size: 0.5625rem; font-weight: 700; padding: 0.25rem 0.5rem; border-radius: 0.25rem; letter-spacing: 0.06em; text-transform: uppercase; }
-.badge--warning { background: #fff7ed; color: #9a3412; }
+.badge--warning { background: rgba(255,255,255,0.2); color: #fff; }
 
 /* Charts */
 .charts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
@@ -351,7 +395,7 @@ const statusChartOptions = {
 .btn-fullscreen:hover { background: #E3D9C8; }
 .map-container { position: absolute; bottom: 0; left: 0; width: 100%; height: 300px; border-radius: 0 0 0.75rem 0.75rem; overflow: hidden; }
 .map-el { width: 100%; height: 100%; }
-.map-legend { position: absolute; bottom: 1.5rem; left: 1.5rem; background: #fff; padding: 1rem; border-radius: 0.75rem; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid #f3f4f6; z-index: 10; }
+.map-legend { position: absolute; bottom: 1.5rem; left: 1.5rem; background: #fff; padding: 1rem; border-radius: 0.75rem; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid #f3f4f6; z-index: 1000; }
 .legend-title { font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #111; margin-bottom: 0.75rem; }
 .legend-list { display: flex; flex-direction: column; gap: 0.5rem; }
 .legend-text { font-size: 0.5625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #4b5563; }
@@ -373,9 +417,9 @@ thead { background: #FDFCFB; border-bottom: 1px solid #f3f4f6; }
 thead th { padding: 1rem 1.5rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #6b7280; }
 .text-center { text-align: center; }
 .text-right { text-align: right; }
-tbody tr { border-bottom: 1px solid #f9fafb; transition: background 0.15s; }
+tbody tr { border-bottom: 1px solid #f9fafb; transition: background 0.15s, border-left-color 0.15s; border-left: 3px solid transparent; }
 tbody tr:last-child { border-bottom: none; }
-tbody tr:hover { background: rgba(249,250,251,0.5); }
+tbody tr:hover { background: #FDFAF6; border-left-color: #2D241C; }
 tbody td { padding: 1.25rem 1.5rem; }
 .td-bold  { font-weight: 700; color: #111; }
 .td-semi  { font-weight: 600; color: #374151; }

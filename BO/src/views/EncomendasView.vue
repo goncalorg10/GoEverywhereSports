@@ -248,9 +248,9 @@ onUnmounted(() => { if (map) { map.remove(); map = null } })
 table { width: 100%; font-size: 0.875rem; text-align: left; border-collapse: collapse; }
 thead { background: #FDFCFB; border-bottom: 1px solid #f3f4f6; }
 thead th { padding: 1rem 1.5rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #9ca3af; }
-tbody tr { border-bottom: 1px solid #f9fafb; transition: background 0.15s; }
+tbody tr { border-bottom: 1px solid #f9fafb; transition: background 0.15s, border-left-color 0.15s; border-left: 3px solid transparent; }
 tbody tr:last-child { border-bottom: none; }
-tbody tr:hover { background: rgba(249,250,251,0.5); }
+tbody tr:hover { background: #FDFAF6; border-left-color: #2D241C; }
 tbody td { padding: 1.25rem 1.5rem; }
 .text-center { text-align: center; }
 .text-right { text-align: right; }
