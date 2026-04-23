@@ -4,15 +4,7 @@
     <header class="flex items-center justify-between">
       <h1 class="text-[32px] font-extrabold text-[#111111] tracking-tight">Definições do Sistema</h1>
       <div class="flex items-center">
-        <!-- Logo simulado do GoEverywhere -->
-        <div class="flex flex-col items-end">
-          <div class="flex items-center gap-1">
-            <span class="font-extrabold text-xl tracking-tighter">GO</span>
-            <svg class="w-6 h-6 text-[#7B6149]" fill="currentColor" viewBox="0 0 24 24"><path d="M13.5 22l-1.5-3h-4l-1.5 3h-2l2.5-6H4l4-8h10l-3 6h3z"/></svg>
-          </div>
-          <span class="font-black text-2xl tracking-tighter leading-none">EVERYWHERE</span>
-          <span class="text-[9px] uppercase font-bold tracking-[0.2em] text-gray-500 mt-1">Sports</span>
-        </div>
+        <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="h-10 w-auto object-contain" />
       </div>
     </header>
 
@@ -22,37 +14,37 @@
         
         <!-- Económica -->
         <div class="flex-1 bg-[#D8D2CA] text-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-3 cursor-pointer shadow-sm hover:shadow-md transition-all">
-          <svg class="w-8 h-8 opacity-90 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <svg class="w-8 h-8 opacity-90 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8h4l3 5v4h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
           <span class="text-xl font-bold tracking-wide">Económica</span>
           <span class="text-[9px] font-extrabold uppercase tracking-[0.2em] opacity-70">Balanço 48H</span>
         </div>
 
         <!-- Standard -->
         <div class="flex-1 bg-[#B5AD9F] text-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-3 cursor-pointer shadow-sm hover:shadow-md transition-all">
-          <svg class="w-8 h-8 opacity-90 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <svg class="w-8 h-8 opacity-90 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6l4 2"/></svg>
           <span class="text-xl font-bold tracking-wide">Standard</span>
           <span class="text-[9px] font-extrabold uppercase tracking-[0.2em] opacity-70">Diário 24H</span>
         </div>
 
         <!-- Express -->
         <div class="flex-1 bg-[#9B8C7E] text-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-3 cursor-pointer shadow-sm hover:shadow-md transition-all">
-          <svg class="w-8 h-8 opacity-90 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <svg class="w-8 h-8 opacity-90 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 12h14M13 6l6 6-6 6"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M1 12h4M7 6l6 6-6 6" opacity="0.5"/></svg>
           <span class="text-xl font-bold tracking-wide">Express</span>
           <span class="text-[9px] font-extrabold uppercase tracking-[0.2em] opacity-70">Rápido 6H</span>
         </div>
 
         <!-- Flash -->
         <div class="flex-1 bg-[#5A4B42] text-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-3 cursor-pointer shadow-sm hover:shadow-md transition-all">
-          <svg class="w-8 h-8 opacity-90 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          <svg class="w-8 h-8 opacity-90 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
           <span class="text-xl font-bold tracking-wide">Flash</span>
           <span class="text-[9px] font-extrabold uppercase tracking-[0.2em] opacity-70">Urgente 2H</span>
         </div>
 
         <!-- Ultra (Selected) -->
         <div class="flex-1 bg-[#1C1510] text-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-3 cursor-pointer shadow-xl scale-105 transform border border-[#3D352D] origin-bottom lg:origin-center z-10 transition-all">
-          <svg class="w-8 h-8 text-[#EACFA8] mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 10V6l-3 6h3v4l3-6h-3z"/></svg>
+          <svg class="w-8 h-8 text-[#EACFA8] mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2C12 2 7 6 7 12v3l-2 2v2h4v2h2v-2h2v2h2v-2h4v-2l-2-2v-3c0-6-5-10-5-10z"/><circle cx="12" cy="9" r="1.5" fill="currentColor" stroke="none"/></svg>
           <span class="text-xl font-bold tracking-wide">Ultra</span>
-          <span class="text-[9px] font-extrabold text-[#EACFA8] uppercase tracking-[0.2em]"> < 60MIN</span>
+          <span class="text-[9px] font-extrabold text-[#EACFA8] uppercase tracking-[0.2em]"> &lt; 60MIN</span>
         </div>
 
       </div>

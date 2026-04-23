@@ -3,17 +3,7 @@
     <!-- Header -->
     <header class="flex items-center justify-between">
       <h1 class="text-[32px] font-extrabold text-[#111111] tracking-tight">Gestão de Parceiros</h1>
-      <div class="flex items-center">
-        <!-- Logo simulado do GoEverywhere -->
-        <div class="flex flex-col items-end">
-          <div class="flex items-center gap-1">
-            <span class="font-extrabold text-xl tracking-tighter">GO</span>
-            <svg class="w-6 h-6 text-[#7B6149]" fill="currentColor" viewBox="0 0 24 24"><path d="M13.5 22l-1.5-3h-4l-1.5 3h-2l2.5-6H4l4-8h10l-3 6h3z"/></svg>
-          </div>
-          <span class="font-black text-2xl tracking-tighter leading-none">EVERYWHERE</span>
-          <span class="text-[9px] uppercase font-bold tracking-[0.2em] text-gray-500 mt-1">Sports</span>
-        </div>
-      </div>
+      <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="h-10 w-auto object-contain" />
     </header>
 
     <!-- Secção 1: Lojas Parceiras -->
@@ -31,11 +21,7 @@
         <!-- Loja 1: Decathlon (Seleccionado) -->
         <div class="flex-1 bg-[#F5F2EC] rounded-[2rem] p-8 flex flex-col items-center justify-center gap-6 cursor-pointer border-2 border-transparent transition-all min-h-[220px] relative">
           <div class="flex-1 flex flex-col items-center justify-center">
-             <!-- Placeholder Logo -->
-             <div class="flex items-center gap-2">
-               <svg class="w-8 h-8 text-[#0082C3]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 22h20L12 2z"/></svg>
-               <span class="text-3xl font-black text-[#0082C3] tracking-tighter uppercase relative top-0.5">Decathlon</span>
-             </div>
+            <img src="/images/logos/logo-decathlon.png" alt="Decathlon" class="h-14 w-auto object-contain" />
           </div>
           <span class="text-[9px] font-extrabold text-gray-500 uppercase tracking-widest mt-auto border-t border-gray-300 w-full text-center pt-5">
             Desporto & Outdoor
@@ -45,14 +31,7 @@
         <!-- Loja 2: JD Sports -->
         <div class="flex-1 bg-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-6 cursor-pointer border border-gray-100 hover:border-gray-200 hover:bg-gray-50 transition-all min-h-[220px]">
           <div class="flex-1 flex flex-col items-center justify-center">
-             <!-- Placeholder Logo -->
-             <div class="flex items-center gap-2">
-               <span class="text-4xl font-black text-[#111] tracking-tighter">JD</span>
-               <div class="flex flex-col ml-1">
-                 <span class="text-[10px] font-black text-[#111] leading-none tracking-tight">UNDISPUTED</span>
-                 <span class="text-[7px] font-bold text-gray-500 uppercase tracking-widest leading-none mt-0.5">King of Trainers</span>
-               </div>
-             </div>
+            <img src="/images/logos/logo-jd.png" alt="JD Sports" class="h-14 w-auto object-contain" />
           </div>
           <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest mt-auto border-t border-gray-100 w-full text-center pt-5">
             Sneakers & Streetwear
@@ -62,11 +41,7 @@
         <!-- Loja 3: Sports Direct -->
         <div class="flex-1 bg-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-6 cursor-pointer border border-gray-100 hover:border-gray-200 hover:bg-gray-50 transition-all min-h-[220px]">
           <div class="flex-1 flex flex-col items-center justify-center">
-             <!-- Placeholder Logo -->
-             <div class="flex flex-col">
-               <div class="bg-blue-700 text-white font-black text-xl px-2 py-0.5 uppercase tracking-tighter">Sports</div>
-               <div class="bg-red-600 text-white font-black text-xl px-2 py-0.5 uppercase tracking-tighter">Direct</div>
-             </div>
+            <img src="/images/logos/logo-sports_direct.png" alt="Sports Direct" class="h-14 w-auto object-contain" />
           </div>
           <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest mt-auto border-t border-gray-100 w-full text-center pt-5">
             Equipamento & Vestuário
@@ -107,8 +82,7 @@
         <!-- Produto 1: Sapatilhas -->
         <div class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 flex flex-col md:flex-row items-stretch gap-8 transition-shadow hover:shadow-md">
           <div class="w-full md:w-56 h-48 bg-gradient-to-br from-[#E6F0EE] to-[#D5E5E2] rounded-2xl flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-            <span class="text-7xl transform -rotate-12 drop-shadow-xl z-10">👟</span>
-            <div class="absolute inset-0 bg-black opacity-[0.02] mix-blend-overlay"></div>
+            <svg class="w-20 h-20 text-[#8ab4af] opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 12l-4-4-6 6-3-3-4 4"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 17h18a1 1 0 001-1v-1H2v1a1 1 0 001 1z"/></svg>
           </div>
           
           <div class="flex-1 flex flex-col justify-between py-2">
@@ -152,7 +126,7 @@
         <!-- Produto 2: Garrafa -->
         <div class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 flex flex-col md:flex-row items-stretch gap-8 transition-shadow hover:shadow-md">
           <div class="w-full md:w-56 h-48 bg-gradient-to-br from-[#EAEAE8] to-[#D5D5D1] rounded-2xl flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-            <span class="text-7xl drop-shadow-xl z-10 scale-90">🚰</span>
+            <svg class="w-20 h-20 text-[#a0a09a] opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 2v6m0 0c-3.3 0-6 2.7-6 6v8h12v-8c0-3.3-2.7-6-6-6zm-3 6h6"/></svg>
           </div>
           
           <div class="flex-1 flex flex-col justify-between py-2">

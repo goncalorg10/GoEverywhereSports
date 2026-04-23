@@ -6,14 +6,8 @@
       
       <!-- Logo Área -->
       <div class="px-6 mb-10">
-        <!-- Logo temporário -->
-        <div class="flex items-center gap-2 mb-2">
-          <div class="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center">
-            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-          </div>
-          <span class="font-bold text-lg tracking-wide">GoEverywhere</span>
-        </div>
-        <p class="text-xs text-[#F5F3EF] opacity-70 tracking-widest font-medium uppercase">SPORTS - Logistics</p>
+        <span class="text-[#EACFA8] font-black text-xl tracking-widest block mb-2">GoEverywhere</span>
+        <p class="text-xs text-[#F5F3EF] opacity-50 tracking-widest font-medium uppercase">SPORTS · LOGISTICS</p>
       </div>
 
       <!-- Navigation Menu -->
@@ -25,14 +19,14 @@
           class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 group"
           :class="[
             $route.path.startsWith(item.path) && item.path !== '/' || ($route.path === '/dashboard' && item.path === '/dashboard')
-              ? 'bg-orange-500/10 text-orange-400'
+              ? 'bg-white/10 text-white'
               : 'text-gray-400 hover:bg-white/5 hover:text-white'
           ]"
         >
           <!-- Ícone Dinâmico Usando SVG String -->
           <div v-html="item.icon" class="w-5 h-5 mr-3 flex-shrink-0" :class="[
             $route.path.startsWith(item.path) && item.path !== '/' || ($route.path === '/dashboard' && item.path === '/dashboard')
-              ? 'text-orange-400' 
+              ? 'text-white'
               : 'text-gray-500 group-hover:text-gray-300'
           ]"></div>
           {{ item.name }}
@@ -82,7 +76,7 @@ const menuItems = [
   {
     name: 'Monitorização',
     path: '/monitorizacao',
-    icon: `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 0m2 0h2a2 2 0 002-2v-3m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>`
+    icon: `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`
   },
   {
     name: 'Estafetas',
@@ -90,7 +84,7 @@ const menuItems = [
     icon: `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>`
   },
   {
-    name: 'Parceiros',
+    name: 'Gestão de Parceiros',
     path: '/parceiros',
     icon: `<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>`
   },

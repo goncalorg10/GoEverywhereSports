@@ -4,15 +4,7 @@
     <header class="flex items-center justify-between">
       <h1 class="text-[32px] font-extrabold text-[#111111] tracking-tight">Visão Geral</h1>
       <div class="flex items-center">
-        <!-- Logo simulado do GoEverywhere -->
-        <div class="flex flex-col items-end">
-          <div class="flex items-center gap-1">
-            <span class="font-extrabold text-xl tracking-tighter">GO</span>
-            <svg class="w-6 h-6 text-orange-800" fill="currentColor" viewBox="0 0 24 24"><path d="M13.5 22l-1.5-3h-4l-1.5 3h-2l2.5-6H4l4-8h10l-3 6h3z"/></svg>
-          </div>
-          <span class="font-black text-2xl tracking-tighter leading-none">EVERYWHERE</span>
-          <span class="text-[9px] uppercase font-bold tracking-[0.2em] text-gray-500 mt-1">Sports</span>
-        </div>
+        <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="h-10 w-auto object-contain" />
       </div>
     </header>
 
@@ -162,22 +154,12 @@
         </router-link>
       </div>
 
-      <!-- Mapa Placeholder Simulado (Mapbox em espera) -->
-      <div class="absolute bottom-0 left-0 w-full h-[300px] bg-[#EAE8E3] bg-[url('https://www.transparenttextures.com/patterns/cartographer.png')] rounded-b-xl border-t border-gray-100 overflow-hidden">
-        <!-- Mock Map Markers -->
-        <!-- Estafetas (Laranja) -->
-        <div class="absolute top-1/4 left-1/3 bg-[#EACFA8] w-6 h-6 rounded-full flex items-center justify-center shadow animate-bounce"><span class="text-[10px]">🚲</span></div>
-        <div class="absolute top-1/2 left-1/2 bg-[#EACFA8] w-6 h-6 rounded-full flex items-center justify-center shadow animate-bounce" style="animation-delay: 200ms"><span class="text-[10px]">🚲</span></div>
-        <div class="absolute bottom-1/3 left-2/3 bg-[#EACFA8] w-6 h-6 rounded-full flex items-center justify-center shadow"><span class="text-[10px]">🚲</span></div>
-        <div class="absolute top-1/3 right-1/4 bg-[#EACFA8] w-6 h-6 rounded-full flex items-center justify-center shadow"><span class="text-[10px]">🚲</span></div>
-        
-        <!-- Parceiros (Preto) -->
-        <div class="absolute top-1/5 right-1/3 bg-[#2D241C] text-white w-6 h-6 rounded flex items-center justify-center shadow"><span class="text-[10px]">🏪</span></div>
-        <div class="absolute bottom-1/4 left-1/4 bg-[#2D241C] text-white w-6 h-6 rounded flex items-center justify-center shadow"><span class="text-[10px]">🏪</span></div>
-        <div class="absolute bottom-1/3 right-1/5 bg-[#2D241C] text-white w-6 h-6 rounded flex items-center justify-center shadow"><span class="text-[10px]">🏪</span></div>
+      <!-- Mapa Leaflet -->
+      <div class="absolute bottom-0 left-0 w-full h-[300px] rounded-b-xl overflow-hidden">
+        <div id="map-dashboard" class="w-full h-full z-0"></div>
 
         <!-- Legenda Operacional -->
-        <div class="absolute bottom-6 left-6 bg-white p-4 rounded-xl shadow-lg border border-gray-100">
+        <div class="absolute bottom-6 left-6 bg-white p-4 rounded-xl shadow-lg border border-gray-100 z-10">
           <h4 class="text-[9px] font-extrabold uppercase tracking-widest text-[#111] mb-3">Legenda Operacional</h4>
           <div class="flex flex-col gap-2">
             <div class="flex items-center gap-2">
@@ -189,7 +171,7 @@
               <span class="text-[9px] font-bold uppercase tracking-widest text-gray-600">Em Entrega</span>
             </div>
             <div class="flex items-center gap-2">
-              <div class="w-3 h-3 rounded bg-[#DFDCD4]"></div>
+              <div class="w-3 h-3 rounded bg-[#DFDCD4] border border-[#1C1510]"></div>
               <span class="text-[9px] font-bold uppercase tracking-widest text-gray-600">Loja Parceira</span>
             </div>
           </div>
@@ -296,6 +278,7 @@
 </template>
 
 <script setup>
+import { onMounted, onUnmounted } from 'vue'
 import { Bar, Doughnut } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -309,6 +292,79 @@ import {
 } from 'chart.js'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tooltip, Legend)
+
+let dashMap = null
+
+async function fetchRoute(fromLat, fromLng, toLat, toLng) {
+  try {
+    const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`)
+    const data = await res.json()
+    return data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng])
+  } catch { return [[fromLat, fromLng], [toLat, toLng]] }
+}
+
+onMounted(async () => {
+  dashMap = window.L.map('map-dashboard', { zoomControl: false, dragging: false, scrollWheelZoom: false })
+    .setView([38.726, -9.145], 11)
+
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
+    attribution: '© CartoDB'
+  }).addTo(dashMap)
+
+  const couriers = [
+    { lat: 38.7180, lng: -9.1850, delivering: true,  dest: { lat: 38.6978, lng: -9.2057 } },
+    { lat: 38.7580, lng: -9.1050, delivering: true,  dest: { lat: 38.7138, lng: -9.1292 } },
+    { lat: 38.7420, lng: -9.1500, delivering: true,  dest: { lat: 38.7099, lng: -9.1413 } },
+    { lat: 38.7526, lng: -9.1900, delivering: false },
+    { lat: 38.7216, lng: -9.1363, delivering: false },
+    { lat: 38.7657, lng: -9.0920, delivering: false },
+  ]
+
+  const stores = [
+    { lat: 38.7349, lng: -9.1817, name: 'Decathlon Colombo' },
+    { lat: 38.7639, lng: -9.0955, name: 'JD Sports' },
+    { lat: 38.7380, lng: -9.1452, name: 'Sports Direct' },
+  ]
+
+  couriers.forEach(c => {
+    const bg     = c.delivering ? '#1C1510' : '#EBE5DB'
+    const stroke = c.delivering ? '#EACFA8' : '#1C1510'
+    const border = c.delivering ? '#fff'    : '#1C1510'
+    window.L.marker([c.lat, c.lng], { icon: window.L.divIcon({
+      className: '',
+      html: `<div style="width:32px;height:32px;background:${bg};border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.3);border:2px solid ${border};">
+               <svg width="13" height="13" fill="none" stroke="${stroke}" stroke-width="2" viewBox="0 0 24 24">
+                 <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/>
+               </svg>
+             </div>`,
+      iconSize: [32, 32], iconAnchor: [16, 16]
+    })}).addTo(dashMap)
+  })
+
+  stores.forEach(s => {
+    window.L.marker([s.lat, s.lng], { icon: window.L.divIcon({
+      className: '',
+      html: `<div style="width:28px;height:28px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.2);border:2px solid #1C1510;">
+               <svg width="12" height="12" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/>
+               </svg>
+             </div>`,
+      iconSize: [28, 28], iconAnchor: [14, 14]
+    })}).addTo(dashMap)
+  })
+
+  // Rotas OSRM para estafetas em entrega
+  for (const c of couriers.filter(c => c.delivering)) {
+    const coords = await fetchRoute(c.lat, c.lng, c.dest.lat, c.dest.lng)
+    window.L.polyline(coords, { color: '#1C1510', weight: 3, opacity: 0.7 }).addTo(dashMap)
+  }
+})
+
+onUnmounted(() => {
+  if (dashMap) { dashMap.remove(); dashMap = null }
+})
 
 // Dados Gráfico de Barras - Volume de Pedidos
 const volumeChartData = {

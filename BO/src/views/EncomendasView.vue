@@ -4,15 +4,7 @@
     <header class="flex items-center justify-between">
       <h1 class="text-[32px] font-extrabold text-[#111111] tracking-tight">Encomendas</h1>
       <div class="flex items-center">
-        <!-- Logo simulado do GoEverywhere -->
-        <div class="flex flex-col items-end">
-          <div class="flex items-center gap-1">
-            <span class="font-extrabold text-xl tracking-tighter">GO</span>
-            <svg class="w-6 h-6 text-[#7B6149]" fill="currentColor" viewBox="0 0 24 24"><path d="M13.5 22l-1.5-3h-4l-1.5 3h-2l2.5-6H4l4-8h10l-3 6h3z"/></svg>
-          </div>
-          <span class="font-black text-2xl tracking-tighter leading-none">EVERYWHERE</span>
-          <span class="text-[9px] uppercase font-bold tracking-[0.2em] text-gray-500 mt-1">Sports</span>
-        </div>
+        <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="h-10 w-auto object-contain" />
       </div>
     </header>
 
@@ -34,11 +26,11 @@
             <div class="flex items-center gap-12">
               <div>
                 <span class="text-[9px] font-extrabold text-gray-500 uppercase tracking-widest block mb-1">Distância</span>
-                <span class="text-sm font-bold text-[#111]">4.2 km</span>
+                <span class="text-sm font-bold text-[#111]">{{ pendingDistanceKm ?? '...' }} km</span>
               </div>
               <div>
-                <span class="text-[9px] font-extrabold text-gray-500 uppercase tracking-widest block mb-1">Custo</span>
-                <span class="text-sm font-bold text-[#111]">€12.50</span>
+                <span class="text-[9px] font-extrabold text-gray-500 uppercase tracking-widest block mb-1">Tempo</span>
+                <span class="text-sm font-bold text-[#111]">{{ pendingEta ?? '...' }}</span>
               </div>
             </div>
             
@@ -74,28 +66,8 @@
           </div>
         </div>
 
-        <!-- Mapa Mock Simulado -->
-        <div class="w-full xl:w-[320px] h-[180px] bg-[#EAE8E3] bg-[url('https://www.transparenttextures.com/patterns/cartographer.png')] rounded-xl border border-gray-100 relative overflow-hidden flex-shrink-0">
-          <svg class="absolute inset-0 w-full h-full" viewBox="0 0 320 180">
-            <!-- Traço rotulado mock -->
-            <path d="M 100,100 Q 180,60 240,80" fill="none" stroke="#2D241C" stroke-width="2.5" stroke-dasharray="4 4" class="opacity-70"/>
-          </svg>
-          
-          <!-- Ponto Partida (Loja) -->
-          <div class="absolute top-[90px] left-[90px] bg-white border-2 border-[#111] text-[#111] w-8 h-8 rounded-full flex items-center justify-center shadow-md transform -translate-x-1/2 -translate-y-1/2 z-10">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-          </div>
-          
-          <!-- Ponto Chegada (Casa) -->
-          <div class="absolute top-[70px] left-[250px] bg-white border-2 border-[#111] text-[#111] w-8 h-8 rounded-full flex items-center justify-center shadow-md transform -translate-x-1/2 -translate-y-1/2 z-10">
-             <span class="text-sm leading-none pt-0.5">📍</span>
-          </div>
-
-          <!-- Legenda de fundo simples p/ parecer mapa autêntico -->
-          <div class="absolute top-2 left-2 bg-white/80 p-1.5 rounded backdrop-blur-sm text-[8px] font-bold text-gray-500">
-            Lisboa Centro
-          </div>
-        </div>
+        <!-- Mapa Leaflet -->
+        <div id="map-encomenda" class="w-full xl:w-[320px] h-[180px] rounded-xl border border-gray-100 overflow-hidden flex-shrink-0 z-0"></div>
 
         <!-- Botões de Ação -->
         <div class="flex flex-row xl:flex-col gap-3 justify-center xl:border-l xl:border-gray-100 xl:pl-6 flex-shrink-0">
@@ -133,65 +105,23 @@
             </tr>
           </thead>
           <tbody>
-            <!-- Row 1 -->
-            <tr class="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-              <td class="px-6 py-5 font-bold text-[#111] text-center">#GE-93128</td>
-              <td class="px-6 py-5 font-semibold text-gray-700">Marco Aurélio</td>
-              <td class="px-6 py-5 text-gray-600">Sports Direct</td>
+            <tr v-for="(d, i) in deliveries" :key="d.id"
+                :class="['hover:bg-gray-50/50 transition-colors', i < deliveries.length - 1 ? 'border-b border-gray-50' : '']">
+              <td class="px-6 py-5 font-bold text-[#111] text-center">#{{ d.id }}</td>
+              <td class="px-6 py-5 font-semibold text-gray-700">{{ d.client.name }}</td>
+              <td class="px-6 py-5 text-gray-600">{{ d.store.name.split(' ')[0] }}</td>
               <td class="px-6 py-5 text-center">
-                <span class="bg-[#5B4938] text-white text-[9px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-sm">Flash</span>
+                <span :style="{ background: priorityBg[d.priority] }" class="text-white text-[9px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-sm">{{ d.priority }}</span>
               </td>
               <td class="px-6 py-5">
                 <div class="flex items-center gap-2">
-                  <div class="w-1.5 h-1.5 rounded-full bg-blue-600"></div>
-                  <span class="font-extrabold text-blue-600 text-[10px] uppercase tracking-widest">Em Trânsito</span>
+                  <div :class="['w-1.5 h-1.5 rounded-full', d.status === 'Em Trânsito' ? 'bg-blue-600' : 'bg-orange-600']"></div>
+                  <span :class="['font-extrabold text-[10px] uppercase tracking-widest', d.status === 'Em Trânsito' ? 'text-blue-600' : 'text-orange-600']">{{ d.status }}</span>
                 </div>
               </td>
-              <td class="px-6 py-5 font-bold text-[#111]">€18.20</td>
+              <td class="px-6 py-5 font-bold text-[#111]">{{ d.value }}</td>
               <td class="px-6 py-5 text-right w-10">
-                <router-link to="/encomendas/GE-93128" class="text-gray-400 hover:text-[#111] inline-block p-1">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </router-link>
-              </td>
-            </tr>
-            <!-- Row 2 -->
-            <tr class="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-              <td class="px-6 py-5 font-bold text-[#111] text-center">#GE-93122</td>
-              <td class="px-6 py-5 font-semibold text-gray-700">Carla Mendes</td>
-              <td class="px-6 py-5 text-gray-600">Decathlon</td>
-              <td class="px-6 py-5 text-center">
-                <span class="bg-[#777] text-white text-[9px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-sm">Express</span>
-              </td>
-              <td class="px-6 py-5">
-                <div class="flex items-center gap-2">
-                  <div class="w-1.5 h-1.5 rounded-full bg-orange-600"></div>
-                  <span class="font-extrabold text-orange-600 text-[10px] uppercase tracking-widest">Em Recolha</span>
-                </div>
-              </td>
-              <td class="px-6 py-5 font-bold text-[#111]">€141.45</td>
-              <td class="px-6 py-5 text-right w-10">
-                <router-link to="/encomendas/GE-93122" class="text-gray-400 hover:text-[#111] inline-block p-1">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                </router-link>
-              </td>
-            </tr>
-            <!-- Row 3 -->
-            <tr class="hover:bg-gray-50/50 transition-colors">
-              <td class="px-6 py-5 font-bold text-[#111] text-center">#GE-93124</td>
-              <td class="px-6 py-5 font-semibold text-gray-700">Rui Lameiras</td>
-              <td class="px-6 py-5 text-gray-600">JD Sports</td>
-              <td class="px-6 py-5 text-center">
-                <span class="bg-[#777] text-white text-[9px] font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-sm">Express</span>
-              </td>
-              <td class="px-6 py-5">
-                <div class="flex items-center gap-2">
-                  <div class="w-1.5 h-1.5 rounded-full bg-orange-600"></div>
-                  <span class="font-extrabold text-orange-600 text-[10px] uppercase tracking-widest">Em Recolha</span>
-                </div>
-              </td>
-              <td class="px-6 py-5 font-bold text-[#111]">€100.70</td>
-              <td class="px-6 py-5 text-right w-10">
-                <router-link to="/encomendas/GE-93124" class="text-gray-400 hover:text-[#111] inline-block p-1">
+                <router-link :to="`/encomendas/${d.id}`" class="text-gray-400 hover:text-[#111] inline-block p-1">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </router-link>
               </td>
@@ -259,5 +189,78 @@
 </template>
 
 <script setup>
-// Sem lógica reativa necessária por agora, dados são mock visual direto.
+import { onMounted, onUnmounted, ref } from 'vue'
+import { deliveries, priorityBg } from '../data/deliveries.js'
+
+let map = null
+
+const storeLatLng = [38.7349, -9.1817]
+const homeLatLng  = [38.6978, -9.2057]
+
+const pendingDistanceKm = ref(null)
+const pendingEta        = ref(null)
+
+onMounted(async () => {
+  map = window.L.map('map-encomenda', { zoomControl: false, dragging: false, scrollWheelZoom: false })
+    .setView([38.717, -9.195], 12)
+
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
+    attribution: '© CartoDB'
+  }).addTo(map)
+
+  const storeIcon = window.L.divIcon({
+    className: '',
+    html: `<div style="width:30px;height:30px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.25);border:2px solid #1C1510;">
+             <svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+               <path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/>
+             </svg>
+           </div>`,
+    iconSize: [30, 30], iconAnchor: [15, 15]
+  })
+
+  const homeIcon = window.L.divIcon({
+    className: '',
+    html: `<div style="width:30px;height:30px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.25);border:2px solid #1C1510;">
+             <svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24">
+               <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+             </svg>
+           </div>`,
+    iconSize: [30, 30], iconAnchor: [15, 15]
+  })
+
+  window.L.marker(storeLatLng, { icon: storeIcon }).addTo(map)
+    .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:6px;padding:3px 8px;font-size:9px;font-weight:700;letter-spacing:1px;">Decathlon</div>`,
+      { permanent: true, direction: 'top', offset: [0, -18], className: 'leaflet-tooltip-clean' })
+
+  window.L.marker(homeLatLng, { icon: homeIcon }).addTo(map)
+    .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:6px;padding:3px 8px;font-size:9px;font-weight:700;letter-spacing:1px;">Destino</div>`,
+      { permanent: true, direction: 'top', offset: [0, -18], className: 'leaflet-tooltip-clean' })
+
+  try {
+    const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${storeLatLng[1]},${storeLatLng[0]};${homeLatLng[1]},${homeLatLng[0]}?overview=full&geometries=geojson`)
+    const data = await res.json()
+    const route = data.routes[0]
+    const coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng])
+    window.L.polyline(coords, { color: '#1C1510', weight: 3, opacity: 0.8 }).addTo(map)
+    pendingDistanceKm.value = parseFloat((route.distance / 1000).toFixed(1))
+    pendingEta.value = `${Math.ceil(route.duration / 60)} min`
+  } catch {
+    window.L.polyline([storeLatLng, homeLatLng], { color: '#1C1510', weight: 3, dashArray: '6 6', opacity: 0.8 }).addTo(map)
+  }
+})
+
+onUnmounted(() => {
+  if (map) { map.remove(); map = null }
+})
 </script>
+
+<style>
+.leaflet-tooltip-clean {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.leaflet-tooltip-clean::before { display: none !important; }
+</style>

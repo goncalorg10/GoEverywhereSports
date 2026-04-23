@@ -3,16 +3,7 @@
     <!-- Header -->
     <header class="flex items-center justify-between">
       <h1 class="text-[32px] font-extrabold text-[#111111] tracking-tight">Estafetas</h1>
-      <div class="flex items-center">
-        <div class="flex flex-col items-end">
-          <div class="flex items-center gap-1">
-            <span class="font-extrabold text-xl tracking-tighter">GO</span>
-            <svg class="w-6 h-6 text-[#7B6149]" fill="currentColor" viewBox="0 0 24 24"><path d="M13.5 22l-1.5-3h-4l-1.5 3h-2l2.5-6H4l4-8h10l-3 6h3z"/></svg>
-          </div>
-          <span class="font-black text-2xl tracking-tighter leading-none">EVERYWHERE</span>
-          <span class="text-[9px] uppercase font-bold tracking-[0.2em] text-gray-500 mt-1">Sports</span>
-        </div>
-      </div>
+      <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="h-10 w-auto object-contain" />
     </header>
 
     <!-- Content -->
@@ -65,7 +56,7 @@
                    </td>
                    <td class="px-6 py-5">
                       <div class="flex items-center gap-2 text-gray-500">
-                         <span class="text-lg">🚲</span>
+                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg>
                          <span class="text-xs font-bold text-gray-600">E-Bike Pro</span>
                       </div>
                    </td>
@@ -86,7 +77,7 @@
                    </td>
                    <td class="px-6 py-5">
                       <div class="flex items-center gap-2 text-gray-400">
-                         <span class="text-lg">🚐</span>
+                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="1.5"/><circle cx="18.5" cy="18.5" r="1.5"/></svg>
                          <span class="text-xs font-bold">Van Compact</span>
                       </div>
                    </td>
@@ -107,7 +98,7 @@
                    </td>
                    <td class="px-6 py-5">
                       <div class="flex items-center gap-2 text-gray-400">
-                         <span class="text-lg">🏍️</span>
+                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a4 4 0 100 8 4 4 0 000-8zm0 0H8m4 8v2m-4-6H4m16 0h-4"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 18H3v-3l3-5h10l2 4h1a2 2 0 010 4h-1"/></svg>
                          <span class="text-xs font-bold">Moto X200</span>
                       </div>
                    </td>
