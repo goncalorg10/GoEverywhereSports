@@ -1,279 +1,184 @@
 <template>
-  <div class="dashboard flex flex-col gap-8 pb-10">
+  <div class="dashboard">
+
     <!-- Header -->
-    <header class="flex items-center justify-between">
-      <h1 class="text-[32px] font-extrabold text-[#111111] tracking-tight">Visão Geral</h1>
-      <div class="flex items-center">
-        <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="h-10 w-auto object-contain" />
-      </div>
+    <header class="page-header">
+      <h1 class="page-title">Visão Geral</h1>
+      <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="header-logo" />
     </header>
 
-    <!-- Secção 1: KPI Cards -->
-    <section class="grid grid-cols-6 gap-4">
-      <!-- Card 1 -->
-      <div class="col-span-1 bg-[#F4DEC5] rounded-xl p-5 shadow-sm flex flex-col justify-between border border-[#EACFA8]">
-        <h3 class="text-[10px] font-bold text-gray-800 uppercase tracking-wider mb-2">Total Encomendas</h3>
-        <p class="text-3xl font-bold text-[#222]">1.248</p>
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-card--accent">
+        <h3 class="kpi-label">Total Encomendas</h3>
+        <p class="kpi-value">1.248</p>
       </div>
-      <!-- Card 2 -->
-      <div class="col-span-1 bg-white rounded-xl p-5 shadow-sm flex flex-col justify-between border border-gray-100">
-        <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Pendentes Validação</h3>
-        <div class="flex items-center gap-3">
-          <p class="text-3xl font-bold text-[#222]">24</p>
-          <span class="bg-orange-100 text-orange-800 text-[9px] font-bold px-2 py-1 rounded tracking-wider">ATENÇÃO!</span>
+      <div class="kpi-card">
+        <h3 class="kpi-label">Pendentes Validação</h3>
+        <div class="kpi-row">
+          <p class="kpi-value">24</p>
+          <span class="badge badge--warning">ATENÇÃO!</span>
         </div>
       </div>
-      <!-- Card 3 -->
-      <div class="col-span-1 bg-white rounded-xl p-5 shadow-sm flex flex-col justify-between border border-gray-100">
-        <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Em Curso</h3>
-        <p class="text-3xl font-bold text-[#222]">82</p>
+      <div class="kpi-card">
+        <h3 class="kpi-label">Em Curso</h3>
+        <p class="kpi-value">82</p>
       </div>
-      <!-- Card 4 -->
-      <div class="col-span-1 bg-white rounded-xl p-5 shadow-sm flex flex-col justify-between border border-gray-100">
-        <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Concluídas</h3>
-        <p class="text-3xl font-bold text-[#222]">1.142</p>
+      <div class="kpi-card">
+        <h3 class="kpi-label">Concluídas</h3>
+        <p class="kpi-value">1.142</p>
       </div>
-      <!-- Card 5 -->
-      <div class="col-span-1 bg-white rounded-xl p-5 shadow-sm flex flex-col justify-between border border-gray-100">
-        <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">Estafetas <span class="capitalize text-[9px] text-gray-400 font-medium">(D/O/Off)</span></h3>
-        <p class="text-3xl font-bold text-[#222]">
-          45 <span class="text-base font-medium text-gray-400">/ 12 / 8</span>
-        </p>
+      <div class="kpi-card">
+        <h3 class="kpi-label">Estafetas <span class="kpi-label-sub">(D/O/Off)</span></h3>
+        <p class="kpi-value">45 <span class="kpi-value-sub">/ 12 / 8</span></p>
       </div>
-      <!-- Card 6 -->
-      <div class="col-span-1 bg-white rounded-xl p-5 shadow-sm flex flex-col justify-between border border-gray-100">
-        <h3 class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2">SLA Médio</h3>
-        <p class="text-3xl font-bold text-[#222]">14 <span class="text-sm font-medium text-gray-500">min</span></p>
+      <div class="kpi-card">
+        <h3 class="kpi-label">SLA Médio</h3>
+        <p class="kpi-value">14 <span class="kpi-value-unit">min</span></p>
       </div>
     </section>
 
-    <!-- Secção 2: Gráficos -->
-    <section class="grid grid-cols-3 gap-6">
-      
-      <!-- Gráfico Volume -->
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col">
-        <h3 class="text-[11px] font-extrabold text-gray-800 uppercase tracking-widest mb-6">Volume de Pedidos (7 dias)</h3>
-        <div class="flex-1 min-h-[160px] relative">
+    <!-- Charts -->
+    <section class="charts-grid">
+      <div class="chart-card">
+        <h3 class="chart-title">Volume de Pedidos (7 dias)</h3>
+        <div class="chart-area">
           <Bar :data="volumeChartData" :options="volumeChartOptions" />
         </div>
       </div>
-
-      <!-- Gráfico Estado -->
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col">
-        <h3 class="text-[11px] font-extrabold text-gray-800 uppercase tracking-widest mb-6">Estado dos Pedidos</h3>
-        <div class="flex-1 flex items-center justify-center gap-6">
-          <div class="w-32 h-32 relative">
+      <div class="chart-card">
+        <h3 class="chart-title">Estado dos Pedidos</h3>
+        <div class="chart-donut-wrapper">
+          <div class="donut-container">
             <Doughnut :data="statusChartData" :options="statusChartOptions" />
-            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span class="text-xl font-bold text-[#2D241C]">84%</span>
+            <div class="donut-center">
+              <span class="donut-pct">84%</span>
             </div>
           </div>
-          <div class="flex flex-col gap-3">
-            <div class="flex items-center gap-2">
-              <div class="w-2.5 h-2.5 rounded-full bg-[#2D241C]"></div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-[#2D241C]">Concluído</span>
+          <div class="donut-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#2D241C"></div>
+              <span class="legend-label">Concluído</span>
             </div>
-            <div class="flex items-center gap-2">
-              <div class="w-2.5 h-2.5 rounded-full bg-[#EACFA8]"></div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-[#9C7F59]">Em Curso</span>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#EACFA8"></div>
+              <span class="legend-label legend-label--muted">Em Curso</span>
             </div>
           </div>
         </div>
       </div>
-
-      <!-- Gráfico Pedidos por Prioridade (Barras) -->
-      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col">
-        <h3 class="text-[11px] font-extrabold text-gray-800 uppercase tracking-widest mb-5">Pedidos por Prioridade</h3>
-        <div class="flex flex-col gap-3.5 flex-1 justify-center">
-          <!-- Item Económica -->
-          <div>
-            <div class="flex justify-between items-end mb-1">
-              <span class="text-[10px] font-bold uppercase text-[#2D241C] tracking-wide">Económica</span>
-              <span class="text-[10px] font-bold text-gray-600">20</span>
+      <div class="chart-card">
+        <h3 class="chart-title">Pedidos por Prioridade</h3>
+        <div class="priority-list">
+          <div v-for="p in priorities" :key="p.label" class="priority-item">
+            <div class="priority-header">
+              <span class="priority-name">{{ p.label }}</span>
+              <span class="priority-count">{{ p.count }}</span>
             </div>
-            <div class="w-full bg-gray-100 h-1.5 rounded-full">
-              <div class="bg-[#2D241C] h-1.5 rounded-full" style="width: 15%"></div>
-            </div>
-          </div>
-          <!-- Item Standard -->
-          <div>
-            <div class="flex justify-between items-end mb-1">
-              <span class="text-[10px] font-bold uppercase text-[#2D241C] tracking-wide">Standard</span>
-              <span class="text-[10px] font-bold text-gray-600">30</span>
-            </div>
-            <div class="w-full bg-gray-100 h-1.5 rounded-full">
-              <div class="bg-[#2D241C] h-1.5 rounded-full" style="width: 20%"></div>
-            </div>
-          </div>
-          <!-- Item Express -->
-          <div>
-            <div class="flex justify-between items-end mb-1">
-              <span class="text-[10px] font-bold uppercase text-[#2D241C] tracking-wide">Express</span>
-              <span class="text-[10px] font-bold text-gray-600">100</span>
-            </div>
-            <div class="w-full bg-gray-100 h-1.5 rounded-full">
-              <div class="bg-[#2D241C] h-1.5 rounded-full" style="width: 65%"></div>
-            </div>
-          </div>
-          <!-- Item Flash -->
-          <div>
-            <div class="flex justify-between items-end mb-1">
-              <span class="text-[10px] font-bold uppercase text-[#2D241C] tracking-wide">Flash</span>
-              <span class="text-[10px] font-bold text-gray-600">125</span>
-            </div>
-            <div class="w-full bg-gray-100 h-1.5 rounded-full">
-              <div class="bg-[#2D241C] h-1.5 rounded-full" style="width: 80%"></div>
-            </div>
-          </div>
-          <!-- Item Ultra -->
-          <div>
-            <div class="flex justify-between items-end mb-1">
-              <span class="text-[10px] font-bold uppercase text-[#2D241C] tracking-wide">Ultra</span>
-              <span class="text-[10px] font-bold text-gray-600">150</span>
-            </div>
-            <div class="w-full bg-gray-100 h-1.5 rounded-full">
-              <div class="bg-[#2D241C] h-1.5 rounded-full" style="width: 95%"></div>
+            <div class="priority-bar-bg">
+              <div class="priority-bar-fill" :style="{ width: p.pct }"></div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Secção 3: Mapa -->
-    <section class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col relative overflow-hidden h-[360px]">
-      <div class="flex items-center justify-between mb-4 z-10">
+    <!-- Map Section -->
+    <section class="map-section">
+      <div class="map-header">
         <div>
-          <h2 class="text-xl font-bold text-[#111]">Monitorização em Tempo Real</h2>
-          <div class="flex items-center gap-1.5 mt-1">
-            <div class="w-2 h-2 rounded-full bg-green-500"></div>
-            <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">65 Estafetas Ativos — 12 Lojas Parceiras</span>
+          <h2 class="map-title">Monitorização em Tempo Real</h2>
+          <div class="map-status">
+            <div class="status-dot"></div>
+            <span class="status-text">65 Estafetas Ativos — 12 Lojas Parceiras</span>
           </div>
         </div>
-        <router-link to="/monitorizacao" class="bg-[#EFE9DE] hover:bg-[#E3D9C8] transition-colors text-[#987E5E] text-[10px] font-bold uppercase tracking-widest px-4 py-2.5 rounded-md">
-          Ver em Ecrã Inteiro
-        </router-link>
+        <router-link to="/monitorizacao" class="btn-fullscreen">Ver em Ecrã Inteiro</router-link>
       </div>
-
-      <!-- Mapa Leaflet -->
-      <div class="absolute bottom-0 left-0 w-full h-[300px] rounded-b-xl overflow-hidden">
-        <div id="map-dashboard" class="w-full h-full z-0"></div>
-
-        <!-- Legenda Operacional -->
-        <div class="absolute bottom-6 left-6 bg-white p-4 rounded-xl shadow-lg border border-gray-100 z-10">
-          <h4 class="text-[9px] font-extrabold uppercase tracking-widest text-[#111] mb-3">Legenda Operacional</h4>
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2">
-              <div class="w-3 h-3 rounded-full bg-[#EACFA8]"></div>
-              <span class="text-[9px] font-bold uppercase tracking-widest text-gray-600">Estafeta Disponível</span>
+      <div class="map-container">
+        <div id="map-dashboard" class="map-el"></div>
+        <div class="map-legend">
+          <h4 class="legend-title">Legenda Operacional</h4>
+          <div class="legend-list">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#EACFA8"></div>
+              <span class="legend-text">Estafeta Disponível</span>
             </div>
-            <div class="flex items-center gap-2">
-              <div class="w-3 h-3 rounded-full bg-[#2D241C]"></div>
-              <span class="text-[9px] font-bold uppercase tracking-widest text-gray-600">Em Entrega</span>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#2D241C"></div>
+              <span class="legend-text">Em Entrega</span>
             </div>
-            <div class="flex items-center gap-2">
-              <div class="w-3 h-3 rounded bg-[#DFDCD4] border border-[#1C1510]"></div>
-              <span class="text-[9px] font-bold uppercase tracking-widest text-gray-600">Loja Parceira</span>
+            <div class="legend-item">
+              <div class="legend-sq"></div>
+              <span class="legend-text">Loja Parceira</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Secção 4: Pedidos Recentes -->
-    <section class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col overflow-hidden">
-      <div class="p-6 border-b border-gray-100 flex items-center justify-between">
-        <h2 class="text-xl font-bold text-[#111]">Pedidos Recentes</h2>
-        <div class="flex items-center gap-6">
-          <div class="flex items-center gap-2 text-gray-400 border-b border-gray-200 pb-1">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
-            <input type="text" placeholder="Filtrar pedidos..." class="text-xs focus:outline-none placeholder-gray-400 bg-transparent" />
+    <!-- Recent Orders -->
+    <section class="table-section">
+      <div class="table-header">
+        <h2 class="table-title">Pedidos Recentes</h2>
+        <div class="table-actions">
+          <div class="search-box">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+            <input type="text" placeholder="Filtrar pedidos..." />
           </div>
-          <router-link to="/encomendas" class="text-[10px] font-bold uppercase tracking-widest text-[#2D241C] hover:underline">Ver Histórico</router-link>
+          <router-link to="/encomendas" class="link-action">Ver Histórico</router-link>
         </div>
       </div>
-      
-      <!-- Tabela -->
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left">
-          <thead class="text-[9px] text-gray-500 uppercase font-extrabold tracking-widest bg-[#FDFCFB] border-b border-gray-100">
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <th scope="col" class="px-6 py-4">ID Pedido</th>
-              <th scope="col" class="px-6 py-4">Cliente</th>
-              <th scope="col" class="px-6 py-4">Loja</th>
-              <th scope="col" class="px-6 py-4 text-center">Prioridade</th>
-              <th scope="col" class="px-6 py-4">Estado</th>
-              <th scope="col" class="px-6 py-4 text-right">Valor</th>
+              <th>ID Pedido</th>
+              <th>Cliente</th>
+              <th>Loja</th>
+              <th class="text-center">Prioridade</th>
+              <th>Estado</th>
+              <th class="text-right">Valor</th>
             </tr>
           </thead>
           <tbody>
-            <!-- Row 1 -->
-            <tr class="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-              <td class="px-6 py-5 font-bold text-[#111]">#GE-98421</td>
-              <td class="px-6 py-5 font-semibold text-gray-700">Ricardo Oliveira</td>
-              <td class="px-6 py-5 text-gray-600">Decathlon</td>
-              <td class="px-6 py-5 text-center">
-                <span class="bg-[#111] text-white text-[9px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest shadow-sm">Ultra</span>
-              </td>
-              <td class="px-6 py-5">
-                <div class="flex items-center gap-2">
-                  <div class="w-2 h-2 rounded-full bg-orange-500"></div>
-                  <span class="font-medium text-gray-800 text-sm">Em Trânsito</span>
-                </div>
-              </td>
-              <td class="px-6 py-5 text-right font-bold text-[#111]">42,50 €</td>
+            <tr>
+              <td class="td-bold">#GE-98421</td>
+              <td class="td-semi">Ricardo Oliveira</td>
+              <td class="td-muted">Decathlon</td>
+              <td class="text-center"><span class="priority-badge" style="background:#111">Ultra</span></td>
+              <td><div class="status-row"><div class="status-dot-sm" style="background:#f97316"></div><span>Em Trânsito</span></div></td>
+              <td class="text-right td-bold">42,50 €</td>
             </tr>
-            <!-- Row 2 -->
-            <tr class="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-              <td class="px-6 py-5 font-bold text-[#111]">#GE-98420</td>
-              <td class="px-6 py-5 font-semibold text-gray-700">Sofia Almeida</td>
-              <td class="px-6 py-5 text-gray-600">JD Sports</td>
-              <td class="px-6 py-5 text-center">
-                <span class="bg-[#555] text-white text-[9px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest shadow-sm">Express</span>
-              </td>
-              <td class="px-6 py-5">
-                <div class="flex items-center gap-2">
-                  <div class="w-2 h-2 rounded-full bg-gray-300"></div>
-                  <span class="font-medium text-gray-400 text-sm">Pendente</span>
-                </div>
-              </td>
-              <td class="px-6 py-5 text-right font-bold text-[#111]">128,00 €</td>
+            <tr>
+              <td class="td-bold">#GE-98420</td>
+              <td class="td-semi">Sofia Almeida</td>
+              <td class="td-muted">JD Sports</td>
+              <td class="text-center"><span class="priority-badge" style="background:#555">Express</span></td>
+              <td><div class="status-row"><div class="status-dot-sm" style="background:#d1d5db"></div><span class="td-faint">Pendente</span></div></td>
+              <td class="text-right td-bold">128,00 €</td>
             </tr>
-            <!-- Row 3 -->
-            <tr class="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-              <td class="px-6 py-5 font-bold text-[#111]">#GE-98419</td>
-              <td class="px-6 py-5 font-semibold text-gray-700">Carlos Mendes</td>
-              <td class="px-6 py-5 text-gray-600">Sports Direct</td>
-              <td class="px-6 py-5 text-center">
-                <span class="bg-[#999] text-white text-[9px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest shadow-sm">Standard</span>
-              </td>
-              <td class="px-6 py-5">
-                <div class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                  <span class="font-medium text-green-600 text-sm">Concluído</span>
-                </div>
-              </td>
-              <td class="px-6 py-5 text-right font-bold text-[#111]">15,90 €</td>
+            <tr>
+              <td class="td-bold">#GE-98419</td>
+              <td class="td-semi">Carlos Mendes</td>
+              <td class="td-muted">Sports Direct</td>
+              <td class="text-center"><span class="priority-badge" style="background:#999">Standard</span></td>
+              <td><div class="status-row"><svg width="16" height="16" fill="none" stroke="#22c55e" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span class="td-green">Concluído</span></div></td>
+              <td class="text-right td-bold">15,90 €</td>
             </tr>
-            <!-- Row 4 -->
-            <tr class="hover:bg-gray-50/50 transition-colors">
-              <td class="px-6 py-5 font-bold text-[#111]">#GE-98418</td>
-              <td class="px-6 py-5 font-semibold text-gray-700">Marta Santos</td>
-              <td class="px-6 py-5 text-gray-600">Decathlon</td>
-              <td class="px-6 py-5 text-center">
-                <span class="bg-[#5B4938] text-white text-[9px] font-bold px-2.5 py-1 rounded-full uppercase tracking-widest shadow-sm">Flash</span>
-              </td>
-              <td class="px-6 py-5">
-                <div class="flex items-center gap-2">
-                  <div class="w-2 h-2 rounded-full bg-orange-500"></div>
-                  <span class="font-medium text-gray-800 text-sm">Recolha em Loja</span>
-                </div>
-              </td>
-              <td class="px-6 py-5 text-right font-bold text-[#111]">67,20 €</td>
+            <tr>
+              <td class="td-bold">#GE-98418</td>
+              <td class="td-semi">Marta Santos</td>
+              <td class="td-muted">Decathlon</td>
+              <td class="text-center"><span class="priority-badge" style="background:#5B4938">Flash</span></td>
+              <td><div class="status-row"><div class="status-dot-sm" style="background:#f97316"></div><span>Recolha em Loja</span></div></td>
+              <td class="text-right td-bold">67,20 €</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
+
   </div>
 </template>
 
@@ -281,14 +186,8 @@
 import { onMounted, onUnmounted } from 'vue'
 import { Bar, Doughnut } from 'vue-chartjs'
 import {
-  Chart as ChartJS,
-  Title,
-  Tooltip,
-  Legend,
-  BarElement,
-  CategoryScale,
-  LinearScale,
-  ArcElement
+  Chart as ChartJS, Title, Tooltip, Legend,
+  BarElement, CategoryScale, LinearScale, ArcElement
 } from 'chart.js'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tooltip, Legend)
@@ -306,10 +205,7 @@ async function fetchRoute(fromLat, fromLng, toLat, toLng) {
 onMounted(async () => {
   dashMap = window.L.map('map-dashboard', { zoomControl: false, dragging: false, scrollWheelZoom: false })
     .setView([38.726, -9.145], 11)
-
-  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
-    attribution: '© CartoDB'
-  }).addTo(dashMap)
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(dashMap)
 
   const couriers = [
     { lat: 38.7180, lng: -9.1850, delivering: true,  dest: { lat: 38.6978, lng: -9.2057 } },
@@ -319,7 +215,6 @@ onMounted(async () => {
     { lat: 38.7216, lng: -9.1363, delivering: false },
     { lat: 38.7657, lng: -9.0920, delivering: false },
   ]
-
   const stores = [
     { lat: 38.7349, lng: -9.1817, name: 'Decathlon Colombo' },
     { lat: 38.7639, lng: -9.0955, name: 'JD Sports' },
@@ -327,9 +222,9 @@ onMounted(async () => {
   ]
 
   couriers.forEach(c => {
-    const bg     = c.delivering ? '#1C1510' : '#EBE5DB'
+    const bg = c.delivering ? '#1C1510' : '#EBE5DB'
     const stroke = c.delivering ? '#EACFA8' : '#1C1510'
-    const border = c.delivering ? '#fff'    : '#1C1510'
+    const border = c.delivering ? '#fff' : '#1C1510'
     window.L.marker([c.lat, c.lng], { icon: window.L.divIcon({
       className: '',
       html: `<div style="width:32px;height:32px;background:${bg};border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.3);border:2px solid ${border};">
@@ -355,85 +250,139 @@ onMounted(async () => {
     })}).addTo(dashMap)
   })
 
-  // Rotas OSRM para estafetas em entrega
   for (const c of couriers.filter(c => c.delivering)) {
     const coords = await fetchRoute(c.lat, c.lng, c.dest.lat, c.dest.lng)
     window.L.polyline(coords, { color: '#1C1510', weight: 3, opacity: 0.7 }).addTo(dashMap)
   }
 })
 
-onUnmounted(() => {
-  if (dashMap) { dashMap.remove(); dashMap = null }
-})
+onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 
-// Dados Gráfico de Barras - Volume de Pedidos
+const priorities = [
+  { label: 'Económica', count: 20,  pct: '15%' },
+  { label: 'Standard',  count: 30,  pct: '20%' },
+  { label: 'Express',   count: 100, pct: '65%' },
+  { label: 'Flash',     count: 125, pct: '80%' },
+  { label: 'Ultra',     count: 150, pct: '95%' },
+]
+
 const volumeChartData = {
   labels: ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB', 'DOM'],
-  datasets: [
-    {
-      label: 'Volume de Pedidos',
-      backgroundColor: ['#E6E6E6', '#D1D1D1', '#BCBCBC', '#A8A8A8', '#666666', '#2F271E', '#3D352D'],
-      borderRadius: 4,
-      borderSkipped: false,
-      data: [35, 60, 55, 100, 85, 120, 95]
-    }
-  ]
+  datasets: [{ label: 'Volume', backgroundColor: ['#E6E6E6','#D1D1D1','#BCBCBC','#A8A8A8','#666','#2F271E','#3D352D'], borderRadius: 4, borderSkipped: false, data: [35,60,55,100,85,120,95] }]
 }
-
 const volumeChartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: { display: false },
-    tooltip: {
-      backgroundColor: '#2D241C',
-      padding: 10,
-      cornerRadius: 6,
-      displayColors: false,
-    }
-  },
-  scales: {
-    x: {
-      grid: { display: false, drawBorder: false },
-      ticks: {
-        font: { size: 9, weight: 'bold' },
-        color: '#A0A0A0'
-      }
-    },
-    y: {
-      display: false,
-      grid: { display: false }
-    }
-  }
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { backgroundColor: '#2D241C', padding: 10, cornerRadius: 6, displayColors: false } },
+  scales: { x: { grid: { display: false }, ticks: { font: { size: 9, weight: 'bold' }, color: '#A0A0A0' } }, y: { display: false } }
 }
-
-// Dados Gráfico Doughnut - Estado dos Pedidos
 const statusChartData = {
   labels: ['Concluído', 'Em Curso'],
-  datasets: [
-    {
-      backgroundColor: ['#2D241C', '#EACFA8'],
-      borderWidth: 0,
-      data: [84, 16],
-      cutout: '75%'
-    }
-  ]
+  datasets: [{ backgroundColor: ['#2D241C', '#EACFA8'], borderWidth: 0, data: [84, 16], cutout: '75%' }]
 }
-
 const statusChartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: { display: false },
-    tooltip: {
-      callbacks: {
-        label: (context) => ` ${context.label}: ${context.raw}%`
-      }
-    }
-  }
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.raw}%` } } }
 }
 </script>
 
 <style scoped>
-/* Scoped styles caso precise ajustar pequenos alinhamentos que o Tailwind não cobra nativamente */
+.dashboard { display: flex; flex-direction: column; gap: 2rem; padding-bottom: 2.5rem; }
+
+/* Header */
+.page-header { display: flex; align-items: center; justify-content: space-between; }
+.page-title  { font-size: 2rem; font-weight: 800; color: #111; letter-spacing: -0.02em; }
+.header-logo { height: 2.5rem; width: auto; object-fit: contain; }
+
+/* KPI Grid */
+.kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; }
+.kpi-card {
+  background: #fff;
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  border: 1px solid #f3f4f6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.kpi-card--accent { background: #F4DEC5; border-color: #EACFA8; }
+.kpi-label { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; margin-bottom: 0.5rem; }
+.kpi-card--accent .kpi-label { color: #374151; }
+.kpi-label-sub { font-size: 0.5625rem; color: #9ca3af; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.kpi-value { font-size: 1.875rem; font-weight: 700; color: #222; line-height: 1; }
+.kpi-value-sub { font-size: 1rem; font-weight: 500; color: #9ca3af; }
+.kpi-value-unit { font-size: 0.875rem; font-weight: 500; color: #6b7280; }
+.kpi-row { display: flex; align-items: center; gap: 0.75rem; }
+.badge { display: inline-block; font-size: 0.5625rem; font-weight: 700; padding: 0.25rem 0.5rem; border-radius: 0.25rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.badge--warning { background: #fff7ed; color: #9a3412; }
+
+/* Charts */
+.charts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+.chart-card { background: #fff; padding: 1.5rem; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; display: flex; flex-direction: column; }
+.chart-title { font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #374151; margin-bottom: 1.5rem; }
+.chart-area { flex: 1; min-height: 160px; position: relative; }
+.chart-donut-wrapper { flex: 1; display: flex; align-items: center; justify-content: center; gap: 1.5rem; }
+.donut-container { width: 8rem; height: 8rem; position: relative; }
+.donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.donut-pct { font-size: 1.25rem; font-weight: 700; color: #2D241C; }
+.donut-legend { display: flex; flex-direction: column; gap: 0.75rem; }
+.legend-item { display: flex; align-items: center; gap: 0.5rem; }
+.legend-dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; flex-shrink: 0; }
+.legend-label { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #2D241C; }
+.legend-label--muted { color: #9C7F59; }
+
+/* Priority Bars */
+.priority-list { display: flex; flex-direction: column; gap: 0.875rem; flex: 1; justify-content: center; }
+.priority-item {}
+.priority-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0.25rem; }
+.priority-name { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #2D241C; }
+.priority-count { font-size: 0.625rem; font-weight: 700; color: #4b5563; }
+.priority-bar-bg { width: 100%; background: #f3f4f6; height: 0.375rem; border-radius: 9999px; }
+.priority-bar-fill { background: #2D241C; height: 0.375rem; border-radius: 9999px; }
+
+/* Map */
+.map-section { background: #fff; padding: 1.5rem; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; display: flex; flex-direction: column; position: relative; overflow: hidden; height: 360px; }
+.map-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; position: relative; z-index: 10; }
+.map-title { font-size: 1.25rem; font-weight: 700; color: #111; }
+.map-status { display: flex; align-items: center; gap: 0.375rem; margin-top: 0.25rem; }
+.status-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #22c55e; }
+.status-text { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #9ca3af; }
+.btn-fullscreen { background: #EFE9DE; color: #987E5E; font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.625rem 1rem; border-radius: 0.375rem; transition: background 0.2s; text-decoration: none; }
+.btn-fullscreen:hover { background: #E3D9C8; }
+.map-container { position: absolute; bottom: 0; left: 0; width: 100%; height: 300px; border-radius: 0 0 0.75rem 0.75rem; overflow: hidden; }
+.map-el { width: 100%; height: 100%; }
+.map-legend { position: absolute; bottom: 1.5rem; left: 1.5rem; background: #fff; padding: 1rem; border-radius: 0.75rem; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid #f3f4f6; z-index: 10; }
+.legend-title { font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #111; margin-bottom: 0.75rem; }
+.legend-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.legend-text { font-size: 0.5625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #4b5563; }
+.legend-sq { width: 0.75rem; height: 0.75rem; border-radius: 0.125rem; background: #DFDCD4; border: 1px solid #1C1510; flex-shrink: 0; }
+
+/* Table */
+.table-section { background: #fff; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; overflow: hidden; }
+.table-header { padding: 1.5rem; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between; }
+.table-title { font-size: 1.25rem; font-weight: 700; color: #111; }
+.table-actions { display: flex; align-items: center; gap: 1.5rem; }
+.search-box { display: flex; align-items: center; gap: 0.5rem; color: #9ca3af; border-bottom: 1px solid #e5e7eb; padding-bottom: 0.25rem; }
+.search-box input { font-size: 0.75rem; border: none; outline: none; background: transparent; color: #374151; }
+.search-box input::placeholder { color: #9ca3af; }
+.link-action { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #2D241C; text-decoration: none; }
+.link-action:hover { text-decoration: underline; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; font-size: 0.875rem; text-align: left; }
+thead { background: #FDFCFB; border-bottom: 1px solid #f3f4f6; }
+thead th { padding: 1rem 1.5rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #6b7280; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+tbody tr { border-bottom: 1px solid #f9fafb; transition: background 0.15s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: rgba(249,250,251,0.5); }
+tbody td { padding: 1.25rem 1.5rem; }
+.td-bold  { font-weight: 700; color: #111; }
+.td-semi  { font-weight: 600; color: #374151; }
+.td-muted { color: #4b5563; }
+.td-faint { color: #9ca3af; }
+.td-green { color: #16a34a; font-weight: 500; }
+.priority-badge { display: inline-block; color: #fff; font-size: 0.5625rem; font-weight: 700; padding: 0.25rem 0.625rem; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.1em; }
+.status-row { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; color: #374151; font-size: 0.875rem; }
+.status-dot-sm { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex-shrink: 0; }
 </style>

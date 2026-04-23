@@ -1,90 +1,82 @@
 <template>
-  <div class="absolute inset-0 z-0 overflow-hidden font-sans">
+  <div class="monitorizacao-wrap">
 
-    <!-- Mapa Leaflet -->
-    <div id="map-monitorizacao" class="absolute inset-0 w-full h-full z-0"></div>
+    <!-- Mapa Leaflet (full screen) -->
+    <div id="map-monitorizacao" class="map-full"></div>
 
-    <!-- Top Floating Actions -->
-    <div class="absolute top-6 left-6 z-40 flex flex-wrap gap-4">
-      <div class="bg-white/95 backdrop-blur-md rounded-xl shadow-lg flex items-center px-4 py-2.5 w-80 border border-gray-100">
-        <svg class="w-4 h-4 text-gray-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-        <input type="text" placeholder="Procurar estafeta..." class="bg-transparent border-none outline-none text-sm font-medium w-full text-gray-700 placeholder-gray-400">
+    <!-- Top Floating Bar -->
+    <div class="top-bar">
+      <div class="search-pill">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        <input type="text" placeholder="Procurar estafeta..." />
       </div>
-
-      <div class="bg-white/95 backdrop-blur-md rounded-xl shadow-lg p-1 flex items-center border border-gray-100">
+      <div class="filter-pill">
         <button
           v-for="f in ['Todos', 'Em Trânsito', 'Em Recolha']" :key="f"
           @click="activeFilter = f"
-          :class="['text-[11px] font-extrabold uppercase tracking-widest px-5 py-2.5 rounded-lg transition-colors',
-            activeFilter === f ? 'bg-[#2D241C] text-white shadow-sm' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100/50']">
-          {{ f }}
-        </button>
+          :class="['filter-btn', activeFilter === f ? 'filter-btn--active' : '']"
+        >{{ f }}</button>
       </div>
     </div>
 
-    <!-- Card de Detalhe de Estafeta -->
+    <!-- Detalhe do Estafeta -->
     <Transition name="panel-pop">
-      <div v-if="selected" :key="selected.id"
-           class="absolute top-28 left-6 z-40 w-[340px] bg-[#2D241C] border border-[#3D352D] rounded-3xl p-7 shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
-        <div class="flex justify-between items-start mb-3">
+      <div v-if="selected" :key="selected.id" class="detail-panel">
+        <div class="detail-top">
           <div>
-            <span class="text-[9px] font-extrabold text-[#EACFA8] uppercase tracking-widest block mb-1">#{{ selected.id }}</span>
-            <h2 class="text-white font-black text-xl tracking-wide">{{ selected.courier.name }}</h2>
+            <span class="detail-id">#{{ selected.id }}</span>
+            <h2 class="detail-name">{{ selected.courier.name }}</h2>
           </div>
-          <div class="w-12 h-12 bg-[#3D352D] rounded-full border-2 border-[#EACFA8] flex items-center justify-center text-[#EACFA8] font-black text-sm shadow-lg">
-            {{ selected.courier.initials }}
-          </div>
+          <div class="detail-initials">{{ selected.courier.initials }}</div>
         </div>
 
-        <div class="mb-6">
-          <span :class="['inline-flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-widest px-3 py-1.5 rounded-full',
-            selected.status === 'Em Trânsito' ? 'bg-blue-900/40 text-blue-300' : 'bg-orange-900/40 text-orange-300']">
-            <div class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></div>
+        <div class="detail-status">
+          <span :class="['status-chip', selected.status === 'Em Trânsito' ? 'status-chip--blue' : 'status-chip--orange']">
+            <div class="status-chip-dot"></div>
             {{ selected.status }}
           </span>
         </div>
 
-        <div class="grid grid-cols-2 gap-y-6 gap-x-4 mb-8">
+        <div class="detail-stats">
           <div>
-            <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest block mb-1">Distância Total</span>
-            <span class="text-white font-bold text-sm">{{ deliveryStats[selected.id]?.distanceKm ?? '...' }} km</span>
+            <span class="stat-label">Distância Total</span>
+            <span class="stat-value">{{ deliveryStats[selected.id]?.distanceKm ?? '...' }} km</span>
           </div>
           <div>
-            <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest block mb-1">Restante</span>
-            <span class="text-white font-bold text-sm">{{ deliveryStats[selected.id]?.remaining ?? '...' }} km</span>
+            <span class="stat-label">Restante</span>
+            <span class="stat-value">{{ deliveryStats[selected.id]?.remaining ?? '...' }} km</span>
           </div>
           <div>
-            <span class="text-[9px] font-extrabold text-[#EACFA8] uppercase tracking-widest block mb-1">ETA Estimado</span>
-            <span class="text-white font-bold text-sm">{{ deliveryStats[selected.id]?.eta ?? '...' }}</span>
+            <span class="stat-label stat-label--gold">ETA Estimado</span>
+            <span class="stat-value">{{ deliveryStats[selected.id]?.eta ?? '...' }}</span>
           </div>
           <div>
-            <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest block mb-1">Loja</span>
-            <span class="text-white font-bold text-sm truncate block">{{ selected.store.name.split(' ')[0] }}</span>
+            <span class="stat-label">Loja</span>
+            <span class="stat-value truncate">{{ selected.store.name.split(' ')[0] }}</span>
           </div>
         </div>
 
-        <div class="flex gap-3">
-          <button class="flex-1 bg-[#EBE5DB] hover:bg-white text-[#2D241C] text-[10px] font-extrabold uppercase tracking-widest py-3 rounded-xl shadow-lg border border-[#F5F3EF] flex items-center justify-center gap-2 transition-colors">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+        <div class="detail-actions">
+          <button class="btn-contact">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
             Contactar
           </button>
-          <router-link :to="`/encomendas/${selected.id}`"
-            class="flex-1 bg-[#3D352D] hover:bg-[#4D453D] text-white text-[10px] font-extrabold uppercase tracking-widest py-3 rounded-xl flex items-center justify-center gap-2 transition-colors border border-[#4D453D]">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <router-link :to="`/encomendas/${selected.id}`" class="btn-details">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
             Detalhes
           </router-link>
         </div>
       </div>
     </Transition>
 
-    <!-- Map Controls -->
-    <div class="absolute bottom-10 right-10 z-40 flex flex-col gap-3">
-      <div class="bg-white/95 backdrop-blur-sm rounded-xl shadow-lg flex flex-col overflow-hidden border border-gray-100">
-        <button @click="map && map.zoomIn()" class="p-3.5 text-gray-800 hover:bg-gray-50 border-b border-gray-100 transition-colors">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"/></svg>
+    <!-- Zoom Controls -->
+    <div class="zoom-controls">
+      <div class="zoom-group">
+        <button @click="map && map.zoomIn()" class="zoom-btn zoom-btn--top">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"/></svg>
         </button>
-        <button @click="map && map.zoomOut()" class="p-3.5 text-gray-800 hover:bg-gray-50 transition-colors">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"/></svg>
+        <button @click="map && map.zoomOut()" class="zoom-btn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"/></svg>
         </button>
       </div>
     </div>
@@ -97,24 +89,18 @@ import { onMounted, onUnmounted, ref, reactive, watch } from 'vue'
 import { deliveries, availableCouriers } from '../data/deliveries.js'
 
 let map = null
-const selected       = ref(deliveries[0])
-const activeFilter   = ref('Todos')
+const selected      = ref(deliveries[0])
+const activeFilter  = ref('Todos')
 const deliveryLayers = {}
-const deliveryStats  = reactive({}) // { id: { distanceKm, remaining, eta } } — valores reais do OSRM
+const deliveryStats  = reactive({})
 
 async function fetchRoute(from, to) {
   try {
     const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
     const data = await res.json()
     const route = data.routes[0]
-    return {
-      coords:   route.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
-      distance: route.distance, // metros
-      duration: route.duration, // segundos
-    }
-  } catch {
-    return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 }
-  }
+    return { coords: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: route.distance, duration: route.duration }
+  } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 } }
 }
 
 watch(activeFilter, (newFilter) => {
@@ -122,11 +108,8 @@ watch(activeFilter, (newFilter) => {
   for (const d of deliveries) {
     const layers  = deliveryLayers[d.id] || []
     const visible = newFilter === 'Todos' || d.status === newFilter
-    layers.forEach(layer => {
-      try { visible ? map.addLayer(layer) : map.removeLayer(layer) } catch {}
-    })
+    layers.forEach(layer => { try { visible ? map.addLayer(layer) : map.removeLayer(layer) } catch {} })
   }
-  // Se o selecionado ficou invisível, seleciona o primeiro visível
   if (newFilter !== 'Todos' && selected.value?.status !== newFilter) {
     selected.value = deliveries.find(d => d.status === newFilter) ?? selected.value
   }
@@ -134,142 +117,113 @@ watch(activeFilter, (newFilter) => {
 
 onMounted(async () => {
   map = window.L.map('map-monitorizacao', { zoomControl: false }).setView([38.726, -9.145], 12)
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
 
-  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
-    attribution: '© CartoDB'
-  }).addTo(map)
-
-  // Estafetas disponíveis (não rastreados pelo filtro)
   availableCouriers.forEach(c => {
     window.L.marker([c.lat, c.lng], { icon: window.L.divIcon({
       className: '',
-      html: `<div style="width:38px;height:38px;background:#EBE5DB;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:3px solid #1C1510;">
-               <svg width="15" height="15" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24">
-                 <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
-                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/>
-               </svg>
-             </div>`,
+      html: `<div style="width:38px;height:38px;background:#EBE5DB;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:3px solid #1C1510;"><svg width="15" height="15" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg></div>`,
       iconSize: [38, 38], iconAnchor: [19, 19]
     })}).addTo(map)
       .bindTooltip(`<div style="background:#EBE5DB;color:#1C1510;border-radius:10px;padding:6px 11px;font-size:10px;font-weight:700;white-space:nowrap;border:1px solid #1C1510;">${c.name} · <span style="color:#9C7F59;">Disponível</span></div>`,
         { permanent: true, direction: 'top', offset: [0, -22], className: 'leaflet-tooltip-clean' })
   })
 
-  // Entregas em curso
   for (const d of deliveries) {
     deliveryLayers[d.id] = []
-
     const selectDelivery = () => { selected.value = d }
-
-    // Marcador estafeta
     const courierMarker = window.L.marker([d.courier.lat, d.courier.lng], { icon: window.L.divIcon({
       className: '',
-      html: `<div style="width:44px;height:44px;background:#1C1510;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:3px solid #fff;cursor:pointer;">
-               <svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24">
-                 <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
-                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/>
-               </svg>
-             </div>`,
+      html: `<div style="width:44px;height:44px;background:#1C1510;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:3px solid #fff;cursor:pointer;"><svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg></div>`,
       iconSize: [44, 44], iconAnchor: [22, 22]
     })}).addTo(map)
       .on('click', selectDelivery)
-      .bindTooltip(
-        `<div style="background:#1C1510;color:#fff;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #3D352D;cursor:pointer;">
-           <span>${d.courier.name}</span>
-           <span style="color:#EACFA8;">${d.status} · ${d.courier.eta}</span>
-         </div>`,
-        { permanent: true, direction: 'top', offset: [0, -26], className: 'leaflet-tooltip-clean' }
-      )
-
-    // Tooltip também clicável
+      .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #3D352D;cursor:pointer;"><span>${d.courier.name}</span><span style="color:#EACFA8;">${d.status} · ${d.courier.eta}</span></div>`,
+        { permanent: true, direction: 'top', offset: [0, -26], className: 'leaflet-tooltip-clean' })
     requestAnimationFrame(() => {
       const el = courierMarker.getTooltip()?.getElement()
       if (el) el.addEventListener('click', selectDelivery)
     })
-
     deliveryLayers[d.id].push(courierMarker)
 
-    // Marcador loja
     const storeMarker = window.L.marker([d.store.lat, d.store.lng], { icon: window.L.divIcon({
       className: '',
-      html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;">
-               <svg width="14" height="14" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24">
-                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/>
-               </svg>
-             </div>`,
+      html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="14" height="14" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
       iconSize: [34, 34], iconAnchor: [17, 17]
     })}).addTo(map)
       .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;letter-spacing:1px;">${d.store.name}</div>`,
         { permanent: true, direction: 'bottom', offset: [0, 10], className: 'leaflet-tooltip-clean' })
     deliveryLayers[d.id].push(storeMarker)
 
-    // Marcador destino
     const destMarker = window.L.marker([d.dest.lat, d.dest.lng], { icon: window.L.divIcon({
       className: '',
-      html: `<div style="width:32px;height:32px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;">
-               <svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24">
-                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-               </svg>
-             </div>`,
+      html: `<div style="width:32px;height:32px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>`,
       iconSize: [32, 32], iconAnchor: [16, 16]
     })}).addTo(map)
     deliveryLayers[d.id].push(destMarker)
 
-    // Rotas OSRM — cores baseadas no estado
     let r1, r2, color1, opacity1, color2, opacity2
-
     if (d.status === 'Em Trânsito') {
-      // r1: loja → estafeta (percurso já feito, beige)
-      // r2: estafeta → destino (ainda falta, castanho)
-      ;[r1, r2] = await Promise.all([
-        fetchRoute(d.store,   d.courier),
-        fetchRoute(d.courier, d.dest),
-      ])
-      color1 = '#9C7F59'; opacity1 = 0.45
-      color2 = '#1C1510'; opacity2 = 0.9
-      deliveryStats[d.id] = {
-        distanceKm: parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1)),
-        remaining:  parseFloat((r2.distance / 1000).toFixed(1)),
-        eta:        `${Math.ceil(r2.duration / 60)} min`,
-      }
+      ;[r1, r2] = await Promise.all([fetchRoute(d.store, d.courier), fetchRoute(d.courier, d.dest)])
+      color1 = '#9C7F59'; opacity1 = 0.45; color2 = '#1C1510'; opacity2 = 0.9
+      deliveryStats[d.id] = { distanceKm: parseFloat(((r1.distance + r2.distance)/1000).toFixed(1)), remaining: parseFloat((r2.distance/1000).toFixed(1)), eta: `${Math.ceil(r2.duration/60)} min` }
     } else {
-      // r1: estafeta → loja (ainda falta, castanho)
-      // r2: loja → destino (planeado, beige)
-      ;[r1, r2] = await Promise.all([
-        fetchRoute(d.courier, d.store),
-        fetchRoute(d.store,   d.dest),
-      ])
-      color1 = '#1C1510'; opacity1 = 0.9
-      color2 = '#9C7F59'; opacity2 = 0.45
-      deliveryStats[d.id] = {
-        distanceKm: parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1)),
-        remaining:  parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1)),
-        eta:        `${Math.ceil((r1.duration + r2.duration) / 60)} min`,
-      }
+      ;[r1, r2] = await Promise.all([fetchRoute(d.courier, d.store), fetchRoute(d.store, d.dest)])
+      color1 = '#1C1510'; opacity1 = 0.9; color2 = '#9C7F59'; opacity2 = 0.45
+      deliveryStats[d.id] = { distanceKm: parseFloat(((r1.distance + r2.distance)/1000).toFixed(1)), remaining: parseFloat(((r1.distance + r2.distance)/1000).toFixed(1)), eta: `${Math.ceil((r1.duration + r2.duration)/60)} min` }
     }
-
     const poly1 = window.L.polyline(r1.coords, { color: color1, weight: 3, opacity: opacity1 }).addTo(map)
     const poly2 = window.L.polyline(r2.coords, { color: color2, weight: 3, opacity: opacity2 }).addTo(map)
     deliveryLayers[d.id].push(poly1, poly2)
   }
 })
-
-onUnmounted(() => {
-  if (map) { map.remove(); map = null }
-})
+onUnmounted(() => { if (map) { map.remove(); map = null } })
 </script>
 
-<style>
-.leaflet-tooltip-clean {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-}
-.leaflet-tooltip-clean::before { display: none !important; }
+<style scoped>
+.monitorizacao-wrap { position: absolute; inset: 0; z-index: 0; overflow: hidden; font-family: 'Inter', sans-serif; }
+.map-full { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
 
-/* Animação do painel lateral ao trocar estafeta */
+/* Top Bar */
+.top-bar { position: absolute; top: 1.5rem; left: 1.5rem; z-index: 40; display: flex; flex-wrap: wrap; gap: 1rem; }
+.search-pill { background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); border-radius: 0.75rem; box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: flex; align-items: center; padding: 0.625rem 1rem; width: 20rem; border: 1px solid #f3f4f6; color: #9ca3af; gap: 0.75rem; }
+.search-pill input { background: transparent; border: none; outline: none; font-size: 0.875rem; font-weight: 500; width: 100%; color: #374151; }
+.search-pill input::placeholder { color: #9ca3af; }
+.filter-pill { background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); border-radius: 0.75rem; box-shadow: 0 4px 12px rgba(0,0,0,0.08); padding: 0.25rem; display: flex; align-items: center; border: 1px solid #f3f4f6; }
+.filter-btn { font-size: 0.6875rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.625rem 1.25rem; border-radius: 0.5rem; transition: background 0.15s, color 0.15s; color: #6b7280; background: none; border: none; cursor: pointer; }
+.filter-btn:hover { color: #1f2937; background: rgba(243,244,246,0.5); }
+.filter-btn--active { background: #2D241C; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+
+/* Detail Panel */
+.detail-panel { position: absolute; top: 7rem; left: 1.5rem; z-index: 40; width: 340px; background: #2D241C; border: 1px solid #3D352D; border-radius: 1.5rem; padding: 1.75rem; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+.detail-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; }
+.detail-id { font-size: 0.5625rem; font-weight: 800; color: #EACFA8; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 0.25rem; }
+.detail-name { color: #fff; font-weight: 900; font-size: 1.25rem; letter-spacing: 0.02em; }
+.detail-initials { width: 3rem; height: 3rem; background: #3D352D; border-radius: 50%; border: 2px solid #EACFA8; display: flex; align-items: center; justify-content: center; color: #EACFA8; font-weight: 900; font-size: 0.875rem; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+.detail-status { margin-bottom: 1.5rem; }
+.status-chip { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.375rem 0.75rem; border-radius: 9999px; }
+.status-chip--blue   { background: rgba(30,58,138,0.4); color: #93c5fd; }
+.status-chip--orange { background: rgba(124,45,18,0.4); color: #fdba74; }
+.status-chip-dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.detail-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 1rem; margin-bottom: 2rem; }
+.stat-label { font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #9ca3af; display: block; margin-bottom: 0.25rem; }
+.stat-label--gold { color: #EACFA8; }
+.stat-value { color: #fff; font-weight: 700; font-size: 0.875rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-actions { display: flex; gap: 0.75rem; }
+.btn-contact { flex: 1; background: #EBE5DB; color: #2D241C; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: background 0.2s; border: 1px solid #F5F3EF; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+.btn-contact:hover { background: #fff; }
+.btn-details { flex: 1; background: #3D352D; color: #fff; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: background 0.2s; border: 1px solid #4D453D; text-decoration: none; }
+.btn-details:hover { background: #4D453D; }
+
+/* Zoom Controls */
+.zoom-controls { position: absolute; bottom: 2.5rem; right: 2.5rem; z-index: 40; }
+.zoom-group { background: rgba(255,255,255,0.95); backdrop-filter: blur(4px); border-radius: 0.75rem; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid #f3f4f6; overflow: hidden; display: flex; flex-direction: column; }
+.zoom-btn { padding: 0.875rem; color: #1f2937; transition: background 0.15s; background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.zoom-btn:hover { background: #f9fafb; }
+.zoom-btn--top { border-bottom: 1px solid #f3f4f6; }
+
+/* Panel transitions */
 .panel-pop-enter-active { transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .panel-pop-leave-active { transition: all 0.14s ease; }
 .panel-pop-enter-from   { opacity: 0; transform: translateY(14px) scale(0.96); }

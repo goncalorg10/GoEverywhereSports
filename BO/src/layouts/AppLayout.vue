@@ -1,66 +1,63 @@
 <template>
-  <div class="flex min-h-screen bg-[#F5F3EF] font-sans">
-    
+  <div class="app-shell">
+
     <!-- Sidebar -->
-    <aside class="fixed top-0 left-0 h-full w-[210px] bg-[#1C1510] text-white flex flex-col pt-6 pb-6 shadow-xl z-10 transition-all duration-300">
-      
-      <!-- Logo Área -->
-      <div class="px-6 mb-10">
-        <span class="text-[#EACFA8] font-black text-xl tracking-widest block mb-2">GoEverywhere</span>
-        <p class="text-xs text-[#F5F3EF] opacity-50 tracking-widest font-medium uppercase">SPORTS · LOGISTICS</p>
+    <aside class="sidebar">
+
+      <!-- Logo -->
+      <div class="sidebar-logo">
+        <span class="sidebar-brand">GoEverywhere</span>
+        <p class="sidebar-tagline">SPORTS · LOGISTICS</p>
       </div>
 
-      <!-- Navigation Menu -->
-      <nav class="flex-1 px-3 space-y-1 overflow-y-auto">
+      <!-- Nav -->
+      <nav class="sidebar-nav">
         <router-link
           v-for="item in menuItems"
           :key="item.name"
           :to="item.path"
-          class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 group"
-          :class="[
-            $route.path.startsWith(item.path) && item.path !== '/' || ($route.path === '/dashboard' && item.path === '/dashboard')
-              ? 'bg-white/10 text-white'
-              : 'text-gray-400 hover:bg-white/5 hover:text-white'
-          ]"
+          class="nav-link"
+          :class="isActive(item) ? 'nav-link--active' : ''"
         >
-          <!-- Ícone Dinâmico Usando SVG String -->
-          <div v-html="item.icon" class="w-5 h-5 mr-3 flex-shrink-0" :class="[
-            $route.path.startsWith(item.path) && item.path !== '/' || ($route.path === '/dashboard' && item.path === '/dashboard')
-              ? 'text-white'
-              : 'text-gray-500 group-hover:text-gray-300'
-          ]"></div>
+          <div v-html="item.icon" class="nav-icon"></div>
           {{ item.name }}
         </router-link>
       </nav>
 
-      <!-- User Profile at bottom -->
-      <div class="px-4 pt-6 mt-2 border-t border-white/10">
-        <div class="flex items-center gap-3 w-full px-2 py-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer">
-          <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-orange-400 to-orange-600 flex items-center justify-center text-white font-bold flex-shrink-0 shadow-md">
-            AD
-          </div>
-          <div class="flex flex-col min-w-0">
-            <span class="text-sm font-semibold text-white truncate">Administrador</span>
-            <span class="text-xs text-gray-400 truncate">Gestor</span>
+      <!-- User -->
+      <div class="sidebar-user">
+        <div class="user-row">
+          <div class="user-avatar">AD</div>
+          <div class="user-info">
+            <span class="user-name">Administrador</span>
+            <span class="user-role">Gestor</span>
           </div>
         </div>
       </div>
     </aside>
 
-    <!-- Main Content Area -->
-    <main class="ml-[210px] flex-1 flex flex-col min-h-screen relative overflow-hidden">
-      <!-- The router view fills the content -->
-      <div class="flex-1 p-8">
-        <transition name="fade" mode="out-in">
-          <router-view />
-        </transition>
+    <!-- Main -->
+    <main class="main-content">
+      <div class="page-wrapper">
+        <router-view v-slot="{ Component }">
+          <transition name="fade" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
       </div>
     </main>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+
+function isActive(item) {
+  if (item.path === '/dashboard') return route.path === '/dashboard'
+  return route.path.startsWith(item.path)
+}
 
 const menuItems = [
   {
@@ -97,11 +94,160 @@ const menuItems = [
 </script>
 
 <style scoped>
+/* ── App Shell ────────────────────────────────────────── */
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background-color: #F5F3EF;
+  font-family: 'Inter', sans-serif;
+}
+
+/* ── Sidebar ──────────────────────────────────────────── */
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 210px;
+  background-color: #1C1510;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 0 1.5rem;
+  box-shadow: 4px 0 20px rgba(0,0,0,0.2);
+  z-index: 100;
+  transition: all 0.3s;
+}
+
+.sidebar-logo {
+  padding: 0 1.5rem;
+  margin-bottom: 2.5rem;
+}
+.sidebar-brand {
+  display: block;
+  color: #EACFA8;
+  font-weight: 900;
+  font-size: 1.125rem;
+  letter-spacing: 0.12em;
+  margin-bottom: 0.25rem;
+}
+.sidebar-tagline {
+  font-size: 0.625rem;
+  color: #F5F3EF;
+  opacity: 0.5;
+  letter-spacing: 0.15em;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+/* ── Navigation ───────────────────────────────────────── */
+.sidebar-nav {
+  flex: 1;
+  padding: 0 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  overflow-y: auto;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #9ca3af;
+  transition: background-color 0.2s, color 0.2s;
+  text-decoration: none;
+}
+.nav-link:hover {
+  background-color: rgba(255,255,255,0.05);
+  color: #fff;
+}
+.nav-link--active {
+  background-color: rgba(255,255,255,0.1);
+  color: #fff;
+}
+.nav-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nav-icon svg { width: 100%; height: 100%; }
+
+/* ── User Area ────────────────────────────────────────── */
+.sidebar-user {
+  padding: 1.5rem 1rem 0;
+  margin-top: 0.5rem;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.user-row:hover { background-color: rgba(255,255,255,0.05); }
+.user-avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+.user-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.user-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.user-role {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+/* ── Main Content ─────────────────────────────────────── */
+.main-content {
+  margin-left: 210px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+.page-wrapper {
+  flex: 1;
+  padding: 2rem;
+}
+
+/* ── Page Transition ──────────────────────────────────── */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.2s ease;
 }
-
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;

@@ -1,178 +1,140 @@
 <template>
-  <div class="parceiros flex flex-col gap-10 pb-10">
+  <div class="parceiros">
+
     <!-- Header -->
-    <header class="flex items-center justify-between">
-      <h1 class="text-[32px] font-extrabold text-[#111111] tracking-tight">Gestão de Parceiros</h1>
-      <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="h-10 w-auto object-contain" />
+    <header class="page-header">
+      <h1 class="page-title">Gestão de Parceiros</h1>
+      <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="header-logo" />
     </header>
 
-    <!-- Secção 1: Lojas Parceiras -->
+    <!-- Lojas Parceiras -->
     <section>
-      <div class="flex justify-between items-center mb-5">
-        <h2 class="text-2xl font-bold text-[#111]">Lojas Parceiras</h2>
-        <button class="bg-[#2D241C] hover:bg-[#111] text-white text-[10px] font-extrabold uppercase tracking-widest px-6 py-3.5 rounded-xl transition-colors shadow-md flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+      <div class="section-head">
+        <h2 class="section-title">Lojas Parceiras</h2>
+        <button class="btn-add">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
           Adicionar Nova Loja
         </button>
       </div>
-
-      <div class="bg-white p-5 rounded-[2.5rem] shadow-sm border border-gray-100 flex flex-col md:flex-row gap-5 overflow-hidden">
-        
-        <!-- Loja 1: Decathlon (Seleccionado) -->
-        <div class="flex-1 bg-[#F5F2EC] rounded-[2rem] p-8 flex flex-col items-center justify-center gap-6 cursor-pointer border-2 border-transparent transition-all min-h-[220px] relative">
-          <div class="flex-1 flex flex-col items-center justify-center">
-            <img src="/images/logos/logo-decathlon.png" alt="Decathlon" class="h-14 w-auto object-contain" />
+      <div class="stores-wrap">
+        <div class="store-card store-card--selected">
+          <div class="store-logo-wrap">
+            <img src="/images/logos/logo-decathlon.png" alt="Decathlon" class="store-logo" />
           </div>
-          <span class="text-[9px] font-extrabold text-gray-500 uppercase tracking-widest mt-auto border-t border-gray-300 w-full text-center pt-5">
-            Desporto & Outdoor
-          </span>
+          <span class="store-category">Desporto &amp; Outdoor</span>
         </div>
-
-        <!-- Loja 2: JD Sports -->
-        <div class="flex-1 bg-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-6 cursor-pointer border border-gray-100 hover:border-gray-200 hover:bg-gray-50 transition-all min-h-[220px]">
-          <div class="flex-1 flex flex-col items-center justify-center">
-            <img src="/images/logos/logo-jd.png" alt="JD Sports" class="h-14 w-auto object-contain" />
+        <div class="store-card">
+          <div class="store-logo-wrap">
+            <img src="/images/logos/logo-jd.png" alt="JD Sports" class="store-logo" />
           </div>
-          <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest mt-auto border-t border-gray-100 w-full text-center pt-5">
-            Sneakers & Streetwear
-          </span>
+          <span class="store-category store-category--dim">Sneakers &amp; Streetwear</span>
         </div>
-
-        <!-- Loja 3: Sports Direct -->
-        <div class="flex-1 bg-white rounded-[2rem] p-8 flex flex-col items-center justify-center gap-6 cursor-pointer border border-gray-100 hover:border-gray-200 hover:bg-gray-50 transition-all min-h-[220px]">
-          <div class="flex-1 flex flex-col items-center justify-center">
-            <img src="/images/logos/logo-sports_direct.png" alt="Sports Direct" class="h-14 w-auto object-contain" />
+        <div class="store-card">
+          <div class="store-logo-wrap">
+            <img src="/images/logos/logo-sports_direct.png" alt="Sports Direct" class="store-logo" />
           </div>
-          <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest mt-auto border-t border-gray-100 w-full text-center pt-5">
-            Equipamento & Vestuário
-          </span>
+          <span class="store-category store-category--dim">Equipamento &amp; Vestuário</span>
         </div>
-
       </div>
     </section>
 
-    <!-- Secção 2: Catálogo de Produtos e Inventário -->
-    <section class="mt-4 flex flex-col gap-6">
-      
-      <!-- Cabeçalho do Catálogo -->
-      <div class="flex items-end justify-between border-b border-gray-200 pb-4">
+    <!-- Catálogo -->
+    <section class="catalog-section">
+      <div class="catalog-head">
         <div>
-          <h2 class="text-2xl font-bold text-[#111] mb-1">Catálogo de Produtos e Inventário</h2>
-          <span class="text-lg text-gray-500 font-medium">Loja selecionada : <span class="text-gray-800">Decathlon</span></span>
+          <h2 class="section-title">Catálogo de Produtos e Inventário</h2>
+          <span class="catalog-subtitle">Loja selecionada : <span class="catalog-store">Decathlon</span></span>
         </div>
-        <div class="flex items-center gap-4 text-[#2D241C]">
-          <button class="p-2 hover:bg-gray-200 rounded-lg transition-colors">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
-          </button>
-          <button class="p-2 hover:bg-gray-200 rounded-lg transition-colors">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          </button>
+        <div class="catalog-actions">
+          <button class="icon-btn"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg></button>
+          <button class="icon-btn"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg></button>
         </div>
       </div>
 
-      <!-- Barra de Pesquisa -->
-      <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex items-center px-5 py-4 w-full">
-        <svg class="w-4 h-4 text-gray-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        <input type="text" placeholder="Nome do produto" class="bg-transparent border-none outline-none text-sm font-medium w-full text-gray-800 placeholder-gray-400">
+      <!-- Search -->
+      <div class="search-bar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input type="text" placeholder="Nome do produto" />
       </div>
 
-      <!-- Lista de Produtos -->
-      <div class="flex flex-col gap-6">
-        
-        <!-- Produto 1: Sapatilhas -->
-        <div class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 flex flex-col md:flex-row items-stretch gap-8 transition-shadow hover:shadow-md">
-          <div class="w-full md:w-56 h-48 bg-gradient-to-br from-[#E6F0EE] to-[#D5E5E2] rounded-2xl flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-            <svg class="w-20 h-20 text-[#8ab4af] opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 12l-4-4-6 6-3-3-4 4"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 17h18a1 1 0 001-1v-1H2v1a1 1 0 001 1z"/></svg>
-          </div>
-          
-          <div class="flex-1 flex flex-col justify-between py-2">
-            <!-- Título e Preço -->
-            <div class="flex justify-between items-start mb-6">
-              <div>
-                <h3 class="text-xl font-black text-[#111] uppercase tracking-wide">Sapatilhas Running Pro X</h3>
-                <span class="text-xs font-bold text-gray-400 mt-1 block">Categoria - Calçado</span>
-              </div>
-              <span class="text-2xl font-black text-[#111] leading-none">€89,99</span>
-            </div>
-            
-            <!-- Linha de Stock -->
-            <div class="mb-4">
-              <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest block mb-2.5">Stock</span>
-              <div class="flex flex-wrap gap-2">
-                <span class="bg-[#F5F3EF] text-gray-800 text-[10px] font-extrabold px-3.5 py-1.5 rounded-full border border-gray-200">38: 4</span>
-                <span class="bg-[#F5F3EF] text-gray-800 text-[10px] font-extrabold px-3.5 py-1.5 rounded-full border border-gray-200">39: 12</span>
-                <span class="bg-[#F5F3EF] text-gray-800 text-[10px] font-extrabold px-3.5 py-1.5 rounded-full border border-gray-200">40: 8</span>
-                <span class="bg-[#F5F3EF] text-gray-800 text-[10px] font-extrabold px-3.5 py-1.5 rounded-full border border-gray-200">41: 2</span>
-                <span class="bg-[#F5F3EF] text-gray-800 text-[10px] font-extrabold px-3.5 py-1.5 rounded-full border border-gray-200">42: 1</span>
-                <span class="bg-[#F5F3EF] text-gray-800 text-[10px] font-extrabold px-3.5 py-1.5 rounded-full border border-gray-200">43: 0</span>
-                <span class="bg-[#F5F3EF] text-gray-800 text-[10px] font-extrabold px-3.5 py-1.5 rounded-full border border-gray-200">44: 6</span>
-              </div>
-            </div>
-            
-            <!-- Ações -->
-            <div class="flex justify-end items-center gap-4 mt-auto border-t border-gray-50 pt-5">
-              <button class="border border-[#2D241C] text-[#2D241C] text-[10px] font-extrabold uppercase tracking-widest px-6 py-2.5 rounded-full hover:bg-gray-50 transition-colors flex items-center gap-2">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg> 
-                Editar
-              </button>
-              <button class="text-[#B02828] text-[10px] font-extrabold uppercase tracking-widest px-4 py-2.5 rounded-full hover:bg-red-50 transition-colors flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                Apagar
-              </button>
-            </div>
-          </div>
+      <!-- Produto 1 -->
+      <div class="product-card">
+        <div class="product-img product-img--teal">
+          <svg class="product-img-icon" style="color:#8ab4af" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 12l-4-4-6 6-3-3-4 4"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 17h18a1 1 0 001-1v-1H2v1a1 1 0 001 1z"/></svg>
         </div>
-
-        <!-- Produto 2: Garrafa -->
-        <div class="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 flex flex-col md:flex-row items-stretch gap-8 transition-shadow hover:shadow-md">
-          <div class="w-full md:w-56 h-48 bg-gradient-to-br from-[#EAEAE8] to-[#D5D5D1] rounded-2xl flex items-center justify-center flex-shrink-0 relative overflow-hidden">
-            <svg class="w-20 h-20 text-[#a0a09a] opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 2v6m0 0c-3.3 0-6 2.7-6 6v8h12v-8c0-3.3-2.7-6-6-6zm-3 6h6"/></svg>
+        <div class="product-body">
+          <div class="product-top">
+            <div>
+              <h3 class="product-name">Sapatilhas Running Pro X</h3>
+              <span class="product-cat">Categoria - Calçado</span>
+            </div>
+            <span class="product-price">€89,99</span>
           </div>
-          
-          <div class="flex-1 flex flex-col justify-between py-2">
-            <!-- Título e Preço -->
-            <div class="flex justify-between items-start mb-6">
-              <div>
-                <h3 class="text-xl font-black text-[#111] uppercase tracking-wide">Garrafa Térmica 1L Ultra</h3>
-                <span class="text-xs font-bold text-gray-400 mt-1 block">Categoria - Equipamento</span>
-              </div>
-              <span class="text-2xl font-black text-[#111] leading-none">€19,50</span>
-            </div>
-            
-            <!-- Linha de Stock -->
-            <div class="mb-4">
-              <span class="text-[9px] font-extrabold text-gray-400 uppercase tracking-widest block mb-2.5">Stock</span>
-              <div>
-                <span class="text-[12px] font-black text-[#111]">45 Unidades</span>
-              </div>
-            </div>
-            
-            <!-- Ações -->
-            <div class="flex justify-end items-center gap-4 mt-auto border-t border-gray-50 pt-5">
-              <button class="border border-[#2D241C] text-[#2D241C] text-[10px] font-extrabold uppercase tracking-widest px-6 py-2.5 rounded-full hover:bg-gray-50 transition-colors flex items-center gap-2">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg> 
-                Editar
-              </button>
-              <button class="text-[#B02828] text-[10px] font-extrabold uppercase tracking-widest px-4 py-2.5 rounded-full hover:bg-red-50 transition-colors flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                Apagar
-              </button>
+          <div class="product-stock">
+            <span class="stock-label">Stock</span>
+            <div class="stock-sizes">
+              <span class="size-badge">38: 4</span>
+              <span class="size-badge">39: 12</span>
+              <span class="size-badge">40: 8</span>
+              <span class="size-badge">41: 2</span>
+              <span class="size-badge">42: 1</span>
+              <span class="size-badge">43: 0</span>
+              <span class="size-badge">44: 6</span>
             </div>
           </div>
-        </div>
-
-      </div>
-
-      <!-- Rodapé / Paginação -->
-      <div class="flex items-center justify-between mt-2 pt-2 border-t border-[#DFDACF]">
-        <span class="text-[10px] font-extrabold text-gray-500 uppercase tracking-wider">A mostrar 2 de 20 produtos ativos</span>
-        <div class="flex items-center gap-2">
-           <button class="text-[10px] font-extrabold text-gray-400 uppercase tracking-widest px-4 py-2 hover:bg-white rounded-lg transition-colors cursor-not-allowed">Anterior</button>
-           <button class="text-[10px] font-extrabold text-[#111] bg-white uppercase tracking-widest px-5 py-2.5 shadow-sm border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors">Seguinte</button>
+          <div class="product-actions">
+            <button class="btn-edit">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              Editar
+            </button>
+            <button class="btn-delete">
+              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              Apagar
+            </button>
+          </div>
         </div>
       </div>
 
+      <!-- Produto 2 -->
+      <div class="product-card">
+        <div class="product-img product-img--gray">
+          <svg class="product-img-icon" style="color:#a0a09a" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 2v6m0 0c-3.3 0-6 2.7-6 6v8h12v-8c0-3.3-2.7-6-6-6zm-3 6h6"/></svg>
+        </div>
+        <div class="product-body">
+          <div class="product-top">
+            <div>
+              <h3 class="product-name">Garrafa Térmica 1L Ultra</h3>
+              <span class="product-cat">Categoria - Equipamento</span>
+            </div>
+            <span class="product-price">€19,50</span>
+          </div>
+          <div class="product-stock">
+            <span class="stock-label">Stock</span>
+            <div><span class="product-stock-qty">45 Unidades</span></div>
+          </div>
+          <div class="product-actions">
+            <button class="btn-edit">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+              Editar
+            </button>
+            <button class="btn-delete">
+              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              Apagar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paginação -->
+      <div class="pagination">
+        <span class="pagination-info">A mostrar 2 de 20 produtos ativos</span>
+        <div class="pagination-btns">
+          <button class="page-btn page-btn--disabled">Anterior</button>
+          <button class="page-btn">Seguinte</button>
+        </div>
+      </div>
     </section>
+
   </div>
 </template>
 
@@ -180,4 +142,66 @@
 </script>
 
 <style scoped>
+.parceiros { display: flex; flex-direction: column; gap: 2.5rem; padding-bottom: 2.5rem; }
+.page-header { display: flex; align-items: center; justify-content: space-between; }
+.page-title  { font-size: 2rem; font-weight: 800; color: #111; letter-spacing: -0.02em; }
+.header-logo { height: 2.5rem; width: auto; object-fit: contain; }
+.section-title { font-size: 1.5rem; font-weight: 700; color: #111; }
+
+/* Stores */
+.section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+.btn-add { display: flex; align-items: center; gap: 0.5rem; background: #2D241C; color: #fff; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.875rem 1.5rem; border-radius: 0.75rem; transition: background 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+.btn-add:hover { background: #111; }
+.stores-wrap { background: #fff; padding: 1.25rem; border-radius: 2.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; display: flex; gap: 1.25rem; overflow: hidden; }
+.store-card { flex: 1; background: #fff; border-radius: 2rem; padding: 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; min-height: 220px; position: relative; }
+.store-card--selected { background: #F5F2EC; }
+.store-card:not(.store-card--selected) { border-color: #f3f4f6; }
+.store-card:not(.store-card--selected):hover { border-color: #e5e7eb; background: #f9fafb; }
+.store-logo-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.store-logo { height: 3.5rem; width: auto; object-fit: contain; }
+.store-category { font-size: 0.5625rem; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.2em; margin-top: auto; border-top: 1px solid #d1d5db; width: 100%; text-align: center; padding-top: 1.25rem; }
+.store-category--dim { color: #9ca3af; border-top-color: #f3f4f6; }
+
+/* Catalog */
+.catalog-section { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1rem; }
+.catalog-head { display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; }
+.catalog-subtitle { font-size: 1.125rem; color: #6b7280; font-weight: 500; }
+.catalog-store { color: #1f2937; }
+.catalog-actions { display: flex; align-items: center; gap: 1rem; color: #2D241C; }
+.icon-btn { padding: 0.5rem; border-radius: 0.5rem; transition: background 0.15s; color: #2D241C; background: none; border: none; cursor: pointer; }
+.icon-btn:hover { background: #e5e7eb; }
+.search-bar { background: #fff; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; display: flex; align-items: center; padding: 1rem 1.25rem; gap: 0.75rem; color: #9ca3af; }
+.search-bar input { background: transparent; border: none; outline: none; font-size: 0.875rem; font-weight: 500; width: 100%; color: #1f2937; }
+.search-bar input::placeholder { color: #9ca3af; }
+
+/* Product Cards */
+.product-card { background: #fff; border-radius: 2rem; padding: 1.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; display: flex; flex-direction: row; align-items: stretch; gap: 2rem; transition: box-shadow 0.2s; }
+.product-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.product-img { width: 14rem; height: 12rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; overflow: hidden; }
+.product-img--teal { background: linear-gradient(135deg, #E6F0EE, #D5E5E2); }
+.product-img--gray { background: linear-gradient(135deg, #EAEAE8, #D5D5D1); }
+.product-img-icon { width: 5rem; height: 5rem; opacity: 0.6; }
+.product-body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 0.5rem 0; }
+.product-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
+.product-name { font-size: 1.25rem; font-weight: 900; color: #111; text-transform: uppercase; letter-spacing: 0.03em; }
+.product-cat  { font-size: 0.75rem; font-weight: 700; color: #9ca3af; margin-top: 0.25rem; display: block; }
+.product-price { font-size: 1.5rem; font-weight: 900; color: #111; line-height: 1; }
+.product-stock { margin-bottom: 1rem; }
+.stock-label { font-size: 0.5625rem; font-weight: 800; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 0.625rem; }
+.stock-sizes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.size-badge { background: #F5F3EF; color: #1f2937; font-size: 0.625rem; font-weight: 800; padding: 0.375rem 0.875rem; border-radius: 9999px; border: 1px solid #e5e7eb; }
+.product-stock-qty { font-size: 0.75rem; font-weight: 900; color: #111; }
+.product-actions { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin-top: auto; border-top: 1px solid #f9fafb; padding-top: 1.25rem; }
+.btn-edit { display: flex; align-items: center; gap: 0.5rem; border: 1px solid #2D241C; color: #2D241C; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.625rem 1.5rem; border-radius: 9999px; transition: background 0.15s; background: none; cursor: pointer; }
+.btn-edit:hover { background: #f9fafb; }
+.btn-delete { display: flex; align-items: center; gap: 0.5rem; color: #B02828; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.625rem 1rem; border-radius: 9999px; transition: background 0.15s; background: none; border: none; cursor: pointer; }
+.btn-delete:hover { background: #fef2f2; }
+
+/* Pagination */
+.pagination { display: flex; align-items: center; justify-content: space-between; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid #DFDACF; }
+.pagination-info { font-size: 0.625rem; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.06em; }
+.pagination-btns { display: flex; align-items: center; gap: 0.5rem; }
+.page-btn { font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #111; background: #fff; padding: 0.625rem 1.25rem; border-radius: 0.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; transition: background 0.15s; cursor: pointer; }
+.page-btn:hover { background: #f9fafb; }
+.page-btn--disabled { color: #9ca3af; cursor: not-allowed; background: transparent; box-shadow: none; border-color: transparent; }
 </style>
