@@ -22,7 +22,8 @@ const routes = [
   { path: '/exchange-success', component: () => import('../views/ExchangeSuccessView.vue') },
   { path: '/history', component: () => import('../views/HistoricoView.vue') },
   { path: '/profile', component: () => import('../views/PerfilView.vue') },
-  { path: '/profile/edit', component: () => import('../views/EditarPerfilView.vue') }
+  { path: '/profile/edit', component: () => import('../views/EditarPerfilView.vue') },
+  { path: '/notifications', component: () => import('../views/NotificationsView.vue') }
 ]
 
 const router = createRouter({

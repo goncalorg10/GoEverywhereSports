@@ -12,6 +12,14 @@
     </header>
     <div class="header-separator"></div>
 
+    <!-- Success Message Toast -->
+    <div v-if="showSuccess" class="success-toast">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+      <span>Alterações guardadas com sucesso!</span>
+    </div>
+
     <main class="content-scroll">
       <!-- User Info Top -->
       <section class="user-info-top">
@@ -21,9 +29,9 @@
 
       <!-- Avatar Section -->
       <section class="avatar-section">
-        <div class="avatar-wrapper" @click="$emit('change-photo')">
+        <div class="avatar-wrapper" @click="showActionSheet = true">
           <div class="avatar-container">
-            <img v-if="avatarUrl" :src="avatarUrl" alt="Avatar" class="avatar-image" />
+            <img v-if="localAvatar" :src="localAvatar" alt="Avatar" class="avatar-image" />
             <div v-else class="avatar-placeholder">
               <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
@@ -38,7 +46,43 @@
             </svg>
           </div>
         </div>
-        <span class="change-photo-label" @click="$emit('change-photo')">ALTERAR FOTO</span>
+        <span class="change-photo-label" @click="showActionSheet = true">ALTERAR FOTO</span>
+
+        <!-- Hidden Inputs for Photo -->
+        <input ref="cameraInput" type="file" accept="image/*" capture="user" style="display:none" @change="handlePhotoUpload" />
+        <input ref="galleryInput" type="file" accept="image/*" style="display:none" @change="handlePhotoUpload" />
+
+        <!-- Action Sheet Overlay -->
+        <div v-if="showActionSheet" class="action-sheet-overlay" @click="showActionSheet = false">
+          <div class="action-sheet" @click.stop>
+            <div class="action-sheet-header">
+              <div class="drag-handle"></div>
+              <h3>Alterar Foto de Perfil</h3>
+            </div>
+            <div class="action-options">
+              <button class="action-item" @click="triggerCamera">
+                <div class="action-icon-bg">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                    <circle cx="12" cy="13" r="3"/>
+                  </svg>
+                </div>
+                <span>Tirar Foto</span>
+              </button>
+              <button class="action-item" @click="triggerGallery">
+                <div class="action-icon-bg">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                  </svg>
+                </div>
+                <span>Escolher da Galeria</span>
+              </button>
+            </div>
+            <button class="cancel-btn-sheet" @click="showActionSheet = false">Cancelar</button>
+          </div>
+        </div>
       </section>
 
       <!-- Editable Personal Info Card -->
@@ -106,7 +150,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 
@@ -153,31 +197,80 @@ const props = defineProps({
 
 const emit = defineEmits(['save-changes', 'change-photo', 'navigate-tab'])
 
-const goBack = () => {
-  router.back()
-}
-
 const form = ref({
   email: props.email,
   phone: props.phone,
   vehicle: props.vehicle
 })
 
+const localAvatar = ref(props.avatarUrl)
+const showActionSheet = ref(false)
+const showSuccess = ref(false)
+const cameraInput = ref(null)
+const galleryInput = ref(null)
+
+onMounted(() => {
+  const savedProfile = localStorage.getItem('user_profile')
+  if (savedProfile) {
+    const parsed = JSON.parse(savedProfile)
+    form.value.email = parsed.email || props.email
+    form.value.phone = parsed.phone || props.phone
+    form.value.vehicle = parsed.vehicle || props.vehicle
+    localAvatar.value = parsed.avatar || props.avatarUrl
+  }
+})
+
+const goBack = () => {
+  router.back()
+}
+
+// Photo Actions
+const triggerCamera = () => {
+  showActionSheet.value = false
+  cameraInput.value.click()
+}
+
+const triggerGallery = () => {
+  showActionSheet.value = false
+  galleryInput.value.click()
+}
+
+const handlePhotoUpload = (event) => {
+  const file = event.target.files[0]
+  if (!file) return
+
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    localAvatar.value = e.target.result
+  }
+  reader.readAsDataURL(file)
+}
+
 // Sync form with props if they change externally
-watch(() => props.email, (newVal) => form.value.email = newVal)
-watch(() => props.phone, (newVal) => form.value.phone = newVal)
-watch(() => props.vehicle, (newVal) => form.value.vehicle = newVal)
+watch(() => props.email, (newVal) => { if (!localStorage.getItem('user_profile')) form.value.email = newVal })
+watch(() => props.phone, (newVal) => { if (!localStorage.getItem('user_profile')) form.value.phone = newVal })
+watch(() => props.vehicle, (newVal) => { if (!localStorage.getItem('user_profile')) form.value.vehicle = newVal })
 
 const handleSave = () => {
-  emit('save-changes', {
+  const profileData = {
     email: form.value.email,
     phone: form.value.phone,
     vehicle: form.value.vehicle,
-    avatar: props.avatarUrl
-  })
+    avatar: localAvatar.value
+  }
+
+  // Persistir no localStorage
+  localStorage.setItem('user_profile', JSON.stringify(profileData))
+
+  emit('save-changes', profileData)
   
-  // Go back to the profile page after saving
-  router.back()
+  // Mostrar mensagem de sucesso
+  showSuccess.value = true
+  
+  // Voltar ao perfil após um pequeno delay para o utilizador ver a mensagem
+  setTimeout(() => {
+    router.back()
+  }, 1500)
 }
 </script>
 
@@ -439,5 +532,139 @@ const handleSave = () => {
 .save-btn:active {
   transform: scale(0.98);
   background-color: #1a0f08;
+}
+
+/* Action Sheet Styles */
+.action-sheet-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  animation: fadeIn 0.3s ease;
+}
+
+.action-sheet {
+  width: 100%;
+  background-color: #FFFFFF;
+  border-radius: 24px 24px 0 0;
+  padding: 16px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: slideUp 0.3s ease;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.action-sheet-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.drag-handle {
+  width: 36px;
+  height: 4px;
+  background-color: #E0DDD6;
+  border-radius: 2px;
+}
+
+.action-sheet-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #2C1A0E;
+}
+
+.action-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: none;
+  border: none;
+  padding: 16px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  text-align: left;
+}
+
+.action-item:active {
+  background-color: #F8F6F3;
+}
+
+.action-icon-bg {
+  width: 44px;
+  height: 44px;
+  background-color: #F0EDE8;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #2C1A0E;
+}
+
+.action-item span {
+  font-size: 15px;
+  font-weight: 700;
+  color: #2C1A0E;
+}
+
+.cancel-btn-sheet {
+  background-color: #F0EDE8;
+  border: none;
+  border-radius: 50px;
+  padding: 16px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #8C867C;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* Success Toast */
+.success-toast {
+  position: fixed;
+  top: 80px;
+  left: 20px;
+  right: 20px;
+  background-color: #4CAF50;
+  color: white;
+  padding: 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 2000;
+  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+  font-weight: 700;
+  font-size: 14px;
+  animation: slideDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes slideDown {
+  from { transform: translateY(-20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 </style>

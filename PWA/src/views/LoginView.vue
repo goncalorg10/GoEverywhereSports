@@ -96,23 +96,41 @@
 
 <script setup>
 import logoUrl from '../../../BO/public/images/logos/goeverywhere.png'
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-const email = ref('')
-const password = ref('')
-const rememberMe = ref(false)
+const email        = ref('')
+const password     = ref('')
+const rememberMe   = ref(false)
 const showPassword = ref(false)
 const errorMessage = ref('')
 
+// Restaurar email guardado se existir
+onMounted(() => {
+  const savedEmail = localStorage.getItem('saved_email')
+  if (savedEmail) {
+    email.value      = savedEmail
+    rememberMe.value = true
+  }
+})
+
 const handleLogin = () => {
   errorMessage.value = ''
-  
+
   if (!email.value || !password.value) {
     errorMessage.value = 'Por favor, preenche o email e a palavra-passe.'
     return
+  }
+
+  // Persistência de sessão
+  if (rememberMe.value) {
+    localStorage.setItem('saved_email', email.value)
+    localStorage.setItem('session_active', 'true')
+  } else {
+    localStorage.removeItem('saved_email')
+    sessionStorage.setItem('session_active', 'true')
   }
 
   router.push('/deliveries')

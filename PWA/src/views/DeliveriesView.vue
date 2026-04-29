@@ -7,12 +7,12 @@
           <img :src="logoUrl" alt="GoEverywhere Sports" class="brand-logo" />
           <h1 class="user-name">João Silva</h1>
         </div>
-        <div class="notification-btn">
+        <div class="notification-btn" @click="goToNotifications">
           <svg class="bell-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
           </svg>
-          <span class="notification-dot"></span>
+          <span v-if="hasUnreadNotifications" class="notification-dot"></span>
         </div>
       </div>
     </header>
@@ -23,15 +23,15 @@
       <div class="stats-row">
         <div class="stat-card">
           <span class="stat-label">TOTAL</span>
-          <span class="stat-value text-dark">02</span>
+          <span class="stat-value text-dark">{{ String(totalOrders).padStart(2, '0') }}</span>
         </div>
         <div class="stat-card">
           <span class="stat-label">CONCLUÍDAS</span>
-          <span class="stat-value text-success">00</span>
+          <span class="stat-value text-success">{{ String(completedOrders).padStart(2, '0') }}</span>
         </div>
         <div class="stat-card">
           <span class="stat-label">RESTANTES</span>
-          <span class="stat-value text-danger">02</span>
+          <span class="stat-value text-danger">{{ String(remainingOrders).padStart(2, '0') }}</span>
         </div>
       </div>
 
@@ -128,12 +128,36 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 import logoUrl from '../../../BO/public/images/logos/goeverywhere.png'
 
 const router = useRouter()
+
+// Notificações Unread Logic
+const hasUnreadNotifications = ref(false)
+
+onMounted(() => {
+  const saved = localStorage.getItem('notifications_data')
+  if (saved) {
+    const notifs = JSON.parse(saved)
+    hasUnreadNotifications.value = notifs.some(n => !n.read)
+  } else {
+    // Se não há dados, assume que os mocks iniciais têm não lidas
+    hasUnreadNotifications.value = true
+  }
+})
+
+// Entrega em curso (mock — será substituído por dados do Strapi)
+const activeDelivery = ref({
+  id: 1,
+  name: 'SPORTS DIRECT',
+  address: 'R. Quinta de Passos 133, Braga',
+  priority: 7,
+  status: 'A Caminho',
+  isDelivered: false
+})
 
 const pendingDeliveries = ref([
   {
@@ -141,26 +165,39 @@ const pendingDeliveries = ref([
     name: 'DECATHLON',
     address: 'Av. Arq.º Fernando Távora nº 1343, Porto',
     priority: 5,
-    status: 'Atribuída'
+    status: 'Atribuída',
+    isDelivered: false
   },
   {
     id: 3,
     name: 'JD Sports',
     address: 'Av. Dom João II 40, Lisboa',
     priority: 3,
-    status: 'Atribuída'
+    status: 'Atribuída',
+    isDelivered: false
   }
 ])
 
-const goToDetail = (id) => {
-  router.push(`/deliveries/${id}`)
-}
+// ─── Stats dinâmicas ─────────────────────────────────
+const allOrders = computed(() => [
+  activeDelivery.value,
+  ...pendingDeliveries.value
+])
+
+const totalOrders     = computed(() => allOrders.value.length)
+const completedOrders = computed(() => allOrders.value.filter(o => o.isDelivered).length)
+const remainingOrders = computed(() => totalOrders.value - completedOrders.value)
+
+// ─── Navegação ────────────────────────────────────────
+const goToDetail = (id) => router.push(`/deliveries/${id}`)
+
+const goToNotifications = () => router.push('/notifications')
 
 const goToMap = (delivery) => {
   router.push({
     name: 'navigate-store',
     query: {
-      storeName: delivery.name,
+      storeName:  delivery.name,
       storeAddress: delivery.address,
       deliveryId: delivery.id
     }

@@ -54,30 +54,67 @@
 
       <h2 class="section-title">Confirmar entrega</h2>
 
-      <!-- Bloco de Foto -->
-      <div class="photo-block" @click="handleTakePhoto">
-        <div class="camera-circle">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
-            <circle cx="12" cy="13" r="3"/>
-          </svg>
-        </div>
-        <span class="photo-title">Tirar foto da entrega</span>
-        <span class="photo-subtitle">Obrigatório para finalizar</span>
+      <!-- Bloco de Foto — câmara real -->
+      <div
+        class="photo-block"
+        :class="{ 'has-photo': capturedPhoto, 'photo-error-border': photoError }"
+        @click="triggerCamera"
+      >
+        <img v-if="capturedPhoto" :src="capturedPhoto" alt="Foto da entrega" class="photo-preview" />
+        <template v-else>
+          <div class="camera-circle">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+          </div>
+          <span class="photo-title">Tirar foto da entrega</span>
+          <span class="photo-subtitle">Obrigatório para finalizar</span>
+        </template>
+        <!-- Input oculto com acesso à câmara traseira -->
+        <input
+          ref="cameraInput"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          style="display:none"
+          @change="handlePhotoCapture"
+        />
       </div>
 
-      <!-- Bloco Assinatura -->
+      <!-- Botão de retake (só aparece depois de tirar foto) -->
+      <button v-if="capturedPhoto" class="btn-retake" @click.stop="triggerCamera">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+        Tirar nova foto
+      </button>
+
+      <!-- Erro de foto em falta -->
+      <p v-if="photoError" class="photo-error-msg">
+        ⚠️ A fotografia é obrigatória para confirmar a entrega.
+      </p>
+
+      <!-- Bloco Assinatura — canvas real com touch e mouse -->
       <div class="input-block">
         <div class="input-header">
           <span class="input-label">ASSINATURA DO CLIENTE</span>
-          <button class="btn-clear" @click="handleClearSignature">LIMPAR</button>
+          <button class="btn-clear" @click="clearSignature">LIMPAR</button>
         </div>
         <div class="canvas-wrapper">
-          <!-- Placeholder ícone de assinatura se vazio (simulado aqui com CSS) -->
-          <svg class="signature-placeholder" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#E0DDD6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
-            <path d="m15 5 4 4"/>
-          </svg>
+          <canvas
+            ref="signatureCanvas"
+            class="signature-canvas"
+            @mousedown="startDrawing"
+            @mousemove="draw"
+            @mouseup="stopDrawing"
+            @mouseleave="stopDrawing"
+            @touchstart.prevent="startDrawingTouch"
+            @touchmove.prevent="drawTouch"
+            @touchend="stopDrawing"
+          ></canvas>
+          <span v-if="!hasSigned" class="canvas-hint">Assine aqui</span>
         </div>
       </div>
 
@@ -86,8 +123,8 @@
         <div class="input-header">
           <span class="input-label">OBSERVAÇÕES (OPCIONAL)</span>
         </div>
-        <textarea 
-          class="notes-textarea" 
+        <textarea
+          class="notes-textarea"
           placeholder="Adicionar notas sobre a entrega..."
           v-model="notes"
         ></textarea>
@@ -104,43 +141,128 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 
 const router = useRouter()
 
 defineProps({
-  clientName: { type: String, default: 'João Costa' },
-  clientAddress: { type: String, default: 'Av. Liberdade 190, Lisboa' },
-  productName: { type: String, default: 'Sapatilhas Running Pro X' },
-  productSize: { type: String, default: '42' },
+  clientName:   { type: String, default: 'João Costa' },
+  clientAddress:{ type: String, default: 'Av. Liberdade 190, Lisboa' },
+  productName:  { type: String, default: 'Sapatilhas Running Pro X' },
+  productSize:  { type: String, default: '42' },
   productColor: { type: String, default: 'Preto' },
   productImage: { type: String, default: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80' }
 })
 
 const emit = defineEmits(['confirm-delivery', 'take-photo', 'clear-signature', 'go-back', 'navigate-tab'])
 
-const notes = ref('')
+// ─── Estado geral ─────────────────────────────────────
+const notes         = ref('')
+const capturedPhoto = ref(null)   // base64 da foto
+const photoError    = ref(false)
+const cameraInput   = ref(null)   // ref ao <input>
 
-const handleGoBack = () => {
-  emit('go-back')
-  router.go(-1)
+// ─── Câmara ───────────────────────────────────────────
+const triggerCamera = () => cameraInput.value?.click()
+
+const handlePhotoCapture = (event) => {
+  const file = event.target.files[0]
+  if (!file) return
+  const reader = new FileReader()
+  reader.onload = (e) => {
+    capturedPhoto.value = e.target.result
+    photoError.value    = false
+    emit('take-photo', e.target.result)
+  }
+  reader.readAsDataURL(file)
+  event.target.value = '' // permitir re-selecionar o mesmo ficheiro
 }
 
-const handleTakePhoto = () => {
-  emit('take-photo')
+// ─── Canvas de Assinatura ─────────────────────────────
+const signatureCanvas = ref(null)
+const hasSigned       = ref(false)
+let isDrawing = false
+let ctx       = null
+
+const pos = (e) => {
+  const rect = signatureCanvas.value.getBoundingClientRect()
+  const dpr  = window.devicePixelRatio || 1
+  return {
+    x: (e.clientX - rect.left) * dpr,
+    y: (e.clientY - rect.top)  * dpr
+  }
+}
+const posTouch = (e) => {
+  const t    = e.touches[0]
+  const rect = signatureCanvas.value.getBoundingClientRect()
+  const dpr  = window.devicePixelRatio || 1
+  return {
+    x: (t.clientX - rect.left) * dpr,
+    y: (t.clientY - rect.top)  * dpr
+  }
 }
 
-const handleClearSignature = () => {
+const startDrawing      = (e) => { isDrawing = true; const p = pos(e);      ctx.beginPath(); ctx.moveTo(p.x, p.y) }
+const startDrawingTouch = (e) => { isDrawing = true; const p = posTouch(e); ctx.beginPath(); ctx.moveTo(p.x, p.y) }
+
+const draw = (e) => {
+  if (!isDrawing) return
+  const p = pos(e)
+  ctx.lineTo(p.x, p.y); ctx.stroke()
+  hasSigned.value = true
+}
+const drawTouch = (e) => {
+  if (!isDrawing) return
+  const p = posTouch(e)
+  ctx.lineTo(p.x, p.y); ctx.stroke()
+  hasSigned.value = true
+}
+const stopDrawing = () => { isDrawing = false }
+
+const clearSignature = () => {
+  if (!ctx || !signatureCanvas.value) return
+  ctx.clearRect(0, 0, signatureCanvas.value.width, signatureCanvas.value.height)
+  hasSigned.value = false
   emit('clear-signature')
 }
 
+const getSignatureBase64 = () =>
+  hasSigned.value && signatureCanvas.value
+    ? signatureCanvas.value.toDataURL('image/png')
+    : null
+
+const initCanvas = () => {
+  const canvas = signatureCanvas.value
+  if (!canvas) return
+  const rect    = canvas.getBoundingClientRect()
+  const dpr     = window.devicePixelRatio || 1
+  canvas.width  = rect.width  * dpr
+  canvas.height = rect.height * dpr
+  ctx = canvas.getContext('2d')
+  ctx.strokeStyle = '#2C1A0E'
+  ctx.lineWidth   = 2.5 * dpr
+  ctx.lineCap     = 'round'
+  ctx.lineJoin    = 'round'
+}
+
+onMounted(()  => setTimeout(initCanvas, 120))
+onUnmounted(() => { ctx = null })
+
+// ─── Navegação ────────────────────────────────────────
+const handleGoBack = () => { emit('go-back'); router.go(-1) }
+
 const handleConfirmDelivery = () => {
+  if (!capturedPhoto.value) {
+    photoError.value = true
+    return
+  }
+
   emit('confirm-delivery', {
-    photo: null, // placeholder
-    signature: null, // placeholder
-    notes: notes.value
+    photo:     capturedPhoto.value,
+    signature: getSignatureBase64(),
+    notes:     notes.value
   })
   router.push('/delivery-success')
 }
@@ -167,7 +289,7 @@ const handleConfirmDelivery = () => {
 }
 
 .detail-header .btn-back {
-  padding: 0; /* script */
+  padding: 0;
   width: 44px;
   height: 44px;
   background-color: #FFFFFF;
@@ -182,9 +304,7 @@ const handleConfirmDelivery = () => {
   transition: background-color 0.2s;
 }
 
-.detail-header .btn-back:hover {
-  background-color: #f9f9f9;
-}
+.detail-header .btn-back:hover { background-color: #f9f9f9; }
 
 .detail-header .header-title {
   font-size: 17px;
@@ -192,9 +312,7 @@ const handleConfirmDelivery = () => {
   color: var(--cor-texto-principal);
 }
 
-.detail-header .header-right-spacer {
-  width: 44px;
-}
+.detail-header .header-right-spacer { width: 44px; }
 
 .main-content {
   flex: 1;
@@ -203,6 +321,7 @@ const handleConfirmDelivery = () => {
   flex-direction: column;
 }
 
+/* ── Cards de info ── */
 .info-card {
   background-color: #E0DDD6;
   border-radius: 16px;
@@ -238,9 +357,7 @@ const handleConfirmDelivery = () => {
   color: #5C5852;
 }
 
-.address-row .address-text {
-  font-size: 14px;
-}
+.address-row .address-text { font-size: 14px; }
 
 .item-card {
   display: flex;
@@ -277,18 +394,10 @@ const handleConfirmDelivery = () => {
   background-color: #FFFFFF;
 }
 
-.item-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+.item-image { width: 100%; height: 100%; object-fit: cover; }
+.image-placeholder { width: 100%; height: 100%; background-color: #C8C3BB; }
 
-.image-placeholder {
-  width: 100%;
-  height: 100%;
-  background-color: #C8C3BB;
-}
-
+/* ── Secção título ── */
 .section-title {
   font-size: 20px;
   font-weight: 800;
@@ -296,6 +405,7 @@ const handleConfirmDelivery = () => {
   margin-bottom: 16px;
 }
 
+/* ── Bloco Foto ── */
 .photo-block {
   background-color: #E0DDD6;
   border-radius: 16px;
@@ -306,12 +416,28 @@ const handleConfirmDelivery = () => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  margin-bottom: 24px;
-  transition: background-color 0.2s;
+  margin-bottom: 12px;
+  transition: background-color 0.2s, border-color 0.2s;
+  min-height: 140px;
+  overflow: hidden;
 }
 
-.photo-block:hover {
-  background-color: #d9d4cc;
+.photo-block:hover { background-color: #d9d4cc; }
+
+.photo-block.has-photo {
+  padding: 0;
+  border-style: solid;
+  border-color: #2C1A0E;
+}
+
+.photo-block.photo-error-border { border-color: #E53935; border-style: solid; }
+
+.photo-preview {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 15px;
+  display: block;
 }
 
 .camera-circle {
@@ -333,11 +459,38 @@ const handleConfirmDelivery = () => {
   margin-bottom: 4px;
 }
 
-.photo-subtitle {
+.photo-subtitle { font-size: 13px; color: #7A756D; }
+
+/* Botão retake */
+.btn-retake {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: none;
+  border: 1px solid rgba(44, 26, 14, 0.2);
+  border-radius: 50px;
+  padding: 10px 20px;
   font-size: 13px;
-  color: #7A756D;
+  font-weight: 700;
+  color: var(--cor-texto-principal);
+  cursor: pointer;
+  width: 100%;
+  margin-bottom: 16px;
+  transition: background-color 0.2s;
 }
 
+.btn-retake:hover { background-color: rgba(44, 26, 14, 0.05); }
+
+/* Erro foto */
+.photo-error-msg {
+  font-size: 13px;
+  color: #E53935;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+/* ── Bloco Inputs (assinatura + notas) ── */
 .input-block {
   background-color: #FFFFFF;
   border-radius: 12px;
@@ -370,27 +523,39 @@ const handleConfirmDelivery = () => {
   letter-spacing: 0.5px;
 }
 
-.btn-clear:hover {
-  text-decoration: underline;
-}
+.btn-clear:hover { text-decoration: underline; }
 
+/* Canvas de assinatura */
 .canvas-wrapper {
   background-color: #F8F6F3;
-  height: 120px;
+  height: 130px;
   border-radius: 8px;
   border: 1px solid #E0DDD6;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: relative;
+  overflow: hidden;
 }
 
-.signature-placeholder {
+.signature-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none; /* impede scroll enquanto assina */
+  cursor: crosshair;
+}
+
+.canvas-hint {
   position: absolute;
-  opacity: 0.5;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 13px;
+  color: #C8C3BB;
+  font-weight: 600;
   pointer-events: none;
+  user-select: none;
 }
 
+/* Textarea notas */
 .notes-textarea {
   width: 100%;
   min-height: 100px;
@@ -400,16 +565,13 @@ const handleConfirmDelivery = () => {
   color: var(--cor-texto-principal);
   resize: none;
   font-family: inherit;
+  box-sizing: border-box;
 }
 
-.notes-textarea:focus {
-  outline: none;
-}
+.notes-textarea:focus { outline: none; }
+.notes-textarea::placeholder { color: #B0AA9F; }
 
-.notes-textarea::placeholder {
-  color: #B0AA9F;
-}
-
+/* ── CTA ── */
 .btn-primary-action {
   background-color: #2C1A0E;
   color: #FFFFFF;
@@ -424,7 +586,5 @@ const handleConfirmDelivery = () => {
   margin-top: 24px;
 }
 
-.btn-primary-action:hover {
-  background-color: #1a0f08;
-}
+.btn-primary-action:hover { background-color: #1a0f08; }
 </style>

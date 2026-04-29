@@ -41,7 +41,7 @@
 
       <!-- Botão CTA -->
       <button class="btn-primary-action" @click="handleArrived">
-        Cheguada ao Cliente
+        Chegada ao Cliente
       </button>
     </main>
 

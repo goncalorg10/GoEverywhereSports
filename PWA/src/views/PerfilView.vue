@@ -9,7 +9,7 @@
       <!-- Avatar & Info -->
       <section class="user-profile-section">
         <div class="avatar-container">
-          <img v-if="avatarUrl" :src="avatarUrl" alt="Avatar" class="avatar-image" />
+          <img v-if="localAvatar" :src="localAvatar" alt="Avatar" class="avatar-image" />
           <div v-else class="avatar-placeholder">
             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
@@ -25,17 +25,17 @@
       <section class="personal-info-card">
         <div class="info-row">
           <span class="info-label">EMAIL</span>
-          <span class="info-value">{{ email }}</span>
+          <span class="info-value">{{ localEmail }}</span>
         </div>
         <div class="divider"></div>
         <div class="info-row">
           <span class="info-label">TELEMÓVEL</span>
-          <span class="info-value">{{ phone }}</span>
+          <span class="info-value">{{ localPhone }}</span>
         </div>
         <div class="divider"></div>
         <div class="info-row">
           <span class="info-label">VEÍCULO</span>
-          <span class="info-value">{{ vehicle }}</span>
+          <span class="info-value">{{ localVehicle }}</span>
         </div>
       </section>
 
@@ -72,10 +72,13 @@
 
         <button class="action-btn" @click="goToNotifications">
           <div class="action-left">
-            <svg class="action-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-            </svg>
+            <div class="icon-wrapper">
+              <svg class="action-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span v-if="hasUnreadNotifications" class="badge-dot"></span>
+            </div>
             <span class="action-text">Notificações</span>
           </div>
           <svg class="chevron-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -101,6 +104,7 @@
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 
@@ -145,17 +149,44 @@ const props = defineProps({
   }
 })
 
+const localEmail = ref(props.email)
+const localPhone = ref(props.phone)
+const localVehicle = ref(props.vehicle)
+const localAvatar = ref(props.avatarUrl)
+const hasUnreadNotifications = ref(false)
+
+onMounted(() => {
+  const savedProfile = localStorage.getItem('user_profile')
+  if (savedProfile) {
+    const parsed = JSON.parse(savedProfile)
+    localEmail.value = parsed.email || props.email
+    localPhone.value = parsed.phone || props.phone
+    localVehicle.value = parsed.vehicle || props.vehicle
+    localAvatar.value = parsed.avatar || props.avatarUrl
+  }
+
+  const savedNotifs = localStorage.getItem('notifications_data')
+  if (savedNotifs) {
+    const notifs = JSON.parse(savedNotifs)
+    hasUnreadNotifications.value = notifs.some(n => !n.read)
+  } else {
+    hasUnreadNotifications.value = true
+  }
+})
+
 const goToEditProfile = () => {
   router.push('/profile/edit')
 }
 
 const goToNotifications = () => {
-  // TODO: implement notifications route
-  console.log('Go to notifications')
+  router.push('/notifications')
 }
 
 const doLogout = () => {
-  router.push('/login')
+  localStorage.removeItem('session_active')
+  localStorage.removeItem('user_profile') // Opcional: limpar perfil no logout ou manter? Manter costuma ser melhor UX
+  sessionStorage.removeItem('session_active')
+  router.push('/')
 }
 </script>
 
@@ -371,5 +402,23 @@ const doLogout = () => {
 .logout-btn .action-icon,
 .logout-btn .action-text {
   color: #E53935;
+}
+
+.icon-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  background-color: #E53935;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
 }
 </style>
