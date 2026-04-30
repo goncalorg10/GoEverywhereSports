@@ -20,9 +20,23 @@
             "type": "string"
         },
         "vehicle": {
+            "type": "string"
+        },
+        "vehicleType": {
             "type": "enumeration",
             "enum": ["bike", "moto", "car", "van"],
             "default": "moto"
+        },
+        "avatar": {
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": ["images"]
+        },
+        "status": {
+            "type": "enumeration",
+            "enum": ["disponivel", "ocupado", "offline"],
+            "default": "offline"
         },
         "rating": {
             "type": "decimal",
@@ -32,12 +46,15 @@
             "type": "integer",
             "default": 0
         },
-        "isAvailable": {
-            "type": "boolean",
-            "default": false
+        "avgDeliveryTime": {
+            "type": "integer",
+            "default": 0
         },
-        "currentLocation": {
-            "type": "json"
+        "latitude": {
+            "type": "decimal"
+        },
+        "longitude": {
+            "type": "decimal"
         }
     }
 }

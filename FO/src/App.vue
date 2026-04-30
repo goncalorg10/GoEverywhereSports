@@ -1,10 +1,25 @@
 <script setup>
+import { onMounted } from 'vue'
 import { RouterView } from 'vue-router'
 import SiteHeader from '@/components/SiteHeader.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import { useRoute } from 'vue-router'
+import { authService } from '@/services/api'
+import { restoreSession } from '@/stores/auth'
 
 const route = useRoute()
+
+onMounted(async () => {
+  const token = localStorage.getItem('jwt')
+  if (token) {
+    try {
+      const user = await authService.getMe()
+      restoreSession(user)
+    } catch {
+      localStorage.removeItem('jwt')
+    }
+  }
+})
 </script>
 
 <template>

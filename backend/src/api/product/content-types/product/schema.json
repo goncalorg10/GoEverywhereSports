@@ -26,23 +26,23 @@
             "type": "media",
             "multiple": false,
             "required": false,
-            "allowedTypes": [
-                "images"
-            ]
+            "allowedTypes": ["images"]
         },
-        "stock": {
-            "type": "integer",
-            "default": 10
+        "category": {
+            "type": "enumeration",
+            "enum": ["calcado", "vestuario", "equipamento", "nutricao"],
+            "required": true
         },
         "store": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "api::store.store"
         },
-        "category": {
+        "variants": {
             "type": "relation",
-            "relation": "manyToOne",
-            "target": "api::category.category"
+            "relation": "oneToMany",
+            "target": "api::product-variant.product-variant",
+            "mappedBy": "product"
         }
     }
 }

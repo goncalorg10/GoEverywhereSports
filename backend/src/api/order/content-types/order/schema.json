@@ -15,62 +15,61 @@
             "type": "string",
             "required": true
         },
-        "customerName": {
-            "type": "string",
-            "required": true
-        },
-        "customerAddress": {
-            "type": "string",
-            "required": true
-        },
-        "totalAmount": {
-            "type": "decimal",
+        "status": {
+            "type": "enumeration",
+            "enum": ["confirmado", "validado", "atribuido", "em_recolha", "em_transito", "entregue", "cancelado"],
+            "default": "confirmado",
             "required": true
         },
         "priority": {
             "type": "enumeration",
-            "enum": [
-                "economica",
-                "standard",
-                "express",
-                "flash",
-                "ultra"
-            ],
+            "enum": ["economica", "standard", "express", "flash", "ultra"],
             "default": "standard",
             "required": true
         },
-        "status": {
-            "type": "enumeration",
-            "enum": [
-                "confirmed",
-                "pickup",
-                "transit",
-                "delivered",
-                "canceled"
-            ],
-            "default": "confirmed",
-            "required": true
+        "subtotal": {
+            "type": "decimal"
         },
-        "items": {
-            "type": "json"
+        "deliveryCost": {
+            "type": "decimal"
+        },
+        "total": {
+            "type": "decimal"
+        },
+        "distanceKm": {
+            "type": "decimal"
+        },
+        "etaMinutes": {
+            "type": "integer"
+        },
+        "notes": {
+            "type": "text"
         },
         "user": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::users-permissions.user"
         },
-        "notes": {
-            "type": "text"
+        "store": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::store.store"
         },
         "courier": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "api::courier-profile.courier-profile"
         },
-        "store": {
+        "deliveryAddress": {
             "type": "relation",
             "relation": "manyToOne",
-            "target": "api::store.store"
+            "target": "api::address.address"
+        },
+        "items": {
+            "type": "relation",
+            "relation": "oneToMany",
+            "target": "api::order-item.order-item",
+            "mappedBy": "order"
         }
     }
 }

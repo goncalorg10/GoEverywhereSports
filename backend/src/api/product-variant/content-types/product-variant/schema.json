@@ -1,0 +1,31 @@
+{
+    "kind": "collectionType",
+    "collectionName": "product_variants",
+    "info": {
+        "singularName": "product-variant",
+        "pluralName": "product-variants",
+        "displayName": "Product Variant (Variante)"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "product": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::product.product",
+            "inversedBy": "variants"
+        },
+        "size": {
+            "type": "string"
+        },
+        "color": {
+            "type": "string"
+        },
+        "stock": {
+            "type": "integer",
+            "default": 0
+        }
+    }
+}

@@ -1,70 +1,183 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 
-const form = ref({
-  name: '',
-  description: '',
-  price: '',
-  category: 'Calçado',
-  imageUrl: ''
+const API = 'http://localhost:1337/api'
+const getToken = () => localStorage.getItem('jwt')
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {})
 })
 
-const sizes = ref([
-  { size: 38, stock: 0 },
-  { size: 39, stock: 0 },
-  { size: 40, stock: 0 },
-  { size: 41, stock: 0 },
-  { size: 42, stock: 0 },
-  { size: 43, stock: 0 },
-  { size: 44, stock: 0 }
-])
-
-const myProducts = ref([
-  {
-    id: 1,
-    name: 'SAPATILHAS RUNNING PRO X',
-    description: 'Edição Limitada • Alta Performance',
-    price: '89,99',
-    category: 'CALÇADO',
-    image: 'https://placehold.co/400x500/1a1614/ffffff?text=Sapatilhas&font=Outfit',
-    stockSummary: [
-      { size: 38, qty: 4 }, { size: 39, qty: 12 }, { size: 40, qty: 8 }, 
-      { size: 41, qty: 2 }, { size: 42, qty: 1 }
-    ]
-  },
-  {
-    id: 2,
-    name: 'SHAKER PERFORMANCE 700ML',
-    description: 'BPA Free • Anti-fuga',
-    price: '14,50',
-    category: 'NUTRIÇÃO',
-    image: 'https://placehold.co/400x500/ffffff/1a1614?text=Shaker&font=Outfit',
-    totalStock: 45
-  }
-])
-
-const clearForm = () => {
-  form.value = { name: '', description: '', price: '', category: 'Calçado', imageUrl: '' }
-  sizes.value.forEach(s => s.stock = 0)
+const SIZES_BY_CATEGORY = {
+  'Calçado':     [36, 37, 38, 39, 40, 41, 42, 43, 44, 45],
+  'Vestuário':   ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+  'Equipamento': [],
+  'Nutrição':    []
 }
 
-const submitForm = () => {
-  alert('Simulação: Produto Adicionado!')
-  clearForm()
+const route = useRoute()
+const storeSlug = route.params.storeId
+
+const storeDocumentId = ref(null)
+const storeInfo = ref(null)
+
+const form = ref({ name: '', description: '', price: '', category: 'Calçado' })
+const imageFile = ref(null)
+const previewUrl = ref(null)
+const isSubmitting = ref(false)
+const myProducts = ref([])
+
+const sizes = ref([])
+
+function buildSizes(category) {
+  return SIZES_BY_CATEGORY[category]?.map(s => ({ size: s, stock: 0 })) ?? []
+}
+
+watch(() => form.value.category, (cat) => {
+  sizes.value = buildSizes(cat)
+}, { immediate: true })
+
+const hasSizes = computed(() => sizes.value.length > 0)
+
+const handleFileChange = (e) => {
+  const file = e.target.files[0]
+  if (file) {
+    imageFile.value = file
+    previewUrl.value = URL.createObjectURL(file)
+  }
+}
+
+const fetchStoreInfo = async () => {
+  try {
+    const res = await fetch(`${API}/stores?filters[slug][$eq]=${storeSlug}&populate[0]=logo`, {
+      headers: authHeaders()
+    })
+    const json = await res.json()
+    const data = json?.data?.[0]
+    if (data) {
+      storeInfo.value = data
+      storeDocumentId.value = data.documentId
+    }
+  } catch(e) { console.error('Erro loja:', e) }
+}
+
+const fetchProducts = async () => {
+  if (!storeDocumentId.value) return
+  try {
+    const res = await fetch(
+      `${API}/products?filters[store][documentId][$eq]=${storeDocumentId.value}&populate[0]=image&populate[1]=variants`,
+      { headers: authHeaders() }
+    )
+    const json = await res.json()
+    if (json?.data) {
+      myProducts.value = json.data.map(p => ({
+        id: p.id,
+        documentId: p.documentId,
+        name: p.name,
+        description: p.description || '',
+        price: p.price,
+        category: p.category,
+        image: p.image?.url ? `http://localhost:1337${p.image.url}` : 'https://placehold.co/400x500/1a1614/ffffff?text=Produto',
+        variants: p.variants || []
+      }))
+    }
+  } catch (e) { console.error('Erro produtos:', e) }
+}
+
+onMounted(async () => {
+  await fetchStoreInfo()
+  await fetchProducts()
+})
+
+const clearForm = () => {
+  form.value = { name: '', description: '', price: '', category: 'Calçado' }
+  sizes.value = buildSizes('Calçado')
+  imageFile.value = null
+  previewUrl.value = null
+}
+
+const submitForm = async () => {
+  if (!form.value.name || !form.value.price) return alert('Preenche pelo menos nome e preço.')
+  if (!storeDocumentId.value) return alert('Loja não encontrada.')
+
+  isSubmitting.value = true
+  try {
+    let imageId = null
+    if (imageFile.value) {
+      const formData = new FormData()
+      formData.append('files', imageFile.value)
+      const uploadRes = await fetch(`${API}/upload`, {
+        method: 'POST',
+        headers: { ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
+        body: formData
+      })
+      const uploadJson = await uploadRes.json()
+      if (!uploadRes.ok) throw new Error(uploadJson.error?.message || 'Erro no upload da imagem')
+      imageId = uploadJson[0]?.id
+    }
+
+    const pPrice = typeof form.value.price === 'string'
+      ? parseFloat(form.value.price.replace(',', '.'))
+      : form.value.price
+
+    const categorySlug = form.value.category.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+
+    const productRes = await fetch(`${API}/products`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        data: {
+          name: form.value.name,
+          description: form.value.description,
+          price: pPrice,
+          category: categorySlug,
+          store: storeDocumentId.value,
+          ...(imageId && { image: imageId })
+        }
+      })
+    })
+    const productJson = await productRes.json()
+    if (!productRes.ok) throw new Error(productJson.error?.message || 'Erro ao criar produto')
+    const newProductDocId = productJson.data.documentId
+
+    for (const s of sizes.value) {
+      if (s.stock > 0) {
+        const variantRes = await fetch(`${API}/product-variants`, {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ data: { product: newProductDocId, size: s.size.toString(), stock: s.stock } })
+        })
+        if (!variantRes.ok) {
+          const varJson = await variantRes.json()
+          throw new Error(varJson.error?.message || 'Erro ao criar variante')
+        }
+      }
+    }
+
+    alert('Produto adicionado com sucesso!')
+    clearForm()
+    await fetchProducts()
+  } catch (error) {
+    console.error('Submit Error:', error)
+    alert(`Erro ao guardar o produto: ${error.message}`)
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
 <template>
   <div class="partner-page">
     <div class="container">
-      
+
       <!-- HEADER -->
       <header class="partner-header">
         <div class="ph-left">
           <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="ph-logo" />
         </div>
         <div class="ph-right">
-          <h2 class="ph-store">DECATHLON</h2>
+          <h2 class="ph-store">{{ storeInfo?.name ? storeInfo.name.toUpperCase() : 'A CARREGAR...' }}</h2>
         </div>
       </header>
 
@@ -77,7 +190,7 @@ const submitForm = () => {
 
       <!-- MAIN CONTENT -->
       <div class="partner-grid">
-        
+
         <!-- LEFT: ADD PRODUCT -->
         <div class="panel-card form-panel">
           <h3 class="panel-heading">
@@ -114,33 +227,32 @@ const submitForm = () => {
             </div>
           </div>
 
-          <div class="sizes-box">
-            <label>STOCK POR TAMANHO (CALÇADO 38-44)</label>
+          <div class="sizes-box" v-if="hasSizes">
+            <label>STOCK POR TAMANHO</label>
             <div class="sizes-grid">
               <div class="size-item" v-for="(s, idx) in sizes" :key="idx">
                 <span class="s-label">{{ s.size }}</span>
                 <input type="number" min="0" v-model="s.stock" />
               </div>
             </div>
-            <p class="sizes-note">Nota: Para Vestuário, serão exibidos XS-XXL automaticamente.</p>
           </div>
 
           <div class="form-group row-group">
             <div class="input-wrap">
-              <label>URL DA IMAGEM</label>
-              <input type="text" v-model="form.imageUrl" placeholder="https://..." />
+              <label>IMAGEM DO PRODUTO</label>
+              <input type="file" accept="image/*" @change="handleFileChange" style="padding: 0.5rem;" />
+              <div v-if="previewUrl" style="margin-top: 1rem;">
+                <img :src="previewUrl" alt="Preview" style="max-height: 80px; border-radius: 8px;" />
+              </div>
             </div>
-            <button class="image-btn" type="button">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            </button>
           </div>
 
           <div class="form-actions">
-            <button class="btn-primary" @click="submitForm">
+            <button class="btn-primary" @click="submitForm" :disabled="isSubmitting">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-              ADICIONAR PRODUTO
+              {{ isSubmitting ? 'A GUARDAR...' : 'ADICIONAR PRODUTO' }}
             </button>
-            <button class="btn-outline" @click="clearForm">LIMPAR</button>
+            <button class="btn-outline" @click="clearForm" :disabled="isSubmitting">LIMPAR</button>
           </div>
         </div>
 
@@ -173,16 +285,16 @@ const submitForm = () => {
                 </div>
 
                 <div class="pc-stock-area">
-                  <label>STOCK {{ p.stockSummary ? 'POR TAMANHO' : 'TOTAL' }}</label>
-                  
-                  <div class="pc-sizes" v-if="p.stockSummary">
-                    <span class="pc-sz" v-for="(sz, i) in p.stockSummary" :key="i">
-                      <strong>{{ sz.size }}:</strong> {{ sz.qty }}
+                  <label>STOCK {{ p.variants && p.variants.length > 0 ? 'POR TAMANHO' : 'TOTAL' }}</label>
+
+                  <div class="pc-sizes" v-if="p.variants && p.variants.length > 0">
+                    <span class="pc-sz" v-for="(v, i) in p.variants" :key="v.id || i">
+                      <strong>{{ v.size }}:</strong> {{ v.stock }}
                     </span>
                   </div>
-                  
+
                   <div class="pc-total-stock" v-else>
-                    <span class="dot"></span> {{ p.totalStock }} Unidades em Armazém
+                    <span class="dot"></span> Sem variantes
                   </div>
                 </div>
 
@@ -308,7 +420,7 @@ textarea { resize: vertical; min-height: 80px; }
   color: rgba(45,26,16,0.5); margin-bottom: 1rem;
 }
 .sizes-grid {
-  display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
 }
 .size-item {
   display: flex; align-items: center; background: #fff;
@@ -319,17 +431,10 @@ textarea { resize: vertical; min-height: 80px; }
   width: 44px; padding: 0.5rem 0; text-align: center; font-size: 0.85rem;
   background: transparent; border-radius: 100px;
 }
-.sizes-note { font-size: 0.65rem; color: rgba(45,26,16,0.4); font-weight: 500; }
 
 /* Image Input */
 .row-group { display: flex; align-items: flex-end; gap: 1rem; }
 .input-wrap { flex: 1; }
-.image-btn {
-  background: rgba(26,22,20,0.1); border: none; width: 52px; height: 52px;
-  border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  color: rgba(45,26,16,0.6); cursor: pointer; transition: 0.2s; flex-shrink: 0;
-}
-.image-btn:hover { background: #1a1614; color: #fff; }
 
 /* Actions */
 .form-actions { display: flex; gap: 1rem; margin-top: 2.5rem; }

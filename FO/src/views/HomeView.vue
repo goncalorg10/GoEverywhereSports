@@ -1,4 +1,146 @@
 <script setup>
+import { ref, onMounted, onUnmounted } from 'vue'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+gsap.registerPlugin(ScrollTrigger)
+
+const heroBg = ref(null)
+let ctx
+
+onMounted(() => {
+  ctx = gsap.context(() => {
+  // --- Hero parallax ---
+  gsap.to(heroBg.value, {
+    yPercent: 30,
+    ease: 'none',
+    scrollTrigger: {
+      trigger: '.hero-banner',
+      start: 'top top',
+      end: 'bottom top',
+      scrub: true,
+    }
+  })
+
+  // --- Hero content entrance ---
+  gsap.from('.hero-badge', { opacity: 0, y: 30, duration: 0.8, delay: 0.2 })
+  gsap.from('.hero-title', { opacity: 0, y: 50, duration: 0.9, delay: 0.4 })
+  gsap.from('.hero-subtitle', { opacity: 0, y: 30, duration: 0.8, delay: 0.6 })
+  gsap.from('.hero-actions', { opacity: 0, y: 20, duration: 0.7, delay: 0.8 })
+  gsap.from('.hero-social', { opacity: 0, duration: 0.6, delay: 1.0 })
+
+  // --- Stats counter ---
+  gsap.utils.toArray('.stat-number').forEach(el => {
+    const original = el.textContent.trim()
+    const numMatch = original.match(/[\d.]+/)
+    if (!numMatch) return
+    // formato PT: "12.000" → 12000
+    const target = parseFloat(numMatch[0].replace(/\./g, ''))
+    if (!target) return
+    const numStart = original.indexOf(numMatch[0])
+    const prefix = original.slice(0, numStart)
+    const suffix = original.slice(numStart + numMatch[0].length)
+    el.textContent = prefix + '0' + suffix
+    ScrollTrigger.create({
+      trigger: el,
+      start: 'top 85%',
+      once: true,
+      onEnter: () => {
+        gsap.fromTo({ val: 0 }, { val: 0 }, {
+          val: target,
+          duration: 1.8,
+          ease: 'power2.out',
+          onUpdate() {
+            const v = Math.round(this.targets()[0].val)
+            const formatted = target >= 1000 ? v.toLocaleString('pt-PT') : String(v)
+            el.textContent = prefix + formatted + suffix
+          }
+        })
+      }
+    })
+  })
+
+  // --- Fade-up genérico para secções ---
+  gsap.utils.toArray('.gsap-fade-up').forEach(el => {
+    gsap.from(el, {
+      opacity: 0,
+      y: 50,
+      duration: 0.8,
+      ease: 'power2.out',
+      scrollTrigger: {
+        trigger: el,
+        start: 'top 88%',
+        once: true,
+      }
+    })
+  })
+
+  // --- Cards em stagger ---
+  gsap.utils.toArray('.gsap-stagger').forEach(container => {
+    gsap.from(container.children, {
+      opacity: 0,
+      y: 40,
+      duration: 0.7,
+      stagger: 0.12,
+      ease: 'power2.out',
+      scrollTrigger: {
+        trigger: container,
+        start: 'top 85%',
+        once: true,
+      }
+    })
+  })
+
+  // --- Como Funciona: sticky scrolltelling glassmorphism ---
+  const cfSteps = gsap.utils.toArray('.cf-step')
+  const cfDots = gsap.utils.toArray('.cf-dot')
+  const cfCards = gsap.utils.toArray('.cf-glass-card')
+
+  gsap.set(cfSteps, { autoAlpha: 0, yPercent: 30 })
+  gsap.set(cfSteps[0], { autoAlpha: 1, yPercent: 0 })
+  gsap.set(cfDots[0], { scale: 1.8, backgroundColor: 'white' })
+
+  // blobs movement lento
+  gsap.to('.cf-blob-1', { x: 60, y: -40, scrollTrigger: { trigger: '.cf-wrapper', start: 'top bottom', end: 'bottom top', scrub: 2 } })
+  gsap.to('.cf-blob-2', { x: -50, y: 60, scrollTrigger: { trigger: '.cf-wrapper', start: 'top bottom', end: 'bottom top', scrub: 3 } })
+  gsap.to('.cf-blob-3', { x: 30, y: 80, scrollTrigger: { trigger: '.cf-wrapper', start: 'top bottom', end: 'bottom top', scrub: 1.5 } })
+
+  const cfTl = gsap.timeline({
+    scrollTrigger: {
+      trigger: '.cf-wrapper',
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: 1.2,
+      onUpdate(self) {
+        const idx = Math.min(Math.floor(self.progress * cfSteps.length), cfSteps.length - 1)
+        cfDots.forEach((dot, i) => {
+          gsap.to(dot, {
+            scale: i === idx ? 1.8 : 1,
+            backgroundColor: i === idx ? 'white' : 'rgba(255,255,255,0.25)',
+            duration: 0.3,
+          })
+        })
+        // progress bar
+        gsap.to('.cf-progress-fill', { width: `${self.progress * 100}%`, duration: 0.1, ease: 'none' })
+      }
+    }
+  })
+
+  cfSteps.forEach((step, i) => {
+    if (i > 0) {
+      cfTl.fromTo(step,
+        { autoAlpha: 0, yPercent: 30, scale: 0.95 },
+        { autoAlpha: 1, yPercent: 0, scale: 1, duration: 0.4, ease: 'back.out(1.2)' }
+      )
+    }
+    if (i < cfSteps.length - 1) {
+      cfTl.to(step, { autoAlpha: 0, yPercent: -30, scale: 0.95, duration: 0.4, ease: 'power2.in' }, '+=0.7')
+    }
+  })
+  }) // gsap.context
+})
+
+onUnmounted(() => ctx?.revert())
 </script>
 
 <template>
@@ -6,20 +148,20 @@
     <!-- Hero Section -->
     <section class="hero-section container">
       <div class="hero-banner">
-        <div class="hero-banner-bg"></div>
+        <div ref="heroBg" class="hero-banner-bg"></div>
 
         <div class="hero-content">
-          <div class="hero-badge animate-fade-up stagger-1">
+          <div class="hero-badge">
             <span class="badge-dot"></span>
             3 LOJAS PARCEIRAS · ENTREGA EXPRESSA ATÉ 2H | FLASH ATÉ 30MIN
           </div>
 
-          <h1 class="hero-title animate-fade-up stagger-2">MOVE FAST.<br>WEAR BETTER.</h1>
-          <p class="hero-subtitle animate-fade-up stagger-3">
+          <h1 class="hero-title">MOVE FAST.<br>WEAR BETTER.</h1>
+          <p class="hero-subtitle">
             Escolhe na Decathlon, JD ou Sports Direct. Nós<br>entregamos em menos de 2 horas.
           </p>
 
-          <div class="hero-actions animate-fade-up stagger-4">
+          <div class="hero-actions">
             <RouterLink to="/lojas" class="btn-hero-primary">
               Explorar Catálogo
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
@@ -27,7 +169,7 @@
             <button class="btn-hero-outline">Como funciona?</button>
           </div>
 
-          <div class="hero-social animate-fade-up stagger-5">
+          <div class="hero-social">
             <span class="social-item">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.2 8.2 0 0 0 4.8 1.54V6.78a4.85 4.85 0 0 1-1.03-.09z"/></svg>
               TIKTOK
@@ -69,12 +211,12 @@
 
     <!-- Lojas Parceiras -->
     <section class="lojas-preview container">
-      <div class="section-header">
+      <div class="section-header gsap-fade-up">
         <h2 class="section-title-text">AS NOSSAS LOJAS PARCEIRAS</h2>
         <p class="section-subtitle">Compra nas tuas lojas favoritas. Nós tratamos da entrega.</p>
       </div>
 
-      <div class="home-lojas-grid">
+      <div class="home-lojas-grid gsap-stagger">
         <RouterLink to="/lojas/decathlon" class="home-loja-card">
           <div class="home-loja-logo">
             <img src="/images/logos/logo-decathlon.png" alt="Decathlon" style="max-width:60%;max-height:60%;" />
@@ -135,12 +277,12 @@
 
     <!-- Serviços -->
     <section class="servicos-section container">
-      <div class="section-header center">
+      <div class="section-header center gsap-fade-up">
         <h2 class="section-title-text">OS NOSSOS SERVIÇOS</h2>
         <p class="section-subtitle">Escolhe a velocidade certa para a tua encomenda. O preço é calculado automaticamente.</p>
       </div>
 
-      <div class="servicos-grid">
+      <div class="servicos-grid gsap-stagger">
         <div class="servico-card" style="background-color: #dcd7d2;">
           <p class="serv-label">ECONÓMICA</p>
           <h3 class="serv-time">48h</h3>
@@ -189,7 +331,7 @@
     </section>
 
     <!-- Trade Banner -->
-    <section class="trade-banner container">
+    <section class="trade-banner container gsap-fade-up">
       <div class="trade-banner-inner">
         <div class="trade-content">
           <h2 class="trade-title">TAMANHO ERRADO?<br>TROCAMOS NO MOMENTO.</h2>
@@ -197,7 +339,7 @@
           <button class="btn-trade">SABER MAIS →</button>
         </div>
         <div class="trade-illustration">
-          <img src="/images/heroes/troca.png" alt="Trocas Rápidas" />
+          <img ref="tradeImg" src="/images/heroes/troca.png" alt="Trocas Rápidas" />
         </div>
       </div>
     </section>
@@ -216,39 +358,81 @@
       </div>
     </section>
 
-    <!-- Como Funciona -->
-    <section class="como-funciona container">
-      <div class="section-header center">
-        <h2 class="section-title-text">COMO FUNCIONA</h2>
-      </div>
+    <!-- Como Funciona: Sticky Scrolltelling -->
+    <div class="cf-wrapper">
+      <div class="cf-sticky">
+        <!-- Blobs de fundo para glassmorphism -->
+        <div class="cf-blob cf-blob-1"></div>
+        <div class="cf-blob cf-blob-2"></div>
+        <div class="cf-blob cf-blob-3"></div>
 
-      <div class="steps-grid">
-        <div class="step-card">
-          <div class="step-number">01</div>
-          <h4 class="step-name">ESCOLHE A LOJA</h4>
-          <p class="step-desc">Decathlon, JD ou Sports Direct — escolhe onde queres comprar.</p>
+        <p class="cf-eyebrow">COMO FUNCIONA</p>
+
+        <div class="cf-stage">
+          <div class="cf-step">
+            <div class="cf-glass-card">
+              <span class="cf-step-badge">PASSO 1 DE 4</span>
+              <div class="cf-num">01</div>
+              <h3 class="cf-title">ESCOLHE A LOJA</h3>
+              <p class="cf-desc">Decathlon, JD ou Sports Direct — escolhe onde queres comprar.</p>
+              <div class="cf-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="cf-step">
+            <div class="cf-glass-card">
+              <span class="cf-step-badge">PASSO 2 DE 4</span>
+              <div class="cf-num">02</div>
+              <h3 class="cf-title">SELECIONA O PRODUTO</h3>
+              <p class="cf-desc">Escolhe o artigo, tamanho e cor diretamente na plataforma.</p>
+              <div class="cf-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="cf-step">
+            <div class="cf-glass-card">
+              <span class="cf-step-badge">PASSO 3 DE 4</span>
+              <div class="cf-num">03</div>
+              <h3 class="cf-title">DEFINE A PRIORIDADE</h3>
+              <p class="cf-desc">De Standard a Ultra — tu decides a velocidade. O preço é calculado automaticamente.</p>
+              <div class="cf-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="cf-step">
+            <div class="cf-glass-card">
+              <span class="cf-step-badge">PASSO 4 DE 4</span>
+              <div class="cf-num">04</div>
+              <h3 class="cf-title">RECEBE EM CASA</h3>
+              <p class="cf-desc">O estafeta recolhe na loja e entrega na tua morada. Podes acompanhar em tempo real.</p>
+              <div class="cf-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="step-card">
-          <div class="step-number">02</div>
-          <h4 class="step-name">SELECIONA O PRODUTO</h4>
-          <p class="step-desc">Escolhe o artigo, tamanho e cor diretamente na plataforma.</p>
-        </div>
-        <div class="step-card">
-          <div class="step-number">03</div>
-          <h4 class="step-name">DEFINE A PRIORIDADE</h4>
-          <p class="step-desc">De Standard a Ultra — tu decides a velocidade.</p>
-        </div>
-        <div class="step-card">
-          <div class="step-number">04</div>
-          <h4 class="step-name">RECEBE EM CASA</h4>
-          <p class="step-desc">O estafeta recebe a entrega. Toca no momento se não precisares.</p>
+
+        <!-- Progress -->
+        <div class="cf-progress-wrap">
+          <div class="cf-progress-track">
+            <div class="cf-progress-fill"></div>
+          </div>
+          <div class="cf-dots-row">
+            <span class="cf-dot"></span>
+            <span class="cf-dot"></span>
+            <span class="cf-dot"></span>
+            <span class="cf-dot"></span>
+          </div>
         </div>
       </div>
-    </section>
+    </div>
 
     <!-- Testemunhos -->
     <section class="testimonials-section container">
-      <div class="testimonials-grid">
+      <div class="testimonials-grid gsap-stagger">
         <div class="testimonial-card" style="background-color: #d6cfc5;">
           <div class="stars">★★★★★</div>
           <p class="testimonial-text">"Precisava de uns ténis novos para a prova de amanhã. Chegaram em 45 minutos. Inacreditável."</p>
@@ -309,11 +493,15 @@
 
 .hero-banner-bg {
   position: absolute;
-  inset: 0;
+  top: -15%;
+  left: 0;
+  right: 0;
+  bottom: -15%;
   background-image: url('/images/heroes/hero-runner.png');
   background-size: cover;
   background-position: center right;
   z-index: 1;
+  will-change: transform;
 }
 
 .hero-banner-bg::after {
@@ -566,7 +754,9 @@
 
 .lojas-more-text {
   text-align: center;
-  margin-top: 2rem;
+  margin-top: 3.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-gray-light);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -701,6 +891,7 @@
   width: 300px;
   border-radius: var(--radius-md);
   opacity: 0.85;
+  will-change: transform;
 }
 
 /* Zonas */
@@ -732,50 +923,195 @@
   color: var(--color-white);
 }
 
-/* Como Funciona */
-.como-funciona {
+/* Como Funciona Sticky Glassmorphism */
+.cf-wrapper {
+  height: 500vh;
+  position: relative;
   margin-top: 5rem;
 }
 
-.steps-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2rem;
-  margin-top: 3rem;
-}
-
-.step-card {
+.cf-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: linear-gradient(135deg, #1a1614 0%, #2d2420 50%, #1a1614 100%);
+  color: var(--color-white);
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
-.step-number {
-  width: 64px;
-  height: 64px;
-  background-color: var(--color-accent);
-  color: var(--color-white);
+/* Blobs para o glassmorphism ter algo para desfocar */
+.cf-blob {
+  position: absolute;
   border-radius: 50%;
+  pointer-events: none;
+}
+
+.cf-blob-1 {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(139,100,80,0.35) 0%, transparent 70%);
+  top: -150px;
+  right: -100px;
+  filter: blur(60px);
+}
+
+.cf-blob-2 {
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(200,169,80,0.2) 0%, transparent 70%);
+  bottom: -80px;
+  left: -60px;
+  filter: blur(80px);
+}
+
+.cf-blob-3 {
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+  top: 50%;
+  left: 30%;
+  transform: translate(-50%, -50%);
+  filter: blur(50px);
+}
+
+.cf-eyebrow {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 5px;
+  opacity: 0.4;
+  margin-bottom: 2.5rem;
+  position: relative;
+  z-index: 2;
+}
+
+.cf-stage {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  height: 380px;
+  padding: 0 2rem;
+  z-index: 2;
+}
+
+.cf-step {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 900;
-  font-size: 1.25rem;
-  margin-bottom: 1.5rem;
 }
 
-.step-name {
-  font-size: 0.8rem;
+/* Glass card */
+.cf-glass-card {
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 28px;
+  padding: 2.5rem 3rem;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 8px 48px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.cf-glass-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+}
+
+.cf-step-badge {
+  display: inline-block;
+  font-size: 0.6rem;
   font-weight: 800;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.75rem;
+  letter-spacing: 2px;
+  opacity: 0.45;
+  margin-bottom: 1rem;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 100px;
 }
 
-.step-desc {
-  font-size: 0.8rem;
-  opacity: 0.6;
-  line-height: 1.5;
+.cf-num {
+  font-size: clamp(4.5rem, 14vw, 9rem);
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+  opacity: 0.1;
+  margin-bottom: -0.75rem;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cf-title {
+  font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin-bottom: 1rem;
+}
+
+.cf-desc {
+  font-size: 0.95rem;
+  opacity: 0.55;
+  line-height: 1.7;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.cf-icon {
+  margin-top: 1.75rem;
+  display: flex;
+  justify-content: center;
+  opacity: 0.35;
+}
+
+/* Progress */
+.cf-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  z-index: 2;
+}
+
+.cf-progress-track {
+  width: 200px;
+  height: 2px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.cf-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: rgba(255,255,255,0.7);
+  border-radius: 2px;
+}
+
+.cf-dots-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.cf-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: rgba(255,255,255,0.25);
+  display: block;
 }
 
 /* Testimonials */
@@ -865,7 +1201,7 @@
   .servicos-section,
   .trade-banner,
   .zonas-section,
-  .como-funciona,
+  .cf-wrapper,
   .testimonials-section { margin-top: 3.5rem; }
 
   .servicos-grid { grid-template-columns: repeat(2, 1fr); }
@@ -874,7 +1210,8 @@
   .trade-desc { max-width: none; margin-left: auto; margin-right: auto; }
   .trade-illustration img { width: 240px; }
 
-  .steps-grid { grid-template-columns: repeat(2, 1fr); gap: 1.5rem; }
+  .cf-stage { height: 280px; }
+  .cf-desc { font-size: 0.95rem; }
 
   .testimonials-grid { grid-template-columns: 1fr; }
 

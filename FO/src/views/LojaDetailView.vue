@@ -1,13 +1,43 @@
 <script setup>
+import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import ProductCard from '@/components/cards/ProductCard.vue'
-import { products, stores } from '@/data/mockData'
+import { storeService, productService } from '@/services/api'
 
 const route = useRoute()
-const storeId = route.params.storeId
+const storeSlug = route.params.storeId
 
-const store = stores.find(s => s.id === storeId)
-const displayName = store ? store.name.toUpperCase() : storeId.toUpperCase()
+const store = ref(null)
+const products = ref([])
+const loading = ref(true)
+
+function normalizeProduct(item) {
+  const imageUrl = item.image?.url
+  return {
+    id: item.documentId ?? item.id,
+    name: item.name,
+    description: item.description ?? '',
+    price: item.price,
+    image: imageUrl ? `http://localhost:1337${imageUrl}` : 'https://placehold.co/400x320/f0f0ec/1a1614?text=PRODUTO&font=Outfit',
+    category: item.category
+  }
+}
+
+onMounted(async () => {
+  try {
+    const storeRes = await storeService.getBySlug(storeSlug)
+    const storeData = (storeRes.data ?? [])[0]
+    if (!storeData) return
+    store.value = storeData
+
+    const productsRes = await productService.getByStore(storeData.documentId)
+    products.value = (productsRes.data ?? []).map(normalizeProduct)
+  } catch (e) {
+    console.error('Erro loja detail:', e)
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
@@ -16,14 +46,14 @@ const displayName = store ? store.name.toUpperCase() : storeId.toUpperCase()
     <div class="container breadcrumbs">
       <RouterLink to="/lojas" class="bc-link">Lojas</RouterLink>
       <span class="bc-sep">›</span>
-      <span class="bc-current">{{ store ? store.name : storeId }}</span>
+      <span class="bc-current">{{ store?.name ?? '...' }}</span>
     </div>
 
     <!-- Store Banner -->
     <div class="store-banner">
       <div class="banner-bg"></div>
       <div class="container banner-inner">
-        <h1 class="store-name-huge">{{ displayName }}</h1>
+        <h1 class="store-name-huge">{{ storeSlug.replace(/-/g, ' ').toUpperCase() }}</h1>
       </div>
     </div>
 
@@ -31,12 +61,14 @@ const displayName = store ? store.name.toUpperCase() : storeId.toUpperCase()
     <div class="container products-section">
       <h2 class="products-title">Todos os produtos</h2>
 
-      <div class="products-grid">
+      <div v-if="loading" class="state-msg">A carregar produtos...</div>
+      <div v-else-if="products.length === 0" class="state-msg">Sem produtos disponíveis.</div>
+      <div v-else class="products-grid">
         <ProductCard
           v-for="(prod, index) in products"
           :key="prod.id"
           :product="prod"
-          :storeId="storeId"
+          :storeId="storeSlug"
           :index="index"
         />
       </div>
@@ -126,6 +158,13 @@ const displayName = store ? store.name.toUpperCase() : storeId.toUpperCase()
 .products-section {
   margin-top: 4rem;
   padding-bottom: 5rem;
+}
+
+.state-msg {
+  text-align: center;
+  padding: 4rem;
+  opacity: 0.5;
+  font-weight: 600;
 }
 
 .products-title {

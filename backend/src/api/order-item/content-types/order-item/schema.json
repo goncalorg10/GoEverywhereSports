@@ -1,0 +1,40 @@
+{
+    "kind": "collectionType",
+    "collectionName": "order_items",
+    "info": {
+        "singularName": "order-item",
+        "pluralName": "order-items",
+        "displayName": "Order Item (Item de Encomenda)"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "order": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::order.order",
+            "inversedBy": "items"
+        },
+        "product": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::product.product"
+        },
+        "variant": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::product-variant.product-variant"
+        },
+        "quantity": {
+            "type": "integer",
+            "required": true,
+            "default": 1
+        },
+        "unitPrice": {
+            "type": "decimal",
+            "required": true
+        }
+    }
+}

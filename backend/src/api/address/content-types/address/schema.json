@@ -1,0 +1,43 @@
+{
+    "kind": "collectionType",
+    "collectionName": "addresses",
+    "info": {
+        "singularName": "address",
+        "pluralName": "addresses",
+        "displayName": "Address (Morada)"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "user": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::users-permissions.user"
+        },
+        "label": {
+            "type": "string"
+        },
+        "address": {
+            "type": "string",
+            "required": true
+        },
+        "postalCode": {
+            "type": "string"
+        },
+        "city": {
+            "type": "string"
+        },
+        "latitude": {
+            "type": "decimal"
+        },
+        "longitude": {
+            "type": "decimal"
+        },
+        "isDefault": {
+            "type": "boolean",
+            "default": false
+        }
+    }
+}

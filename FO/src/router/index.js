@@ -3,6 +3,7 @@ import HomeView from '../views/HomeView.vue'
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
+    scrollBehavior: () => ({ top: 0, behavior: 'instant' }),
     routes: [
         {
             path: '/',
@@ -65,7 +66,7 @@ const router = createRouter({
             component: () => import('../views/ContactCourierView.vue')
         },
         {
-            path: '/parceiro/painel',
+            path: '/lojas/:storeId/painel',
             name: 'partner-dashboard',
             component: () => import('../views/PartnerDashboardView.vue')
         }

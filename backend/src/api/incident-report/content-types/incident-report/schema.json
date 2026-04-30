@@ -1,0 +1,38 @@
+{
+    "kind": "collectionType",
+    "collectionName": "incident_reports",
+    "info": {
+        "singularName": "incident-report",
+        "pluralName": "incident-reports",
+        "displayName": "Incident Report (Incidente)"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "courier": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::courier-profile.courier-profile"
+        },
+        "order": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::order.order"
+        },
+        "type": {
+            "type": "enumeration",
+            "enum": ["atraso", "mecanico", "acidente", "outro"],
+            "required": true
+        },
+        "description": {
+            "type": "text",
+            "required": true
+        },
+        "resolved": {
+            "type": "boolean",
+            "default": false
+        }
+    }
+}

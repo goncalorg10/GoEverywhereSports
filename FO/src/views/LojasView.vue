@@ -1,6 +1,42 @@
 <script setup>
+import { ref, onMounted } from 'vue'
 import StoreCard from '@/components/cards/StoreCard.vue'
-import { stores } from '@/data/mockData'
+import { storeService } from '@/services/api'
+
+const stores = ref([])
+const loading = ref(true)
+const erro = ref(null)
+
+const STORE_IMAGES = {
+  'decathlon':     '/images/lojas/store-decathlon.png',
+  'jd-sports':     '/images/lojas/store-jd.png',
+  'sports-direct': '/images/lojas/store-sports_direct.png',
+}
+
+function normalizeStore(item) {
+  const logoUrl = item.logo?.url
+  return {
+    id: item.slug ?? item.documentId ?? item.id,
+    name: item.name,
+    description: item.address,
+    logo: logoUrl ? `http://localhost:1337${logoUrl}` : null,
+    image: STORE_IMAGES[item.slug] ?? '/images/lojas/store-goeverywhere.png',
+    categories: [],
+    isActive: item.isActive
+  }
+}
+
+onMounted(async () => {
+  try {
+    const res = await storeService.getAll()
+    stores.value = res.data.map(normalizeStore)
+  } catch (e) {
+    console.error('Erro lojas:', e)
+    erro.value = 'Erro ao carregar lojas.'
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
@@ -24,7 +60,9 @@ import { stores } from '@/data/mockData'
         <p class="section-sub">Selecionamos os melhores para garantir a máxima performance.</p>
       </div>
 
-      <div class="stores-grid">
+      <div v-if="loading" class="state-msg">A carregar lojas...</div>
+      <div v-else-if="erro" class="state-msg">{{ erro }}</div>
+      <div v-else class="stores-grid">
         <StoreCard v-for="(store, index) in stores" :key="store.id" :store="store" :index="index" />
       </div>
     </div>
@@ -99,6 +137,13 @@ import { stores } from '@/data/mockData'
 .section-sub {
   font-size: 0.9rem;
   opacity: 0.6;
+}
+
+.state-msg {
+  text-align: center;
+  padding: 4rem;
+  opacity: 0.5;
+  font-weight: 600;
 }
 
 .stores-grid {
