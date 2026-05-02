@@ -20,9 +20,6 @@
         "size": {
             "type": "string"
         },
-        "color": {
-            "type": "string"
-        },
         "stock": {
             "type": "integer",
             "default": 0

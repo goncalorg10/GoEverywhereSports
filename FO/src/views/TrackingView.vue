@@ -1,677 +1,424 @@
 <script setup>
-import { onMounted, onUnmounted, ref, computed } from 'vue'
+import { onMounted, onUnmounted, ref, computed, watch } from 'vue'
+import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { orderService } from '@/services/api'
+import { isLoggedIn } from '@/stores/auth'
 
+const route = useRoute()
+const router = useRouter()
+
+// ── State ─────────────────────────────────────────────────
+const orders = ref([])
+const activeOrder = ref(null)
+const loading = ref(true)
 const mapContainer = ref(null)
 
-const orderStatus = ref('pickup')
-const distanceRemaining = ref(0)
-const totalDistance = ref(0)
-const etaMinutes = ref(0)
-const progressPercent = ref(0)
-const courierSpeed = ref('32 km/h')
+// ── Computed ──────────────────────────────────────────────
+const inPicker = computed(() => !activeOrder.value)
 
-const statusLabels = {
-  confirmed: 'PEDIDO CONFIRMADO',
-  pickup: 'RECOLHA NA LOJA',
-  transit: 'EM TRÂNSITO',
-  delivered: 'ENTREGUE'
+const STATUS_LABELS = {
+  pendente: 'AGUARDA CONFIRMAÇÃO',
+  confirmado: 'PEDIDO CONFIRMADO',
+  atribuido: 'ESTAFETA ATRIBUÍDO',
+  em_recolha: 'RECOLHA NA LOJA',
+  em_transito: 'EM TRÂNSITO',
+  entregue: 'ENTREGUE',
+  cancelado: 'CANCELADO',
+  rejeitado: 'REJEITADO'
 }
-const currentStatusLabel = computed(() => statusLabels[orderStatus.value] || 'EM TRÂNSITO')
 
-const STORE_COORDS = [41.4425, -8.2917]
-const DELIVERY_COORDS = [41.4500, -8.3000]
+const ACTIVE_STATUSES = ['pendente', 'confirmado', 'atribuido', 'em_recolha', 'em_transito']
 
-let animationInterval = null
+const currentStatusLabel = computed(() =>
+  STATUS_LABELS[activeOrder.value?.orderStatus] || activeOrder.value?.orderStatus || '—'
+)
 
-onUnmounted(() => {
-  if (animationInterval) clearInterval(animationInterval)
+const tlStep = computed(() => {
+  const map = { pendente: 0, confirmado: 0, atribuido: 1, em_recolha: 1, em_transito: 2, entregue: 3, cancelado: -1, rejeitado: -1 }
+  return map[activeOrder.value?.orderStatus] ?? 0
 })
 
-onMounted(() => {
+function fmt(n) { return '€' + (n || 0).toFixed(2).replace('.', ',') }
+function formatDate(iso) {
+  return iso ? new Date(iso).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+}
+
+// ── Load orders ───────────────────────────────────────────
+onMounted(async () => {
+  if (!isLoggedIn.value) { router.replace('/login'); return }
+  try {
+    const res = await orderService.getMyOrders()
+    orders.value = res.data || []
+  } catch (e) {
+    console.error(e)
+  } finally {
+    loading.value = false
+  }
+
+  const orderId = route.query.order
+  if (orderId) {
+    const found = orders.value.find(o => o.documentId === orderId)
+    if (found) selectOrder(found)
+  }
+})
+
+// ── Select order ──────────────────────────────────────────
+function selectOrder(order) {
+  activeOrder.value = order
+  router.replace({ query: { order: order.documentId } })
+}
+
+function backToPicker() {
+  activeOrder.value = null
+  router.replace({ query: {} })
+  if (mapInstance) { mapInstance.remove(); mapInstance = null }
+}
+
+// ── Map ───────────────────────────────────────────────────
+let mapInstance = null
+
+watch(activeOrder, async (order) => {
+  if (!order) return
+  await new Promise(r => setTimeout(r, 50)) // wait for DOM
   if (!mapContainer.value || !window.L) return
+  if (mapInstance) { mapInstance.remove(); mapInstance = null }
+  initMap(order)
+})
 
-  const map = window.L.map(mapContainer.value, {
-    zoomControl: false,
-    attributionControl: false
-  }).setView(STORE_COORDS, 14)
+async function initMap(order) {
+  let storeCoords = [38.7236, -9.1393]
+  let deliveryCoords = null
 
-  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19,
-  }).addTo(map)
+  if (order.store?.latitude && order.store?.longitude) {
+    storeCoords = [parseFloat(order.store.latitude), parseFloat(order.store.longitude)]
+  }
+
+  if (order.deliveryAddress) {
+    const addr = order.deliveryAddress
+    if (addr.latitude && addr.longitude) {
+      deliveryCoords = [parseFloat(addr.latitude), parseFloat(addr.longitude)]
+    } else {
+      const q = [addr.address, addr.postalCode, addr.city, 'Portugal'].filter(Boolean).join(', ')
+      try {
+        const geo = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`)
+        const geoData = await geo.json()
+        if (geoData?.[0]) deliveryCoords = [parseFloat(geoData[0].lat), parseFloat(geoData[0].lon)]
+      } catch {}
+    }
+  }
+
+  if (!deliveryCoords) {
+    deliveryCoords = [storeCoords[0] + 0.008, storeCoords[1] - 0.007]
+  }
+
+  if (!mapContainer.value) return
+
+  mapInstance = window.L.map(mapContainer.value, { zoomControl: false, attributionControl: false })
+    .setView(storeCoords, 13)
+
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(mapInstance)
 
   const storeIcon = window.L.divIcon({
     className: '',
-    html: `<div style="width:40px;height:40px;background:#1a1614;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(0,0,0,0.35);border:2.5px solid rgba(255,255,255,0.25);">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    html: `<div style="width:40px;height:40px;background:#1a1614;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(0,0,0,0.35);">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
     </div>`,
-    iconSize: [40, 40],
-    iconAnchor: [20, 20]
+    iconSize: [40, 40], iconAnchor: [20, 20]
   })
-  window.L.marker(STORE_COORDS, { icon: storeIcon }).addTo(map)
+  window.L.marker(storeCoords, { icon: storeIcon }).addTo(mapInstance)
 
   const deliveryIcon = window.L.divIcon({
     className: '',
     html: `<div style="width:40px;height:40px;background:white;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,0.18);border:2.5px solid #1a1614;">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="#1a1614" stroke="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
     </div>`,
-    iconSize: [40, 40],
-    iconAnchor: [20, 20]
+    iconSize: [40, 40], iconAnchor: [20, 20]
   })
-  window.L.marker(DELIVERY_COORDS, { icon: deliveryIcon }).addTo(map)
+  window.L.marker(deliveryCoords, { icon: deliveryIcon }).addTo(mapInstance)
 
-  const courierIcon = window.L.divIcon({
-    className: '',
-    html: `<div style="width:52px;height:52px;background:#c94a0c;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 7px rgba(201,74,12,0.16),0 8px 24px rgba(0,0,0,0.22);border:3px solid white;">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-    </div>`,
-    iconSize: [52, 52],
-    iconAnchor: [26, 26]
-  })
-  const courierMarker = window.L.marker(STORE_COORDS, { icon: courierIcon, zIndexOffset: 1000 }).addTo(map)
-
-  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${STORE_COORDS[1]},${STORE_COORDS[0]};${DELIVERY_COORDS[1]},${DELIVERY_COORDS[0]}?overview=full&geometries=geojson`
-
+  // Route
+  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${storeCoords[1]},${storeCoords[0]};${deliveryCoords[1]},${deliveryCoords[0]}?overview=full&geometries=geojson`
   fetch(osrmUrl)
     .then(r => r.json())
     .then(data => {
-      if (!data.routes || data.routes.length === 0) return
-      const route = data.routes[0]
-      const coords = route.geometry.coordinates
-      const latLngs = coords.map(c => [c[1], c[0]])
-      const totalDist = route.distance / 1000
-      const totalDur = route.duration / 60
-      totalDistance.value = parseFloat(totalDist.toFixed(1))
-      distanceRemaining.value = totalDistance.value
-      etaMinutes.value = Math.ceil(totalDur)
-
-      window.L.polyline(latLngs, {
-        color: '#ddd', weight: 5, lineCap: 'round', opacity: 1
-      }).addTo(map)
-
-      const travelledLine = window.L.polyline([], {
-        color: '#c94a0c', weight: 5, lineCap: 'round', opacity: 1
-      }).addTo(map)
-
-      map.fitBounds(window.L.latLngBounds(latLngs), { padding: [80, 80] })
-
-      const startIndex = Math.floor(latLngs.length * 0.4)
-      let currentIndex = startIndex
-      travelledLine.setLatLngs(latLngs.slice(0, currentIndex + 1))
-      courierMarker.setLatLng(latLngs[currentIndex])
-      orderStatus.value = 'transit'
-
-      progressPercent.value = Math.round((currentIndex / latLngs.length) * 100)
-      distanceRemaining.value = parseFloat((totalDist * (1 - currentIndex / latLngs.length)).toFixed(1))
-      etaMinutes.value = Math.ceil(totalDur * (1 - currentIndex / latLngs.length))
-
-      animationInterval = setInterval(() => {
-        currentIndex++
-        if (currentIndex >= latLngs.length) {
-          clearInterval(animationInterval)
-          orderStatus.value = 'delivered'
-          distanceRemaining.value = 0
-          etaMinutes.value = 0
-          progressPercent.value = 100
-          return
-        }
-        courierMarker.setLatLng(latLngs[currentIndex])
-        travelledLine.setLatLngs(latLngs.slice(0, currentIndex + 1))
-
-        const pct = currentIndex / latLngs.length
-        progressPercent.value = Math.round(pct * 100)
-        distanceRemaining.value = parseFloat((totalDist * (1 - pct)).toFixed(1))
-        etaMinutes.value = Math.max(1, Math.ceil(totalDur * (1 - pct)))
-
-        const speeds = [28, 30, 32, 35, 25, 33, 31, 29]
-        courierSpeed.value = speeds[currentIndex % speeds.length] + ' km/h'
-      }, 1500)
+      if (!data.routes?.length) return
+      const latLngs = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]])
+      window.L.polyline(latLngs, { color: '#1a1614', weight: 4, lineCap: 'round', opacity: 0.85 }).addTo(mapInstance)
+      mapInstance.fitBounds(window.L.latLngBounds(latLngs), { padding: [60, 60] })
     })
-    .catch(err => console.error('Erro ao carregar rota:', err))
-})
+    .catch(() => {})
+}
+
+onUnmounted(() => { if (mapInstance) mapInstance.remove() })
 </script>
 
 <template>
   <div class="tracking-page">
 
-    <!-- Dark Hero Header -->
+    <!-- Hero -->
     <div class="tracking-hero">
       <div class="container hero-inner">
         <div class="hero-top-row">
           <img src="/images/logos/goeverywhere.png" alt="GoEverywhere" class="hero-logo" />
-          <div class="hero-badges">
-            <span class="order-badge">#GE-20495</span>
-            <span class="status-chip" :class="orderStatus">
-              <span class="dot"></span>
-              {{ currentStatusLabel }}
+          <div v-if="activeOrder" class="hero-badges">
+            <span class="order-badge">#{{ activeOrder.orderNumber }}</span>
+            <span class="status-chip" :class="activeOrder.orderStatus">
+              <span class="dot"></span>{{ currentStatusLabel }}
             </span>
           </div>
         </div>
         <h1 class="hero-title">Acompanhamento</h1>
-        <p class="hero-sub">Decathlon — Entrega Ultra</p>
+        <p v-if="activeOrder" class="hero-sub">
+          {{ activeOrder.store?.name || '—' }} —
+          Entrega {{ activeOrder.priority ? activeOrder.priority.charAt(0).toUpperCase() + activeOrder.priority.slice(1) : '' }}
+        </p>
+        <p v-else class="hero-sub">Seleciona uma encomenda para acompanhar.</p>
       </div>
     </div>
 
-    <!-- Content Body -->
-    <div class="tracking-body container">
+    <!-- Order Picker -->
+    <div v-if="!activeOrder" class="tracking-body container">
+      <div v-if="loading" class="picker-empty">A carregar encomendas…</div>
 
-      <!-- Metric Strip -->
+      <div v-else-if="orders.length === 0" class="picker-empty">
+        <p>Ainda não tens encomendas.</p>
+        <RouterLink to="/lojas" class="btn-explore">Explorar lojas →</RouterLink>
+      </div>
+
+      <div v-else class="picker-grid">
+        <button
+          v-for="order in orders"
+          :key="order.documentId"
+          class="picker-card"
+          :class="{ active: ACTIVE_STATUSES.includes(order.orderStatus) }"
+          @click="selectOrder(order)"
+        >
+          <div class="pk-top">
+            <span class="pk-number">#{{ order.orderNumber }}</span>
+            <span class="pk-status" :class="order.orderStatus">{{ STATUS_LABELS[order.orderStatus] || order.orderStatus }}</span>
+          </div>
+          <p class="pk-store">{{ order.store?.name || '—' }}</p>
+          <div class="pk-bottom">
+            <span class="pk-date">{{ formatDate(order.createdAt) }}</span>
+            <span class="pk-total">{{ fmt(order.total) }}</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tracking detail -->
+    <div v-else class="tracking-body container">
+      <button class="back-btn" @click="backToPicker">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Outras encomendas
+      </button>
+
+      <!-- Metrics -->
       <div class="metric-strip">
         <div class="metric">
           <span class="metric-label">Distância</span>
-          <span class="metric-value">{{ distanceRemaining }}<small>km</small></span>
+          <span class="metric-value">{{ activeOrder.distanceKm?.toFixed(1) || '—' }}<small>km</small></span>
         </div>
         <div class="metric-sep"></div>
         <div class="metric highlight">
-          <span class="metric-label">Chegada est.</span>
-          <span class="metric-value">{{ etaMinutes }}<small>min</small></span>
+          <span class="metric-label">ETA</span>
+          <span class="metric-value">{{ activeOrder.etaMinutes || '—' }}<small v-if="activeOrder.etaMinutes">min</small></span>
         </div>
         <div class="metric-sep"></div>
         <div class="metric">
-          <span class="metric-label">Velocidade</span>
-          <span class="metric-value speed-val">{{ courierSpeed }}</span>
+          <span class="metric-label">Prioridade</span>
+          <span class="metric-value speed-val">{{ activeOrder.priority?.toUpperCase() || '—' }}</span>
         </div>
         <div class="metric-sep"></div>
         <div class="metric">
-          <span class="metric-label">Progresso</span>
-          <span class="metric-value">{{ progressPercent }}<small>%</small></span>
+          <span class="metric-label">Total</span>
+          <span class="metric-value speed-val">{{ fmt(activeOrder.total) }}</span>
         </div>
       </div>
 
-      <!-- Map Card -->
+      <!-- Map -->
       <div class="map-card">
         <div class="map-wrapper">
           <div ref="mapContainer" class="map-canvas"></div>
-
-          <!-- Floating ETA pill -->
-          <div class="floating-eta">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span class="eta-number">{{ etaMinutes }}</span>
+          <div class="floating-eta" v-if="activeOrder.etaMinutes">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span class="eta-number">{{ activeOrder.etaMinutes }}</span>
             <span class="eta-unit">min</span>
-          </div>
-        </div>
-
-        <!-- Progress bar -->
-        <div class="progress-strip">
-          <div class="progress-track">
-            <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
-          </div>
-          <div class="progress-meta">
-            <span>{{ progressPercent }}% concluído</span>
-            <span>{{ distanceRemaining }} km restantes</span>
           </div>
         </div>
       </div>
 
-      <!-- Bottom Row: Timeline + Courier -->
+      <!-- Bottom row -->
       <div class="bottom-row">
-
         <!-- Timeline -->
         <div class="timeline-card">
           <h3 class="card-label">ESTADO DA ENTREGA</h3>
           <div class="timeline">
-            <div class="tl-step" :class="{ done: ['pickup','transit','delivered'].includes(orderStatus) }">
+            <div class="tl-step" :class="{ done: tlStep >= 0 }">
               <div class="tl-dot">
-                <svg v-if="['pickup','transit','delivered'].includes(orderStatus)" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg v-if="tlStep >= 0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>1</span>
               </div>
-              <div class="tl-content">
-                <p class="tl-title">Pedido confirmado</p>
-                <p class="tl-time">19:32</p>
-              </div>
+              <div class="tl-content"><p class="tl-title">Pedido confirmado</p><p class="tl-time">{{ formatDate(activeOrder.createdAt) }}</p></div>
             </div>
 
-            <div class="tl-line" :class="{ done: ['pickup','transit','delivered'].includes(orderStatus) }"></div>
+            <div class="tl-line" :class="{ done: tlStep >= 1 }"></div>
 
-            <div class="tl-step" :class="{ done: ['transit','delivered'].includes(orderStatus), active: orderStatus === 'pickup' }">
+            <div class="tl-step" :class="{ done: tlStep >= 2, active: tlStep === 1 }">
               <div class="tl-dot">
-                <svg v-if="['transit','delivered'].includes(orderStatus)" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg v-if="tlStep >= 2" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>2</span>
               </div>
-              <div class="tl-content">
-                <p class="tl-title">Recolha na loja</p>
-                <p class="tl-time">{{ ['transit','delivered'].includes(orderStatus) ? '19:38' : '—' }}</p>
-              </div>
+              <div class="tl-content"><p class="tl-title">Recolha na loja</p><p class="tl-time">{{ tlStep >= 1 ? '—' : '—' }}</p></div>
             </div>
 
-            <div class="tl-line" :class="{ done: orderStatus === 'delivered', active: orderStatus === 'transit' }"></div>
+            <div class="tl-line" :class="{ done: tlStep >= 2, active: tlStep === 2 }"></div>
 
-            <div class="tl-step" :class="{ done: orderStatus === 'delivered', active: orderStatus === 'transit' }">
+            <div class="tl-step" :class="{ done: tlStep >= 3, active: tlStep === 2 }">
               <div class="tl-dot">
-                <svg v-if="orderStatus === 'delivered'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg v-if="tlStep >= 3" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>3</span>
               </div>
-              <div class="tl-content">
-                <p class="tl-title">Em trânsito</p>
-                <p class="tl-time">{{ orderStatus === 'transit' ? etaMinutes + ' min' : orderStatus === 'delivered' ? '19:52' : '—' }}</p>
-              </div>
+              <div class="tl-content"><p class="tl-title">Em trânsito</p><p class="tl-time">{{ tlStep === 2 ? activeOrder.etaMinutes + ' min' : '—' }}</p></div>
             </div>
 
-            <div class="tl-line" :class="{ done: orderStatus === 'delivered' }"></div>
+            <div class="tl-line" :class="{ done: tlStep >= 3 }"></div>
 
-            <div class="tl-step" :class="{ done: orderStatus === 'delivered' }">
+            <div class="tl-step" :class="{ done: tlStep >= 3 }">
               <div class="tl-dot">
-                <svg v-if="orderStatus === 'delivered'" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg v-if="tlStep >= 3" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>4</span>
               </div>
-              <div class="tl-content">
-                <p class="tl-title" :class="{ muted: orderStatus !== 'delivered' }">Entregue</p>
-                <p class="tl-time" :class="{ muted: orderStatus !== 'delivered' }">{{ orderStatus === 'delivered' ? 'Agora' : '—' }}</p>
-              </div>
+              <div class="tl-content"><p class="tl-title" :class="{ muted: tlStep < 3 }">Entregue</p><p class="tl-time" :class="{ muted: tlStep < 3 }">{{ tlStep >= 3 ? '✓' : '—' }}</p></div>
             </div>
           </div>
         </div>
 
-        <!-- Courier Card -->
+        <!-- Morada de entrega -->
         <div class="courier-card">
-          <h3 class="card-label">ESTAFETA</h3>
-          <div class="courier-body">
-            <div class="courier-avatar-wrap">
-              <img src="https://placehold.co/56x56/1a1614/ffffff?text=J&font=Outfit" alt="João" />
-              <span class="courier-online-dot"></span>
-            </div>
-            <div class="courier-info">
-              <p class="courier-name">João Mendes</p>
-              <p class="courier-meta">4.9 ★ &nbsp;·&nbsp; 312 entregas</p>
-              <span class="status-chip small" :class="orderStatus">
-                <span class="dot"></span>{{ currentStatusLabel }}
-              </span>
-            </div>
+          <h3 class="card-label">MORADA DE ENTREGA</h3>
+          <div v-if="activeOrder.deliveryAddress" class="addr-block">
+            <p class="addr-label">{{ activeOrder.deliveryAddress.label || 'MORADA' }}</p>
+            <p class="addr-street">{{ activeOrder.deliveryAddress.address }}</p>
+            <p class="addr-city" v-if="activeOrder.deliveryAddress.postalCode || activeOrder.deliveryAddress.city">
+              {{ [activeOrder.deliveryAddress.postalCode, activeOrder.deliveryAddress.city].filter(Boolean).join(' · ') }}
+            </p>
           </div>
+          <p v-else class="addr-missing">Sem morada registada.</p>
           <RouterLink to="/tracking/contactar" class="btn-contact">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            Contactar estafeta
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            Contactar suporte
           </RouterLink>
         </div>
-
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.tracking-page {
-  min-height: 100vh;
-  padding-bottom: 5rem;
-}
+.tracking-page { min-height: 100vh; padding-bottom: 5rem; }
 
-/* ── Hero ── */
-.tracking-hero {
-  background: #1a1614;
-  padding: 2.5rem 0 3rem;
-  margin-bottom: -1.5rem;
-}
-.hero-inner {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-.hero-top-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.hero-logo {
-  height: 36px;
-  width: auto;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.9;
-}
-.hero-badges {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-.order-badge {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  color: rgba(255,255,255,0.35);
-}
-.hero-title {
-  font-size: clamp(2.5rem, 5vw, 4rem);
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  color: #fff;
-}
-.hero-sub {
-  font-size: 0.9rem;
-  color: rgba(255,255,255,0.4);
-  font-weight: 500;
-}
+/* Hero */
+.tracking-hero { background: #1a1614; padding: 2.5rem 0 3rem; margin-bottom: -1.5rem; }
+.hero-inner { display: flex; flex-direction: column; gap: 1rem; }
+.hero-top-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.hero-logo { height: 36px; width: auto; object-fit: contain; filter: brightness(0) invert(1); opacity: 0.9; }
+.hero-badges { display: flex; align-items: center; gap: 0.6rem; }
+.order-badge { font-size: 0.65rem; font-weight: 700; letter-spacing: 1.5px; color: rgba(255,255,255,0.35); }
+.hero-title { font-size: clamp(2.5rem, 5vw, 4rem); font-weight: 900; letter-spacing: -0.04em; line-height: 1; color: #fff; }
+.hero-sub { font-size: 0.9rem; color: rgba(255,255,255,0.4); font-weight: 500; }
 
-/* ── Status Chip ── */
-.status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 1.2px;
-  padding: 0.35rem 0.85rem;
-  border-radius: 100px;
-  background: rgba(255,255,255,0.12);
-  color: rgba(255,255,255,0.75);
-  text-transform: uppercase;
-}
-.status-chip.transit { background: #c94a0c; color: #fff; }
-.status-chip.delivered { background: #1e6b3a; color: #fff; }
-.status-chip.small {
-  font-size: 0.55rem;
-  padding: 0.28rem 0.7rem;
-  background: rgba(0,0,0,0.06);
-  color: var(--color-text);
-  margin-top: 0.5rem;
-}
-.status-chip.small.transit { background: #c94a0c; color: #fff; }
-.status-chip.small.delivered { background: #1e6b3a; color: #fff; }
-.dot {
-  width: 5px; height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: blink 1.5s infinite;
-}
+/* Status chip */
+.status-chip { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.6rem; font-weight: 800; letter-spacing: 1.2px; padding: 0.35rem 0.85rem; border-radius: 100px; background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.75); text-transform: uppercase; }
+.status-chip.em_transito { background: #c94a0c; color: #fff; }
+.status-chip.entregue { background: #1e6b3a; color: #fff; }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; animation: blink 1.5s infinite; }
 @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
 
-/* ── Body / Content ── */
-.tracking-body {
-  padding-top: 3rem;
-  position: relative;
-  z-index: 2;
-}
+/* Body */
+.tracking-body { padding-top: 3rem; position: relative; z-index: 2; }
 
-/* ── Metric Strip ── */
-.metric-strip {
-  display: flex;
-  align-items: stretch;
-  background: #fff;
-  border-radius: 20px;
-  overflow: hidden;
-  margin-bottom: 1.25rem;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
-}
-.metric {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 1.35rem 0.75rem;
-  text-align: center;
-}
-.metric-sep {
-  width: 1px;
-  background: rgba(0,0,0,0.07);
-  margin: 0.75rem 0;
-}
-.metric-label {
-  font-size: 0.5rem;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  opacity: 0.4;
-  margin-bottom: 0.3rem;
-}
-.metric-value {
-  font-size: 1.6rem;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-.metric-value small {
-  font-size: 0.65rem;
-  font-weight: 700;
-  opacity: 0.45;
-  margin-left: 2px;
-}
-.speed-val {
-  font-size: 1rem;
-  letter-spacing: -0.01em;
-}
-.metric.highlight {
-  background: #1a1614;
-  color: #fff;
-  flex: 1.2;
-  border-radius: 16px;
-  margin: -2px;
-  z-index: 2;
-  box-shadow: 0 0 0 2px #fff inset;
-}
+/* Back button */
+.back-btn { display: inline-flex; align-items: center; gap: 0.5rem; background: none; border: none; font-family: inherit; font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; cursor: pointer; opacity: 0.55; transition: opacity 0.15s; margin-bottom: 1.5rem; padding: 0; }
+.back-btn:hover { opacity: 1; }
+
+/* Picker */
+.picker-empty { text-align: center; padding: 3rem 1rem; opacity: 0.5; font-size: 0.95rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.btn-explore { display: inline-block; padding: 0.85rem 1.75rem; border-radius: var(--radius-full); background: #fff; color: var(--color-text); font-weight: 800; font-size: 0.85rem; text-decoration: none; }
+
+.picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.picker-card { background: var(--color-white); border-radius: var(--radius-lg); padding: 1.5rem; text-align: left; border: 2px solid transparent; cursor: pointer; font-family: inherit; transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; box-shadow: 0 4px 16px rgba(0,0,0,0.04); }
+.picker-card:hover { border-color: rgba(26,22,20,0.2); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+.picker-card.active { border-color: var(--color-text); }
+.pk-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+.pk-number { font-size: 0.65rem; font-weight: 800; letter-spacing: 1.5px; opacity: 0.4; }
+.pk-status { font-size: 0.6rem; font-weight: 800; letter-spacing: 1px; padding: 0.25rem 0.6rem; border-radius: 99px; background: rgba(26,22,20,0.08); }
+.pk-status.em_transito, .pk-status.em_recolha { background: #fde4d0; color: #c94a0c; }
+.pk-status.entregue { background: #c9ebd8; color: #1a6b3a; }
+.pk-store { font-size: 1rem; font-weight: 900; margin-bottom: 1rem; }
+.pk-bottom { display: flex; justify-content: space-between; align-items: center; }
+.pk-date { font-size: 0.7rem; opacity: 0.45; font-weight: 600; }
+.pk-total { font-size: 1rem; font-weight: 900; }
+
+/* Metrics */
+.metric-strip { display: flex; align-items: stretch; background: #fff; border-radius: 20px; overflow: hidden; margin-bottom: 1.25rem; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
+.metric { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.35rem 0.75rem; text-align: center; }
+.metric-sep { width: 1px; background: rgba(0,0,0,0.07); margin: 0.75rem 0; }
+.metric-label { font-size: 0.5rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.4; margin-bottom: 0.3rem; }
+.metric-value { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.metric-value small { font-size: 0.65rem; font-weight: 700; opacity: 0.45; margin-left: 2px; }
+.speed-val { font-size: 1rem; letter-spacing: -0.01em; }
+.metric.highlight { background: #1a1614; color: #fff; flex: 1.2; border-radius: 16px; margin: -2px; z-index: 2; box-shadow: 0 0 0 2px #fff inset; }
 .metric.highlight .metric-label { color: rgba(255,255,255,0.5); opacity: 1; }
 
-/* ── Map Card ── */
-.map-card {
-  background: #fff;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
-  margin-bottom: 1.25rem;
-}
-.map-wrapper {
-  position: relative;
-  height: 440px;
-}
-.map-canvas {
-  width: 100%;
-  height: 100%;
-  background: #f0ede8;
-}
-
-/* Floating ETA pill */
-.floating-eta {
-  position: absolute;
-  top: 1.25rem; right: 1.25rem;
-  background: #1a1614; color: #fff;
-  padding: 0.55rem 1rem;
-  border-radius: 100px;
-  display: flex; align-items: center; gap: 5px;
-  z-index: 400;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-}
+/* Map */
+.map-card { background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.07); margin-bottom: 1.25rem; }
+.map-wrapper { position: relative; height: 400px; }
+.map-canvas { width: 100%; height: 100%; background: #f0ede8; }
+.floating-eta { position: absolute; top: 1.25rem; right: 1.25rem; background: #1a1614; color: #fff; padding: 0.55rem 1rem; border-radius: 100px; display: flex; align-items: center; gap: 5px; z-index: 400; box-shadow: 0 6px 20px rgba(0,0,0,0.2); }
 .eta-number { font-size: 1.2rem; font-weight: 900; }
 .eta-unit { font-size: 0.6rem; font-weight: 700; opacity: 0.55; }
 
-/* Progress */
-.progress-strip {
-  padding: 1rem 1.5rem 1.25rem;
-  border-top: 1px solid rgba(0,0,0,0.05);
-}
-.progress-track {
-  width: 100%;
-  height: 5px;
-  background: #eae6e1;
-  border-radius: 999px;
-  overflow: hidden;
-}
-.progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #1a1614, #c94a0c);
-  border-radius: 999px;
-  transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.progress-meta {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.45rem;
-  font-size: 0.65rem;
-  font-weight: 600;
-  opacity: 0.38;
-}
+/* Bottom row */
+.bottom-row { display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem; }
+.card-label { font-size: 0.55rem; font-weight: 800; letter-spacing: 2px; opacity: 0.35; margin-bottom: 1.5rem; }
 
-/* ── Bottom Row ── */
-.bottom-row {
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 1.25rem;
-}
-
-/* Shared card label */
-.card-label {
-  font-size: 0.55rem;
-  font-weight: 800;
-  letter-spacing: 2px;
-  opacity: 0.35;
-  margin-bottom: 1.5rem;
-}
-
-/* ── Timeline ── */
-.timeline-card {
-  background: #fff;
-  border-radius: 20px;
-  padding: 2rem;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
-}
-.timeline {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.tl-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1;
-  text-align: center;
-  position: relative;
-  z-index: 2;
-}
-.tl-dot {
-  width: 2.75rem; height: 2.75rem;
-  border-radius: 50%;
-  background: #f0ede8;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 0.75rem; font-weight: 800; color: rgba(0,0,0,0.3);
-  margin-bottom: 0.6rem;
-  transition: all 0.4s ease;
-}
+/* Timeline */
+.timeline-card { background: #fff; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
+.timeline { display: flex; align-items: flex-start; justify-content: space-between; }
+.tl-step { display: flex; flex-direction: column; align-items: center; flex: 1; text-align: center; position: relative; z-index: 2; }
+.tl-dot { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #f0ede8; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; color: rgba(0,0,0,0.3); margin-bottom: 0.6rem; transition: all 0.4s ease; }
 .tl-step.done .tl-dot { background: #1a1614; color: #fff; }
-.tl-step.active .tl-dot {
-  background: #c94a0c; color: #fff;
-  box-shadow: 0 0 0 6px rgba(201,74,12,0.14);
-}
-.tl-title {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  margin-bottom: 0.15rem;
-}
-.tl-time {
-  font-size: 0.6rem;
-  font-weight: 600;
-  opacity: 0.35;
-}
+.tl-step.active .tl-dot { background: #c94a0c; color: #fff; box-shadow: 0 0 0 6px rgba(201,74,12,0.14); }
+.tl-title { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.3px; margin-bottom: 0.15rem; }
+.tl-time { font-size: 0.6rem; font-weight: 600; opacity: 0.35; }
 .tl-title.muted, .tl-time.muted { opacity: 0.28; }
-.tl-line {
-  flex: 1;
-  height: 2px;
-  background: #eae6e1;
-  margin: 0 -12px;
-  position: relative;
-  top: 1.375rem;
-  z-index: 1;
-  transition: background 0.5s;
-}
+.tl-line { flex: 1; height: 2px; background: #eae6e1; margin: 0 -12px; position: relative; top: 1.375rem; z-index: 1; transition: background 0.5s; }
 .tl-line.done { background: #1a1614; }
-.tl-line.active {
-  background: linear-gradient(90deg, #c94a0c 50%, #eae6e1 50%);
-}
+.tl-line.active { background: linear-gradient(90deg, #c94a0c 50%, #eae6e1 50%); }
 
-/* ── Courier Card ── */
-.courier-card {
-  background: #fff;
-  border-radius: 20px;
-  padding: 2rem;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
-  display: flex;
-  flex-direction: column;
-}
-.courier-body {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  flex: 1;
-}
-.courier-avatar-wrap {
-  position: relative;
-  flex-shrink: 0;
-}
-.courier-avatar-wrap img {
-  width: 56px; height: 56px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2.5px solid #1a1614;
-}
-.courier-online-dot {
-  position: absolute;
-  bottom: 2px; right: 2px;
-  width: 11px; height: 11px;
-  background: #22c55e;
-  border-radius: 50%;
-  border: 2px solid #fff;
-}
-.courier-info {
-  display: flex;
-  flex-direction: column;
-}
-.courier-name {
-  font-weight: 900;
-  font-size: 1rem;
-  margin-bottom: 0.2rem;
-}
-.courier-meta {
-  font-size: 0.7rem;
-  opacity: 0.38;
-  font-weight: 600;
-}
-.btn-contact {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  background: #1a1614;
-  color: #fff;
-  text-decoration: none;
-  padding: 0.85rem 1rem;
-  border-radius: 100px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.3px;
-  transition: transform 0.15s, box-shadow 0.15s;
-  margin-top: auto;
-}
-.btn-contact:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(26,22,20,0.2);
-}
+/* Delivery address card */
+.courier-card { background: #fff; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 24px rgba(0,0,0,0.07); display: flex; flex-direction: column; }
+.addr-block { flex: 1; margin-bottom: 1.5rem; }
+.addr-label { font-size: 0.65rem; font-weight: 800; letter-spacing: 1.5px; opacity: 0.45; margin-bottom: 0.35rem; }
+.addr-street { font-size: 1rem; font-weight: 700; line-height: 1.4; }
+.addr-city { font-size: 0.8rem; opacity: 0.5; margin-top: 0.2rem; }
+.addr-missing { flex: 1; font-size: 0.85rem; opacity: 0.45; }
+.btn-contact { display: flex; align-items: center; justify-content: center; gap: 0.5rem; background: #1a1614; color: #fff; text-decoration: none; padding: 0.85rem 1rem; border-radius: 100px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.3px; transition: transform 0.15s, box-shadow 0.15s; margin-top: auto; }
+.btn-contact:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(26,22,20,0.2); }
 
-/* ── Responsive ── */
-@media (max-width: 1024px) {
-  .bottom-row { grid-template-columns: 1fr; }
-  .timeline { justify-content: flex-start; gap: 0; }
-}
-
+@media (max-width: 1024px) { .bottom-row { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {
-  .tracking-hero { padding: 2rem 0 2.5rem; }
-  .hero-title { font-size: 2.5rem; }
   .metric-strip { flex-wrap: wrap; }
   .metric { min-width: 45%; }
   .metric-sep { display: none; }
   .metric.highlight { margin: 0; border-radius: 12px; flex: 1 0 45%; }
-  .map-wrapper { height: 320px; }
+  .map-wrapper { height: 300px; }
 }
-
 @media (max-width: 600px) {
-  .hero-top-row { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-  .hero-logo { height: 28px; }
   .hero-title { font-size: 2rem; }
-  .map-wrapper { height: 260px; }
-  .floating-eta { top: 0.75rem; right: 0.75rem; padding: 0.4rem 0.75rem; }
-  .eta-number { font-size: 1rem; }
-  .metric-value { font-size: 1.25rem; }
-  .timeline-card, .courier-card { padding: 1.5rem; }
+  .picker-grid { grid-template-columns: 1fr; }
+  .timeline-card { padding: 1.5rem; }
   .timeline { flex-direction: column; gap: 0.75rem; align-items: flex-start; }
   .tl-step { flex-direction: row; width: 100%; text-align: left; gap: 0.75rem; }
   .tl-dot { margin-bottom: 0; flex-shrink: 0; }

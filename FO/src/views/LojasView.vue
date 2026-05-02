@@ -41,6 +41,11 @@ onMounted(async () => {
 
 <template>
   <div class="lojas-view">
+    <div class="page-blobs" aria-hidden="true">
+      <div class="blob b1"></div>
+      <div class="blob b2"></div>
+      <div class="blob b3"></div>
+    </div>
     <!-- Hero Banner -->
     <div class="container">
       <div class="hero-banner">
@@ -72,7 +77,17 @@ onMounted(async () => {
 <style scoped>
 .lojas-view {
   padding-bottom: 6rem;
+  position: relative;
+  overflow: hidden;
 }
+
+.page-blobs { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.blob { position: absolute; border-radius: 50%; filter: blur(90px); }
+.b1 { width: 700px; height: 700px; background: radial-gradient(circle, #d4c0a0, transparent 70%); opacity: 0.55; top: 0; left: -250px; }
+.b2 { width: 600px; height: 600px; background: radial-gradient(circle, #a0b8d0, transparent 70%); opacity: 0.4; top: 30%; right: -200px; }
+.b3 { width: 500px; height: 500px; background: radial-gradient(circle, #c8d4b8, transparent 70%); opacity: 0.35; bottom: 0; left: 30%; }
+
+.container { position: relative; z-index: 1; }
 
 .hero-banner {
   position: relative;

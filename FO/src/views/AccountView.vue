@@ -1,79 +1,144 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { isLoggedIn, currentUser, logout, updateUser } from '@/stores/auth'
+import { authService, addressService } from '@/services/api'
 
 const router = useRouter()
 
-onMounted(() => {
-  if (!isLoggedIn.value) router.replace('/login')
+onMounted(async () => {
+  if (!isLoggedIn.value) {
+    router.replace('/login')
+    return
+  }
+  await loadAddresses()
 })
 
+// ── Profile ───────────────────────────────────────────────
 const editingProfile = ref(false)
+const profileError = ref('')
+const profileLoading = ref(false)
 
-const profileDraft = reactive({
-  name: currentUser.value?.name || '',
-  email: currentUser.value?.email || '',
-  phone: currentUser.value?.phone || ''
-})
+const profileDraft = reactive({ username: '' })
 
 function startEditProfile() {
-  profileDraft.name = currentUser.value?.name || ''
-  profileDraft.email = currentUser.value?.email || ''
-  profileDraft.phone = currentUser.value?.phone || ''
+  profileDraft.username = currentUser.value?.username || ''
+  profileError.value = ''
   editingProfile.value = true
 }
 function cancelEditProfile() { editingProfile.value = false }
-function saveProfile() {
-  updateUser({ name: profileDraft.name, email: profileDraft.email, phone: profileDraft.phone })
-  editingProfile.value = false
+
+async function saveProfile() {
+  if (!profileDraft.username.trim()) return
+  profileLoading.value = true
+  profileError.value = ''
+  try {
+    const updated = await authService.updateMe(currentUser.value.id, { username: profileDraft.username.trim() })
+    updateUser({ username: updated.username })
+    editingProfile.value = false
+  } catch (e) {
+    profileError.value = e.message
+  } finally {
+    profileLoading.value = false
+  }
 }
 
-const addresses = ref([
-  { id: 1, label: 'CASA (PRINCIPAL)', value: 'Rua das Flores 123, 1200-001 Lisboa' },
-  { id: 2, label: 'TRABALHO', value: 'Avenida da Liberdade 45, 1050-001 Lisboa' }
-])
+// ── Addresses ─────────────────────────────────────────────
+const addresses = ref([])
+const addressesLoading = ref(false)
+const addressError = ref('')
 const editingAddressId = ref(null)
-const addressDraft = ref({ label: '', value: '' })
+const addingAddress = ref(false)
+
+const addressDraft = reactive({
+  label: '',
+  address: '',
+  postalCode: '',
+  city: '',
+  isDefault: false
+})
+
+async function loadAddresses() {
+  addressesLoading.value = true
+  try {
+    const res = await addressService.getMyAddresses()
+    addresses.value = res.data || []
+  } catch (e) {
+    console.error('Erro ao carregar moradas:', e)
+  } finally {
+    addressesLoading.value = false
+  }
+}
 
 function startEditAddress(addr) {
-  editingAddressId.value = addr.id
-  addressDraft.value = { label: addr.label, value: addr.value }
+  addingAddress.value = false
+  editingAddressId.value = addr.documentId
+  addressDraft.label = addr.label || ''
+  addressDraft.address = addr.address || ''
+  addressDraft.postalCode = addr.postalCode || ''
+  addressDraft.city = addr.city || ''
+  addressDraft.isDefault = addr.isDefault || false
+  addressError.value = ''
 }
-function saveAddress() {
-  const addr = addresses.value.find(a => a.id === editingAddressId.value)
-  if (addr) {
-    addr.label = addressDraft.value.label
-    addr.value = addressDraft.value.value
-  }
+
+function startAddAddress() {
   editingAddressId.value = null
-}
-function cancelEditAddress() { editingAddressId.value = null }
-function removeAddress(id) {
-  const idx = addresses.value.findIndex(a => a.id === id)
-  if (idx !== -1 && confirm('Remover esta morada?')) addresses.value.splice(idx, 1)
-}
-function addAddress() {
-  const newId = Math.max(0, ...addresses.value.map(a => a.id)) + 1
-  addresses.value.push({ id: newId, label: 'NOVA MORADA', value: '' })
-  startEditAddress(addresses.value[addresses.value.length - 1])
+  addingAddress.value = true
+  addressDraft.label = ''
+  addressDraft.address = ''
+  addressDraft.postalCode = ''
+  addressDraft.city = ''
+  addressDraft.isDefault = false
+  addressError.value = ''
 }
 
-const twoFA = ref(true)
-
-const payments = ref([
-  { id: 1, type: 'card', label: 'Visa **** 1234', badge: 'VISA' },
-  { id: 2, type: 'mbway', label: 'MB Way', badge: 'MBW' }
-])
-function removePayment(id) {
-  const idx = payments.value.findIndex(p => p.id === id)
-  if (idx !== -1 && confirm('Remover este método?')) payments.value.splice(idx, 1)
+function cancelEditAddress() {
+  editingAddressId.value = null
+  addingAddress.value = false
 }
 
+async function saveAddress() {
+  if (!addressDraft.address.trim()) {
+    addressError.value = 'A morada é obrigatória.'
+    return
+  }
+  addressError.value = ''
+  try {
+    const data = {
+      label: addressDraft.label,
+      address: addressDraft.address,
+      postalCode: addressDraft.postalCode,
+      city: addressDraft.city,
+      isDefault: addressDraft.isDefault
+    }
+    if (addingAddress.value) {
+      await addressService.create(data)
+    } else {
+      await addressService.update(editingAddressId.value, data)
+    }
+    await loadAddresses()
+    cancelEditAddress()
+  } catch (e) {
+    addressError.value = e.message
+  }
+}
+
+async function removeAddress(documentId) {
+  if (!confirm('Remover esta morada?')) return
+  try {
+    await addressService.delete(documentId)
+    await loadAddresses()
+  } catch (e) {
+    console.error(e)
+  }
+}
+
+// ── Auth ──────────────────────────────────────────────────
 function handleLogout() {
   logout()
   router.push('/')
 }
+
 function handleDelete() {
   if (confirm('Tens a certeza que queres eliminar a conta? Esta ação é irreversível.')) {
     logout()
@@ -89,11 +154,11 @@ function handleDelete() {
         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       </div>
       <h1 class="account-title">A MINHA CONTA</h1>
-      <p class="account-sub">Gere as tuas informações pessoais</p>
+      <p class="account-sub">{{ currentUser?.username }}</p>
     </div>
 
     <div class="account-grid">
-      <!-- Info Pessoal -->
+      <!-- Informação Pessoal -->
       <section class="account-card animate-fade-up stagger-2">
         <h2 class="card-title">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -102,35 +167,34 @@ function handleDelete() {
 
         <template v-if="!editingProfile">
           <div class="info-block">
-            <p class="info-label">NOME COMPLETO</p>
-            <p class="info-value">{{ currentUser?.name || '—' }}</p>
+            <p class="info-label">NOME DE UTILIZADOR</p>
+            <p class="info-value">{{ currentUser?.username || '—' }}</p>
           </div>
           <div class="info-block">
             <p class="info-label">EMAIL</p>
             <p class="info-value">{{ currentUser?.email || '—' }}</p>
           </div>
           <div class="info-block">
-            <p class="info-label">TELEFONE</p>
-            <p class="info-value">{{ currentUser?.phone || '—' }}</p>
+            <p class="info-label">MEMBRO DESDE</p>
+            <p class="info-value">{{ currentUser?.createdAt ? new Date(currentUser.createdAt).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' }) : '—' }}</p>
           </div>
-          <button class="btn-primary-dark" @click="startEditProfile">EDITAR DADOS</button>
+          <button class="btn-primary-dark" @click="startEditProfile">EDITAR USERNAME</button>
         </template>
 
         <template v-else>
           <div class="info-block">
-            <label class="info-label">NOME COMPLETO</label>
-            <input v-model="profileDraft.name" type="text" class="edit-input" />
+            <label class="info-label">NOME DE UTILIZADOR</label>
+            <input v-model="profileDraft.username" type="text" class="edit-input" placeholder="ex: joaosilva" />
           </div>
           <div class="info-block">
-            <label class="info-label">EMAIL</label>
-            <input v-model="profileDraft.email" type="email" class="edit-input" />
+            <p class="info-label">EMAIL</p>
+            <p class="info-value muted">{{ currentUser?.email }}</p>
           </div>
-          <div class="info-block">
-            <label class="info-label">TELEFONE</label>
-            <input v-model="profileDraft.phone" type="tel" class="edit-input" />
-          </div>
+          <p v-if="profileError" class="field-error">{{ profileError }}</p>
           <div class="btn-row">
-            <button class="btn-primary-dark" @click="saveProfile">GUARDAR</button>
+            <button class="btn-primary-dark" @click="saveProfile" :disabled="profileLoading">
+              {{ profileLoading ? 'A guardar…' : 'GUARDAR' }}
+            </button>
             <button class="btn-outline-dark" @click="cancelEditProfile">CANCELAR</button>
           </div>
         </template>
@@ -140,71 +204,80 @@ function handleDelete() {
       <section class="account-card alt animate-fade-up stagger-3">
         <h2 class="card-title">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          MORADAS
+          MORADAS DE ENTREGA
         </h2>
 
-        <div v-for="(addr, idx) in addresses" :key="addr.id" class="address-item">
-          <template v-if="editingAddressId !== addr.id">
-            <div class="addr-header">
-              <p class="info-label">{{ addr.label }}</p>
-              <div class="addr-actions">
-                <button class="mini-btn" @click="startEditAddress(addr)">EDITAR</button>
-                <button class="mini-btn danger" @click="removeAddress(addr.id)">REMOVER</button>
+        <div v-if="addressesLoading" class="loading-msg">A carregar moradas…</div>
+
+        <template v-else>
+          <div v-for="(addr, idx) in addresses" :key="addr.documentId" class="address-item">
+            <template v-if="editingAddressId !== addr.documentId">
+              <div class="addr-header">
+                <div class="addr-label-row">
+                  <p class="info-label">{{ addr.label || 'MORADA' }}</p>
+                  <span v-if="addr.isDefault" class="default-badge">PRINCIPAL</span>
+                </div>
+                <div class="addr-actions">
+                  <button class="mini-btn" @click="startEditAddress(addr)">EDITAR</button>
+                  <button class="mini-btn danger" @click="removeAddress(addr.documentId)">REMOVER</button>
+                </div>
               </div>
+              <p class="addr-value">{{ addr.address }}</p>
+              <p class="addr-meta" v-if="addr.postalCode || addr.city">
+                {{ [addr.postalCode, addr.city].filter(Boolean).join(' · ') }}
+              </p>
+            </template>
+
+            <template v-else>
+              <div class="edit-grid">
+                <input v-model="addressDraft.label" type="text" class="edit-input small" placeholder="Etiqueta (ex: CASA)" />
+                <input v-model="addressDraft.address" type="text" class="edit-input" placeholder="Rua e número" />
+                <div class="two-col">
+                  <input v-model="addressDraft.postalCode" type="text" class="edit-input" placeholder="Código postal" />
+                  <input v-model="addressDraft.city" type="text" class="edit-input" placeholder="Cidade" />
+                </div>
+                <label class="checkbox-label">
+                  <input v-model="addressDraft.isDefault" type="checkbox" class="cb-input" />
+                  <span class="cb-custom"></span>
+                  <span class="cb-text">Definir como principal</span>
+                </label>
+              </div>
+              <p v-if="addressError" class="field-error">{{ addressError }}</p>
+              <div class="btn-row">
+                <button class="mini-btn solid" @click="saveAddress">GUARDAR</button>
+                <button class="mini-btn" @click="cancelEditAddress">CANCELAR</button>
+              </div>
+            </template>
+
+            <div v-if="idx < addresses.length - 1 && editingAddressId !== addr.documentId" class="divider"></div>
+          </div>
+
+          <!-- Add form inline -->
+          <template v-if="addingAddress">
+            <div class="edit-grid" :class="{ 'mt-add': addresses.length > 0 }">
+              <input v-model="addressDraft.label" type="text" class="edit-input small" placeholder="Etiqueta (ex: CASA)" />
+              <input v-model="addressDraft.address" type="text" class="edit-input" placeholder="Rua e número" />
+              <div class="two-col">
+                <input v-model="addressDraft.postalCode" type="text" class="edit-input" placeholder="Código postal" />
+                <input v-model="addressDraft.city" type="text" class="edit-input" placeholder="Cidade" />
+              </div>
+              <label class="checkbox-label">
+                <input v-model="addressDraft.isDefault" type="checkbox" class="cb-input" />
+                <span class="cb-custom"></span>
+                <span class="cb-text">Definir como principal</span>
+              </label>
             </div>
-            <p class="addr-value">{{ addr.value || '(vazio)' }}</p>
-          </template>
-          <template v-else>
-            <input v-model="addressDraft.label" type="text" class="edit-input small" placeholder="Etiqueta (ex: CASA)" />
-            <input v-model="addressDraft.value" type="text" class="edit-input" placeholder="Morada completa" />
-            <div class="btn-row">
+            <p v-if="addressError" class="field-error">{{ addressError }}</p>
+            <div class="btn-row" style="margin-bottom: 1rem">
               <button class="mini-btn solid" @click="saveAddress">GUARDAR</button>
               <button class="mini-btn" @click="cancelEditAddress">CANCELAR</button>
             </div>
           </template>
-          <div v-if="idx < addresses.length - 1 && editingAddressId !== addr.id" class="divider"></div>
-        </div>
 
-        <button class="btn-outline-dark" @click="addAddress">+ ADICIONAR NOVA MORADA</button>
-      </section>
+          <p v-if="addresses.length === 0 && !addingAddress" class="empty-addr">Ainda não tens moradas guardadas.</p>
 
-      <!-- Segurança -->
-      <section class="account-card alt animate-fade-up stagger-4">
-        <h2 class="card-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          SEGURANÇA
-        </h2>
-
-        <div class="security-row">
-          <div>
-            <p class="info-value">Autenticação de dois fatores</p>
-            <p class="info-label">Proteção extra da conta</p>
-          </div>
-          <button class="toggle-switch" :class="{ active: twoFA }" @click="twoFA = !twoFA" :aria-pressed="twoFA">
-            <span class="toggle-circle"></span>
-          </button>
-        </div>
-
-        <button class="btn-outline-dark">ALTERAR PALAVRA-PASSE</button>
-      </section>
-
-      <!-- Pagamentos -->
-      <section class="account-card animate-fade-up stagger-5">
-        <h2 class="card-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          PAGAMENTOS
-        </h2>
-
-        <div class="payment-list">
-          <div v-for="p in payments" :key="p.id" class="payment-item">
-            <span class="pay-badge">{{ p.badge }}</span>
-            <span class="pay-label">{{ p.label }}</span>
-            <button class="mini-btn danger" @click="removePayment(p.id)">REMOVER</button>
-          </div>
-          <p v-if="payments.length === 0" class="empty-payment">Ainda não adicionaste métodos de pagamento.</p>
-        </div>
-
-        <button class="btn-primary-dark">+ ADICIONAR MÉTODO</button>
+          <button v-if="!addingAddress" class="btn-outline-dark" @click="startAddAddress">+ ADICIONAR MORADA</button>
+        </template>
       </section>
     </div>
 
@@ -247,8 +320,10 @@ function handleDelete() {
 
 .account-sub {
   font-size: 0.95rem;
-  opacity: 0.65;
-  margin-top: 0.5rem;
+  opacity: 0.55;
+  margin-top: 0.4rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
 }
 
 .account-grid {
@@ -263,6 +338,7 @@ function handleDelete() {
   padding: 2rem;
   display: flex;
   flex-direction: column;
+  gap: 0;
   box-shadow: 0 10px 30px rgba(0,0,0,0.04);
 }
 .account-card.alt { background-color: var(--color-surface); }
@@ -292,6 +368,7 @@ function handleDelete() {
   font-size: 0.95rem;
   font-weight: 700;
 }
+.info-value.muted { opacity: 0.5; font-size: 0.85rem; }
 
 .edit-input {
   width: 100%;
@@ -304,9 +381,46 @@ function handleDelete() {
   font-weight: 600;
   outline: none;
   transition: border-color 0.2s;
+  box-sizing: border-box;
 }
 .edit-input.small { margin-bottom: 0.5rem; }
 .edit-input:focus { border-color: var(--color-text); }
+
+.edit-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.edit-grid.mt-add { margin-top: 1rem; border-top: 1px solid var(--color-gray-light); padding-top: 1rem; }
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+.cb-input { position: absolute; opacity: 0; pointer-events: none; }
+.cb-custom {
+  width: 16px; height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--color-text);
+  flex-shrink: 0;
+  position: relative;
+  transition: background-color 0.15s;
+}
+.cb-input:checked + .cb-custom {
+  background-color: var(--color-text);
+  box-shadow: inset 0 0 0 2.5px rgba(253,250,246,0.9);
+}
+.cb-text { font-size: 0.78rem; opacity: 0.7; }
 
 .btn-primary-dark {
   width: 100%;
@@ -321,12 +435,13 @@ function handleDelete() {
   border: none;
   cursor: pointer;
   margin-top: auto;
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
 }
-.btn-primary-dark:hover {
+.btn-primary-dark:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow: 0 10px 20px rgba(26,22,20,0.2);
 }
+.btn-primary-dark:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .btn-outline-dark {
   width: 100%;
@@ -351,22 +466,48 @@ function handleDelete() {
 .btn-row {
   display: flex;
   gap: 0.5rem;
-  margin-top: auto;
+  margin-top: 0.5rem;
 }
-.btn-row > * { margin-top: 0; }
+.btn-row > .btn-primary-dark,
+.btn-row > .btn-outline-dark { margin-top: 0; }
+
+.field-error {
+  font-size: 0.78rem;
+  color: #c94040;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
 
 /* Addresses */
-.address-item { margin-bottom: 1rem; }
+.loading-msg { font-size: 0.85rem; opacity: 0.55; text-align: center; padding: 1rem; }
+.empty-addr { font-size: 0.85rem; opacity: 0.55; text-align: center; padding: 1rem 0; }
+
+.address-item { margin-bottom: 0.75rem; }
+
 .addr-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 0.25rem;
-  flex-wrap: wrap;
   gap: 0.5rem;
 }
-.addr-actions { display: flex; gap: 0.5rem; }
-.addr-value { font-size: 0.9rem; }
+.addr-label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.default-badge {
+  font-size: 0.55rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  background-color: var(--color-text);
+  color: var(--color-white);
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
+}
+.addr-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+.addr-value { font-size: 0.9rem; font-weight: 600; line-height: 1.4; }
+.addr-meta { font-size: 0.8rem; opacity: 0.55; margin-top: 0.1rem; }
 
 .mini-btn {
   background: none;
@@ -393,74 +534,8 @@ function handleDelete() {
 .divider {
   height: 1px;
   background-color: var(--color-gray-light);
-  margin: 1rem 0;
+  margin: 0.75rem 0;
   opacity: 0.5;
-}
-
-/* Security */
-.security-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-  gap: 1rem;
-}
-
-.toggle-switch {
-  width: 44px;
-  height: 24px;
-  background-color: var(--color-gray-light);
-  border-radius: var(--radius-full);
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  position: relative;
-  transition: background-color 0.2s;
-}
-.toggle-switch.active { background-color: var(--color-text); }
-
-.toggle-circle {
-  width: 18px;
-  height: 18px;
-  background-color: var(--color-white);
-  border-radius: 50%;
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  transition: left 0.2s;
-}
-.toggle-switch.active .toggle-circle { left: calc(100% - 21px); }
-
-/* Payments */
-.payment-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 1.5rem;
-}
-
-.payment-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  background-color: var(--color-surface);
-  border-radius: var(--radius-md);
-}
-.pay-badge {
-  background-color: var(--color-text);
-  color: var(--color-white);
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  font-size: 0.65rem;
-  font-weight: 900;
-}
-.pay-label { flex: 1; font-size: 0.9rem; font-weight: 700; }
-.empty-payment {
-  font-size: 0.85rem;
-  opacity: 0.55;
-  text-align: center;
-  padding: 1rem;
 }
 
 /* Danger zone */
@@ -492,6 +567,6 @@ function handleDelete() {
 }
 @media (max-width: 500px) {
   .account-card { padding: 1.5rem; }
-  .addr-header { flex-direction: column; align-items: flex-start; }
+  .two-col { grid-template-columns: 1fr; }
 }
 </style>

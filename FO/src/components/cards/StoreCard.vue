@@ -51,24 +51,28 @@ const categoryIcons = {
 
 <style scoped>
 .store-card {
-  background-color: var(--color-white);
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.8);
+  box-shadow: 0 8px 32px rgba(26,22,20,0.08), inset 0 1px 0 rgba(255,255,255,0.9);
   border-radius: var(--radius-lg);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
 }
 
 .store-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 16px 40px rgba(0,0,0,0.1);
+  box-shadow: 0 20px 48px rgba(26,22,20,0.12), inset 0 1px 0 rgba(255,255,255,0.9);
 }
 
 .store-img-wrap {
   width: 100%;
   aspect-ratio: 16/10;
   overflow: hidden;
+  background: #1a1614;
 }
 
 .store-img {
@@ -76,12 +80,12 @@ const categoryIcons = {
   height: 100%;
   object-fit: cover;
   object-position: center;
+  transform: scale(1.18);
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-  image-rendering: high-quality;
 }
 
 .store-card:hover .store-img {
-  transform: scale(1.04);
+  transform: scale(1.24);
 }
 
 .store-body {

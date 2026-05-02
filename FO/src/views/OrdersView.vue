@@ -1,289 +1,252 @@
 <script setup>
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { isLoggedIn } from '@/stores/auth'
+import { orderService } from '@/services/api'
+
+const router = useRouter()
+const orders = ref([])
+const loading = ref(true)
+
+const STORE_LOGOS = {
+  'decathlon': '/images/logos/logo-decathlon.png',
+  'jd-sports': '/images/logos/logo-jd.png',
+  'sports-direct': '/images/logos/logo-sports_direct.png',
+}
+
+const STATUS_LABELS = {
+  pendente: 'PENDENTE',
+  confirmado: 'CONFIRMADO',
+  atribuido: 'ATRIBUÍDO',
+  em_recolha: 'EM RECOLHA',
+  em_transito: 'EM TRÂNSITO',
+  entregue: 'ENTREGUE',
+  cancelado: 'CANCELADO',
+  rejeitado: 'REJEITADO'
+}
+const STATUS_CLASS = {
+  pendente: 'pending',
+  confirmado: 'pending',
+  atribuido: 'active',
+  em_recolha: 'active',
+  em_transito: 'active',
+  entregue: 'success',
+  cancelado: 'cancelled',
+  rejeitado: 'cancelled'
+}
+
+function formatDate(iso) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+function fmt(n) { return '€' + (n || 0).toFixed(2).replace('.', ',') }
+function storeSlug(store) { return store?.slug || '' }
+function logoForStore(store) { return STORE_LOGOS[storeSlug(store)] || null }
+
+onMounted(async () => {
+  if (!isLoggedIn.value) { router.replace('/login'); return }
+  try {
+    const res = await orderService.getMyOrders()
+    orders.value = res.data || []
+  } catch (e) {
+    console.error(e)
+  } finally {
+    loading.value = false
+  }
+})
 </script>
 
 <template>
-  <div class="orders-view pb-large container mt-8">
-    <div class="text-center mb-8">
-      <div class="icon-box mb-4">📦</div>
-      <h1 class="store-huge-text" style="font-size: clamp(2rem, 5vw, 4rem); font-weight: 900; letter-spacing: -2px;">AS MINHAS ENCOMENDAS</h1>
-      <p class="text-body opacity-70 mt-2">Acompanha o histórico das tuas encomendas já entregues.</p>
+  <div class="orders-view container">
+    <div class="orders-header animate-fade-up stagger-1">
+      <h1 class="orders-title">AS MINHAS ENCOMENDAS</h1>
+      <p class="orders-sub">Histórico completo das tuas encomendas.</p>
     </div>
 
-    <!-- Filtros -->
-    <div class="filters-bar mb-8 flex justify-between">
-      <div class="search-wrap">
-        <span class="icon">🔍</span>
-        <input type="text" placeholder="Pesquisar encomenda..." class="search-input" />
-      </div>
-      
-      <div class="sort-wrap">
-        <span class="text-xs uppercase font-bold opacity-70 mr-2">ORDENAR POR: </span>
-        <select class="sort-select font-bold text-small">
-          <option>Mais recentes</option>
-          <option>Mais antigas</option>
-          <option>Valor maior</option>
-        </select>
-      </div>
+    <div v-if="loading" class="empty-state">A carregar encomendas…</div>
+
+    <div v-else-if="orders.length === 0" class="empty-state animate-fade-up stagger-2">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" opacity="0.25"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      <p>Ainda não tens encomendas.</p>
+      <RouterLink to="/lojas" class="btn-explore">Explorar lojas →</RouterLink>
     </div>
 
-    <!-- Lista de Encomendas -->
-    <div class="orders-list">
-      
-      <!-- Encomenda 1 -->
-      <div class="order-card">
+    <div v-else class="orders-list animate-fade-up stagger-2">
+      <div v-for="order in orders" :key="order.documentId" class="order-card">
         <div class="order-logo">
-          <img src="/images/logos/logo-decathlon.png" alt="Decathlon" class="rounded-full" />
+          <img v-if="logoForStore(order.store)" :src="logoForStore(order.store)" :alt="order.store?.name" />
+          <div v-else class="logo-placeholder">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          </div>
         </div>
-        
+
         <div class="order-info">
-          <p class="text-xs uppercase font-bold opacity-50 mb-1">ENCOMENDA #GE-20451</p>
-          <h3 class="title-small font-black mb-1">LOJA: DECATHLON</h3>
-          <p class="text-xs font-bold opacity-50 mb-4">DATA: 12 OUT 2024</p>
-          
-          <ul class="order-items text-xs font-bold opacity-70">
-            <li>• Sapatilhas Running Pro X</li>
-            <li>• T-shirt Tech Knit</li>
-          </ul>
+          <p class="order-number">ENCOMENDA #{{ order.orderNumber }}</p>
+          <h3 class="order-store">{{ order.store?.name || '—' }}</h3>
+          <p class="order-date">{{ formatDate(order.createdAt) }}</p>
+          <div class="order-items-preview" v-if="order.items?.length">
+            <span v-for="(item, i) in order.items.slice(0, 2)" :key="i" class="item-pill">
+              {{ item.product?.name || 'Produto' }} × {{ item.quantity }}
+            </span>
+            <span v-if="order.items.length > 2" class="item-pill muted">+{{ order.items.length - 2 }} mais</span>
+          </div>
         </div>
-        
-        <div class="order-status text-center hidden-mobile">
-          <span class="status-badge success"><span class="badge-icon">✔️</span> ENTREGUE</span>
+
+        <div class="order-status-col">
+          <span class="status-badge" :class="STATUS_CLASS[order.orderStatus]">
+            {{ STATUS_LABELS[order.orderStatus] || order.orderStatus }}
+          </span>
         </div>
-        
-        <div class="order-actions text-right">
-          <h2 class="title-medium mb-4" style="line-height:1;">€124,89</h2>
-          <button class="btn-dark btn-sm">Ver detalhes &rarr;</button>
+
+        <div class="order-actions">
+          <p class="order-total">{{ fmt(order.total) }}</p>
+          <RouterLink v-if="['pendente','confirmado','atribuido','em_recolha','em_transito'].includes(order.orderStatus)" to="/tracking" class="btn-track">
+            Tracking →
+          </RouterLink>
         </div>
       </div>
-
-      <!-- Encomenda 2 -->
-      <div class="order-card">
-        <div class="order-logo">
-          <img src="/images/logos/logo-jd.png" alt="JD Sports" class="rounded-full" />
-        </div>
-        
-        <div class="order-info">
-          <p class="text-xs uppercase font-bold opacity-50 mb-1">ENCOMENDA #GE-20463</p>
-          <h3 class="title-small font-black mb-1">LOJA: JD SPORTS</h3>
-          <p class="text-xs font-bold opacity-50 mb-4">DATA: 05 OUT 2024</p>
-          
-          <ul class="order-items text-xs font-bold opacity-70">
-            <li>• Calças Jogging Urban</li>
-            <li>• Casaco Corta-Vento</li>
-            <li class="opacity-50">+1 PRODUTO</li>
-          </ul>
-        </div>
-        
-        <div class="order-status text-center hidden-mobile">
-          <span class="status-badge success"><span class="badge-icon">✔️</span> ENTREGUE</span>
-        </div>
-        
-        <div class="order-actions text-right">
-          <h2 class="title-medium mb-4" style="line-height:1;">€98,50</h2>
-          <button class="btn-dark btn-sm">Ver detalhes &rarr;</button>
-        </div>
-      </div>
-
-      <!-- Encomenda 3 -->
-      <div class="order-card">
-        <div class="order-logo">
-          <img src="/images/logos/logo-sports_direct.png" alt="Sports Direct" class="rounded-full" style="border: 1px solid #eee;" />
-        </div>
-        
-        <div class="order-info">
-          <p class="text-xs uppercase font-bold opacity-50 mb-1">ENCOMENDA #GE-20440</p>
-          <h3 class="title-small font-black mb-1">LOJA: SPORTS DIRECT</h3>
-          <p class="text-xs font-bold opacity-50 mb-4">DATA: 28 SET 2024</p>
-          
-          <ul class="order-items text-xs font-bold opacity-70">
-            <li>• Mochila Performance</li>
-            <li>• Garrafa Térmica</li>
-          </ul>
-        </div>
-        
-        <div class="order-status text-center hidden-mobile">
-          <span class="status-badge success"><span class="badge-icon">✔️</span> ENTREGUE</span>
-        </div>
-        
-        <div class="order-actions text-right">
-          <h2 class="title-medium mb-4" style="line-height:1;">€62,00</h2>
-          <button class="btn-dark btn-sm">Ver detalhes &rarr;</button>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Botão Carregar Mais -->
-    <div class="text-center mt-8">
-      <button class="btn-dark mx-auto" style="padding: 1.25rem 3rem;">CARREGAR MAIS ENCOMENDAS</button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.pb-large { padding-bottom: 6rem; }
-.mt-4 { margin-top: 1rem; }
-.mt-8 { margin-top: 3rem; }
-.mb-1 { margin-bottom: 0.25rem; }
-.mb-2 { margin-bottom: 0.5rem; }
-.mb-4 { margin-bottom: 1rem; }
-.mb-8 { margin-bottom: 2rem; }
-.text-center { text-align: center; }
-.opacity-50 { opacity: 0.5; }
-.opacity-70 { opacity: 0.7; }
-.text-xs { font-size: 0.75rem; }
-.text-body { font-size: 1rem; }
-.font-bold { font-weight: 700; }
-.font-black { font-weight: 900; }
-.uppercase { text-transform: uppercase; }
-.flex { display: flex; }
-.justify-between { justify-content: space-between; }
-.rounded-full { border-radius: 50%; }
-.mx-auto { margin-left: auto; margin-right: auto; }
-
-.icon-box {
-  font-size: 3rem;
-  display: inline-block;
+.orders-view {
+  padding-top: 2.5rem;
+  padding-bottom: 5rem;
 }
-
-.filters-bar {
-  display: flex;
-  align-items: center;
+.orders-header { margin-bottom: 2.5rem; }
+.orders-title {
+  font-size: clamp(1.75rem, 3vw, 2.75rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
 }
+.orders-sub { font-size: 0.95rem; opacity: 0.6; margin-top: 0.4rem; }
 
-.search-wrap {
-  position: relative;
-  width: 100%;
-  max-width: 400px;
-}
-
-.search-wrap .icon {
-  position: absolute;
-  left: 1rem;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0.5;
-}
-
-.search-input {
-  width: 100%;
-  padding: 1rem 1rem 1rem 3rem;
-  border-radius: var(--radius-full);
-  border: none;
-  background-color: var(--color-white);
-  font-family: inherit;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.02);
-}
-
-.sort-wrap {
-  display: flex;
-  align-items: center;
-  background-color: var(--color-white);
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-full);
-}
-
-.sort-select {
-  border: none;
-  background: transparent;
-  outline: none;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.orders-list {
+.empty-state {
+  text-align: center;
+  padding: 4rem 1rem;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.95rem;
+  opacity: 0.55;
+}
+.btn-explore {
+  display: inline-block;
+  padding: 0.85rem 1.75rem;
+  border-radius: var(--radius-full);
+  background: var(--color-text);
+  color: var(--color-white);
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-decoration: none;
+  opacity: 1;
 }
 
-/* Os cartões usam a cor do mockup E8DED4 */
+.orders-list { display: flex; flex-direction: column; gap: 1rem; }
+
 .order-card {
-  background-color: #e8ded4; 
+  background: #e8ded4;
   border-radius: var(--radius-lg);
-  padding: 2rem;
+  padding: 1.75rem 2rem;
   display: flex;
   align-items: center;
-  gap: 2rem;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.01);
+  gap: 1.75rem;
 }
 
-.order-logo img {
-  width: 80px;
-  height: 80px;
-  object-fit: cover;
-  background-color: var(--color-white);
+.order-logo img,
+.logo-placeholder {
+  width: 72px; height: 72px;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+  background: #fff;
+  padding: 0.4rem;
+  flex-shrink: 0;
+}
+.logo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.4;
 }
 
-.order-info {
-  flex: 1;
-}
-
-.order-items li {
+.order-info { flex: 1; min-width: 0; }
+.order-number {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  opacity: 0.5;
   margin-bottom: 0.25rem;
 }
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--radius-full);
+.order-store {
+  font-size: 1rem;
+  font-weight: 900;
+  margin-bottom: 0.2rem;
+}
+.order-date {
   font-size: 0.75rem;
+  opacity: 0.5;
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+}
+.order-items-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.item-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(26,22,20,0.08);
+  padding: 0.2rem 0.6rem;
+  border-radius: 99px;
+}
+.item-pill.muted { opacity: 0.55; }
+
+.order-status-col { flex-shrink: 0; }
+.status-badge {
+  display: inline-block;
+  font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 1px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 99px;
 }
-.status-badge.success {
-  background-color: #c9ebd8;
-  color: #1a1614;
-}
+.status-badge.success { background: #c9ebd8; color: #1a6b3a; }
+.status-badge.active { background: #fde4d0; color: #c94a0c; }
+.status-badge.pending { background: rgba(26,22,20,0.1); color: var(--color-text); }
+.status-badge.cancelled { background: #fde0e0; color: #c94040; }
 
 .order-actions {
-  min-width: 150px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: flex-end;
+  gap: 0.6rem;
+  flex-shrink: 0;
+  min-width: 110px;
 }
-
-.btn-sm {
-  padding: 0.75rem 1.5rem;
-  border-radius: var(--radius-full);
+.order-total {
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.btn-track {
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 800;
+  color: var(--color-text);
+  text-decoration: none;
+  opacity: 0.75;
+  transition: opacity 0.15s;
 }
+.btn-track:hover { opacity: 1; }
 
-.order-logo img {
-  object-fit: contain;
-  padding: 0.35rem;
+@media (max-width: 820px) {
+  .order-card { flex-wrap: wrap; gap: 1rem; padding: 1.5rem; }
+  .order-status-col { display: none; }
+  .order-actions { flex-direction: row; align-items: center; width: 100%; justify-content: space-between; min-width: 0; }
 }
-
-@media (max-width: 900px) {
-  .filters-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-  }
-  .search-wrap { max-width: none; }
-  .sort-wrap { align-self: flex-start; }
-  .order-card {
-    flex-wrap: wrap;
-    gap: 1rem;
-    padding: 1.5rem;
-  }
-  .hidden-mobile { display: none; }
-  .order-actions { min-width: 0; width: 100%; flex-direction: row; justify-content: space-between; align-items: center; }
-  .order-actions h2 { margin-bottom: 0; }
-}
-
-@media (max-width: 600px) {
-  .order-card {
-    padding: 1.25rem;
-    gap: 0.75rem;
-  }
-  .order-logo img { width: 56px; height: 56px; }
-  .order-info { min-width: 0; flex-basis: calc(100% - 72px); }
-  .order-actions h2 { font-size: 1.25rem; }
-  .btn-sm { padding: 0.6rem 1rem; font-size: 0.7rem; }
+@media (max-width: 500px) {
+  .order-logo img, .logo-placeholder { width: 52px; height: 52px; }
 }
 </style>

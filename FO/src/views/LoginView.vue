@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { login } from '@/stores/auth'
+import { authService, storeService } from '@/services/api'
 
 const router = useRouter()
 
@@ -11,18 +12,28 @@ const remember = ref(false)
 const error = ref('')
 const loading = ref(false)
 
-function handleSubmit() {
+async function handleSubmit() {
   error.value = ''
   if (!email.value.trim() || !password.value) {
     error.value = 'Preenche o email e a palavra-passe.'
     return
   }
   loading.value = true
-  setTimeout(() => {
-    login({ email: email.value.trim(), name: 'Ricardo Silva' })
+  try {
+    const res = await authService.login(email.value.trim(), password.value)
+    localStorage.setItem('jwt', res.jwt)
+    const fullUser = await authService.getMe()
+    login({ user: fullUser, token: res.jwt })
+    if (fullUser.slug) {
+      router.push(`/lojas/${fullUser.slug}/painel`)
+    } else {
+      router.push('/')
+    }
+  } catch (e) {
+    error.value = e.message || 'Email ou palavra-passe incorretos.'
+  } finally {
     loading.value = false
-    router.push('/')
-  }, 400)
+  }
 }
 
 function continueAsGuest() {
@@ -99,7 +110,7 @@ function continueAsGuest() {
         </button>
 
         <p class="signup-line">
-          Ainda não tens conta? <a href="#" class="signup-link">Criar conta</a>
+          Ainda não tens conta? <RouterLink to="/registo" class="signup-link">Criar conta</RouterLink>
         </p>
       </div>
     </section>

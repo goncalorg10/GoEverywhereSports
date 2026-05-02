@@ -1,8 +1,22 @@
-import { reactive, computed } from 'vue'
+import { reactive, computed, watch } from 'vue'
+
+const CART_KEY = 'go_cart'
+
+function loadFromStorage() {
+  try {
+    return JSON.parse(localStorage.getItem(CART_KEY) || '[]')
+  } catch {
+    return []
+  }
+}
 
 const state = reactive({
-  items: []
+  items: loadFromStorage()
 })
+
+watch(() => [...state.items], () => {
+  localStorage.setItem(CART_KEY, JSON.stringify(state.items))
+}, { deep: true })
 
 export const cartItems = computed(() => state.items)
 

@@ -29,6 +29,7 @@ const isSubmitting = ref(false)
 const myProducts = ref([])
 
 const sizes = ref([])
+const totalStock = ref(0)
 
 function buildSizes(category) {
   return SIZES_BY_CATEGORY[category]?.map(s => ({ size: s, stock: 0 })) ?? []
@@ -36,6 +37,7 @@ function buildSizes(category) {
 
 watch(() => form.value.category, (cat) => {
   sizes.value = buildSizes(cat)
+  totalStock.value = 0
 }, { immediate: true })
 
 const hasSizes = computed(() => sizes.value.length > 0)
@@ -93,6 +95,7 @@ onMounted(async () => {
 const clearForm = () => {
   form.value = { name: '', description: '', price: '', category: 'Calçado' }
   sizes.value = buildSizes('Calçado')
+  totalStock.value = 0
   imageFile.value = null
   previewUrl.value = null
 }
@@ -141,17 +144,29 @@ const submitForm = async () => {
     if (!productRes.ok) throw new Error(productJson.error?.message || 'Erro ao criar produto')
     const newProductDocId = productJson.data.documentId
 
-    for (const s of sizes.value) {
-      if (s.stock > 0) {
-        const variantRes = await fetch(`${API}/product-variants`, {
-          method: 'POST',
-          headers: authHeaders(),
-          body: JSON.stringify({ data: { product: newProductDocId, size: s.size.toString(), stock: s.stock } })
-        })
-        if (!variantRes.ok) {
-          const varJson = await variantRes.json()
-          throw new Error(varJson.error?.message || 'Erro ao criar variante')
+    if (hasSizes.value) {
+      for (const s of sizes.value) {
+        if (s.stock > 0) {
+          const variantRes = await fetch(`${API}/product-variants`, {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ data: { product: newProductDocId, size: s.size.toString(), stock: s.stock } })
+          })
+          if (!variantRes.ok) {
+            const varJson = await variantRes.json()
+            throw new Error(varJson.error?.message || 'Erro ao criar variante')
+          }
         }
+      }
+    } else {
+      const variantRes = await fetch(`${API}/product-variants`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ data: { product: newProductDocId, size: null, stock: totalStock.value } })
+      })
+      if (!variantRes.ok) {
+        const varJson = await variantRes.json()
+        throw new Error(varJson.error?.message || 'Erro ao criar variante')
       }
     }
 
@@ -235,6 +250,11 @@ const submitForm = async () => {
                 <input type="number" min="0" v-model="s.stock" />
               </div>
             </div>
+          </div>
+
+          <div class="form-group" v-else>
+            <label>STOCK TOTAL</label>
+            <input type="number" min="0" v-model="totalStock" placeholder="0" />
           </div>
 
           <div class="form-group row-group">
@@ -471,18 +491,28 @@ textarea { resize: vertical; min-height: 80px; }
   display: flex; gap: 2rem; overflow: hidden; padding-right: 2rem;
 }
 .pc-image {
-  width: 220px; height: 100%; min-height: 220px; position: relative;
-  background: #fff; padding: 2rem; display: flex; align-items: center; justify-content: center;
+  width: 200px;
+  flex-shrink: 0;
+  aspect-ratio: 1/1;
+  position: relative;
+  background: #f0ece8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
-.pc-image img { width: 100%; height: 100%; object-fit: contain; }
+.pc-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
 .pc-cat {
-  position: absolute; top: 1rem; left: 1rem; background: rgba(0,0,0,0.1);
+  position: absolute; top: 0.75rem; left: 0.75rem; background: rgba(26,22,20,0.08);
   font-size: 0.5rem; font-weight: 800; letter-spacing: 1px; color: #1a1614;
   padding: 0.3rem 0.6rem; border-radius: 100px;
 }
-.product-card:first-child .pc-image { background: #1a1614; padding: 0; }
-.product-card:first-child .pc-image img { width: 100%; height: 100%; object-fit: cover; }
-.product-card:first-child .pc-cat { background: rgba(255,255,255,0.1); color: #fff; }
 
 .pc-content { flex: 1; padding: 2rem 0; display: flex; flex-direction: column; }
 .pc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; }

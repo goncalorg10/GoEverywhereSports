@@ -24,7 +24,7 @@ onMounted(async () => {
 
 <template>
   <div class="app-layout">
-    <SiteHeader v-if="!['login', 'contactar-estafeta'].includes(route.name)" />
+    <SiteHeader v-if="!['login', 'registo', 'contactar-estafeta'].includes(route.name)" />
     <main class="main-content">
       <RouterView v-slot="{ Component }">
         <transition name="page" mode="out-in">
@@ -32,7 +32,7 @@ onMounted(async () => {
         </transition>
       </RouterView>
     </main>
-    <SiteFooter v-if="!['login', 'contactar-estafeta'].includes(route.name)" />
+    <SiteFooter v-if="!['login', 'registo', 'contactar-estafeta'].includes(route.name)" />
   </div>
 </template>
 

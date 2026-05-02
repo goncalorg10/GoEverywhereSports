@@ -15,10 +15,10 @@
             "type": "string",
             "required": true
         },
-        "status": {
+        "orderStatus": {
             "type": "enumeration",
-            "enum": ["confirmado", "validado", "atribuido", "em_recolha", "em_transito", "entregue", "cancelado"],
-            "default": "confirmado",
+            "enum": ["pendente", "confirmado", "atribuido", "em_recolha", "em_transito", "entregue", "cancelado", "rejeitado"],
+            "default": "pendente",
             "required": true
         },
         "priority": {

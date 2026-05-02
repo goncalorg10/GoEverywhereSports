@@ -69,6 +69,7 @@ onMounted(async () => {
           :key="prod.id"
           :product="prod"
           :storeId="storeSlug"
+          :storeName="store?.name ?? ''"
           :index="index"
         />
       </div>

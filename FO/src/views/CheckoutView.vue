@@ -2,22 +2,70 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { cartItems, cartSubtotal, clearCart } from '@/stores/cart'
+import { isLoggedIn, currentUser } from '@/stores/auth'
+import { addressService, orderService, orderItemService, storeService } from '@/services/api'
 
 const router = useRouter()
 
-onMounted(() => {
+onMounted(async () => {
   if (cartItems.value.length === 0) {
     router.replace('/carrinho')
+    return
+  }
+
+  // 1. Fetch store coordinates from Strapi
+  const storeSlug = cartItems.value[0]?.storeId
+  if (storeSlug) {
+    try {
+      const res = await storeService.getBySlug(storeSlug)
+      const store = (res.data || [])[0]
+      if (store) {
+        storeDocumentId.value = store.documentId
+        if (store.latitude && store.longitude) {
+          storeCoords.value = [parseFloat(store.latitude), parseFloat(store.longitude)]
+        }
+      }
+    } catch (e) {
+      console.error('Erro ao carregar loja:', e)
+    }
+  }
+
+  // 2. Init map with real store coordinates
+  if (checkoutMapContainer.value && window.L) {
+    initMap()
+  }
+
+  // 3. Load saved addresses (auto-fills form + triggers route)
+  if (isLoggedIn.value) {
+    await loadAddresses()
   }
 })
 
+// ── Saved addresses ───────────────────────────────────────
+const savedAddresses = ref([])
+const selectedSavedAddress = ref(null)
+
+async function loadAddresses() {
+  try {
+    const res = await addressService.getMyAddresses()
+    savedAddresses.value = res.data || []
+    const def = savedAddresses.value.find(a => a.isDefault) || savedAddresses.value[0]
+    if (def) selectSavedAddress(def)
+  } catch {}
+}
+
+function selectSavedAddress(addr) {
+  selectedSavedAddress.value = addr.documentId
+  form.value.address = addr.address || ''
+  form.value.postalCode = addr.postalCode || ''
+  form.value.city = addr.city || ''
+  nextTick(() => updateRoute())
+}
+
 const form = ref({
-  name: 'Ricardo Silva',
-  address: 'Avenida Eusébio da Silva Ferreira',
-  postalCode: '1500-313',
-  city: 'Lisboa',
-  phone: '+351 912 345 678',
-  saveAddress: true
+  address: '',
+  postalCode: '',
+  city: '',
 })
 
 const priorities = [
@@ -54,47 +102,87 @@ const estimatedArrivalTime = computed(() => {
 })
 
 const payment = ref('card')
+const submitting = ref(false)
+const formError = ref('')
+const orderConfirmed = ref(false)
 
 function fmt(n) { return '€' + n.toFixed(2).replace('.', ',') }
 
-function confirmOrder() {
-  alert('Encomenda confirmada! (Ainda sem backend — a ligar em breve.)')
-  clearCart()
-  router.push('/encomendas')
+async function confirmOrder() {
+  if (!form.value.address.trim()) {
+    formError.value = 'Preenche a morada de entrega.'
+    return
+  }
+  formError.value = ''
+  submitting.value = true
+  try {
+    const orderNumber = 'ORD-' + Date.now().toString(36).toUpperCase()
+
+    const orderData = {
+      orderNumber,
+      priority: selectedPriority.value,
+      subtotal: parseFloat(cartSubtotal.value.toFixed(2)),
+      deliveryCost: parseFloat(deliveryCost.value.toFixed(2)),
+      total: parseFloat(totalCost.value.toFixed(2)),
+      distanceKm: distanceKm.value,
+      etaMinutes: routeFound.value ? estimatedDeliveryMin.value : null,
+      ...(storeDocumentId.value ? { store: storeDocumentId.value } : {}),
+      ...(selectedSavedAddress.value ? { deliveryAddress: selectedSavedAddress.value } : {})
+    }
+
+    const orderRes = await orderService.create(orderData)
+    const orderDocumentId = orderRes.data?.documentId
+
+    if (orderDocumentId) {
+      await Promise.all(cartItems.value.map(item =>
+        orderItemService.create({
+          order: orderDocumentId,
+          product: item.productId,
+          quantity: item.quantity,
+          unitPrice: item.price
+        })
+      ))
+    }
+
+    clearCart()
+    orderConfirmed.value = true
+    const target = orderDocumentId ? `/tracking?order=${orderDocumentId}` : '/tracking'
+    setTimeout(() => router.push(target), 2500)
+  } catch (e) {
+    formError.value = e.message || 'Erro ao criar encomenda.'
+  } finally {
+    submitting.value = false
+  }
 }
 
 // ------ MAPA ------
 const checkoutMapContainer = ref(null)
 const isLoadingRoute = ref(false)
 const routeError = ref('')
+const storeCoords = ref([38.7236, -9.1393]) // fallback: centro de Lisboa
+const storeDocumentId = ref(null)
 
 let checkoutMap = null
 let currentRouteLayer = null
 let destMarker = null
 
-const STORE_COORDS = [38.7423, -9.1421]
+function initMap() {
+  checkoutMap = window.L.map(checkoutMapContainer.value, {
+    zoomControl: false,
+    attributionControl: false
+  }).setView(storeCoords.value, 13)
 
-onMounted(() => {
-  if (checkoutMapContainer.value && window.L) {
-    checkoutMap = window.L.map(checkoutMapContainer.value, {
-      zoomControl: false,
-      attributionControl: false
-    }).setView(STORE_COORDS, 13)
+  window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19,
+  }).addTo(checkoutMap)
 
-    window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      maxZoom: 19,
-    }).addTo(checkoutMap)
-
-    const storeIcon = window.L.divIcon({
-      className: 'map-marker-custom',
-      html: '<div class="marker-store"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>',
-      iconSize: [36, 36], iconAnchor: [18, 18]
-    });
-    window.L.marker(STORE_COORDS, { icon: storeIcon }).addTo(checkoutMap)
-
-    updateRoute()
-  }
-})
+  const storeIcon = window.L.divIcon({
+    className: 'map-marker-custom',
+    html: '<div class="marker-store"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>',
+    iconSize: [36, 36], iconAnchor: [18, 18]
+  })
+  window.L.marker(storeCoords.value, { icon: storeIcon }).addTo(checkoutMap)
+}
 
 async function updateRoute() {
   if (!checkoutMap) return;
@@ -111,7 +199,7 @@ async function updateRoute() {
       const destLat = parseFloat(geoData[0].lat)
       const destLon = parseFloat(geoData[0].lon)
 
-      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${STORE_COORDS[1]},${STORE_COORDS[0]};${destLon},${destLat}?overview=full&geometries=geojson`
+      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${storeCoords.value[1]},${storeCoords.value[0]};${destLon},${destLat}?overview=full&geometries=geojson`
       const routeResponse = await fetch(osrmUrl)
       const routeData = await routeResponse.json()
 
@@ -172,37 +260,39 @@ async function updateRoute() {
             Morada de entrega
           </h2>
 
+          <!-- Saved addresses picker -->
+          <div v-if="savedAddresses.length > 0" class="saved-addresses">
+            <p class="saved-label">MORADAS GUARDADAS</p>
+            <div class="saved-list">
+              <button
+                v-for="addr in savedAddresses"
+                :key="addr.documentId"
+                class="saved-addr-btn"
+                :class="{ active: selectedSavedAddress === addr.documentId }"
+                @click="selectSavedAddress(addr)"
+              >
+                <span class="sad-tag">{{ addr.label || 'MORADA' }}</span>
+                <span class="sad-val">{{ addr.address }}{{ addr.city ? ', ' + addr.city : '' }}</span>
+              </button>
+            </div>
+          </div>
+
           <div class="form-grid">
             <div class="form-group full">
-              <label class="field-label">NOME COMPLETO</label>
-              <input v-model="form.name" type="text" class="form-input" />
-            </div>
-
-            <div class="form-group full">
-              <label class="field-label">MORADA <span style="font-size: 0.6rem; opacity: 0.5; font-weight: normal; text-transform: none;">(pressione Enter ou saia do campo para recalcular)</span></label>
-              <input v-model="form.address" @blur="updateRoute" @keydown.enter.prevent="updateRoute" type="text" class="form-input" />
+              <label class="field-label">MORADA <span class="field-hint">(pressione Enter ou saia do campo para recalcular)</span></label>
+              <input v-model="form.address" @blur="updateRoute" @keydown.enter.prevent="updateRoute" type="text" class="form-input" placeholder="Rua e número" />
             </div>
 
             <div class="form-group">
               <label class="field-label">CÓDIGO POSTAL</label>
-              <input v-model="form.postalCode" @blur="updateRoute" @keydown.enter.prevent="updateRoute" type="text" class="form-input" />
+              <input v-model="form.postalCode" @blur="updateRoute" @keydown.enter.prevent="updateRoute" type="text" class="form-input" placeholder="0000-000" />
             </div>
 
             <div class="form-group">
               <label class="field-label">CIDADE</label>
-              <input v-model="form.city" @blur="updateRoute" @keydown.enter.prevent="updateRoute" type="text" class="form-input" />
-            </div>
-
-            <div class="form-group full">
-              <label class="field-label">TELEFONE</label>
-              <input v-model="form.phone" type="text" class="form-input" />
+              <input v-model="form.city" @blur="updateRoute" @keydown.enter.prevent="updateRoute" type="text" class="form-input" placeholder="Lisboa" />
             </div>
           </div>
-
-          <label class="checkbox-label">
-            <input v-model="form.saveAddress" type="checkbox" />
-            <span>Guardar morada para compras futuras</span>
-          </label>
         </section>
 
         <section class="checkout-section">
@@ -382,8 +472,11 @@ async function updateRoute() {
             </div>
           </div>
 
-          <button class="btn-confirm" @click="confirmOrder">
-            Confirmar encomenda →
+          <p v-if="formError" class="form-error-msg">{{ formError }}</p>
+
+          <button class="btn-confirm" @click="confirmOrder" :disabled="submitting">
+            <span v-if="!submitting">Confirmar encomenda →</span>
+            <span v-else>A processar…</span>
           </button>
 
           <p class="confirm-note">
@@ -393,6 +486,19 @@ async function updateRoute() {
         </div>
       </aside>
     </div>
+    <!-- Success overlay -->
+    <Transition name="success">
+      <div v-if="orderConfirmed" class="success-overlay">
+        <div class="success-card">
+          <div class="success-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h2 class="success-title">Encomenda confirmada!</h2>
+          <p class="success-sub">A redirecionar para o tracking…</p>
+          <div class="success-loader"></div>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -472,13 +578,75 @@ async function updateRoute() {
 }
 .form-input:focus { border-color: var(--color-text); }
 
-.checkbox-label {
-  display: inline-flex;
-  align-items: center;
+.field-hint {
+  font-size: 0.6rem;
+  opacity: 0.5;
+  font-weight: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Saved addresses */
+.saved-addresses { margin-bottom: 1.25rem; }
+.saved-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  opacity: 0.55;
+  margin-bottom: 0.6rem;
+}
+.saved-list {
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
-  font-size: 0.85rem;
-  opacity: 0.75;
+}
+.saved-addr-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-gray-light);
+  background: #fdfaf6;
   cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+  width: 100%;
+}
+.saved-addr-btn:hover { border-color: rgba(26,22,20,0.3); }
+.saved-addr-btn.active {
+  border-color: var(--color-text);
+  background: var(--color-surface);
+}
+.sad-tag {
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  background: var(--color-text);
+  color: var(--color-white);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.saved-addr-btn.active .sad-tag {
+  background: var(--color-text);
+}
+.sad-val {
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.form-error-msg {
+  font-size: 0.8rem;
+  color: #c94040;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  text-align: center;
 }
 
 /* Map */
@@ -775,6 +943,66 @@ async function updateRoute() {
   line-height: 1.4;
   margin-top: 1rem;
 }
+
+/* Success overlay */
+.success-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 22, 20, 0.75);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+.success-card {
+  background: #fff;
+  border-radius: 28px;
+  padding: 3rem 3.5rem;
+  text-align: center;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.success-icon {
+  width: 72px; height: 72px;
+  background: var(--color-text);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+}
+.success-title {
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+.success-sub { font-size: 0.9rem; opacity: 0.55; }
+.success-loader {
+  width: 120px; height: 3px;
+  background: #eee;
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 0.5rem;
+}
+.success-loader::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--color-text);
+  border-radius: 99px;
+  animation: load-bar 2.5s linear forwards;
+}
+@keyframes load-bar { from { width: 0 } to { width: 100% } }
+
+.success-enter-active { transition: opacity 0.3s, transform 0.3s; }
+.success-leave-active { transition: opacity 0.2s; }
+.success-enter-from { opacity: 0; transform: scale(0.95); }
+.success-leave-to { opacity: 0; }
 
 @media (max-width: 960px) {
   .checkout-layout { grid-template-columns: 1fr; }

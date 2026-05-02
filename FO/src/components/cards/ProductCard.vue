@@ -2,21 +2,12 @@
 import { RouterLink } from 'vue-router'
 import { defineProps, ref } from 'vue'
 import { addToCart } from '@/stores/cart'
-import { stores } from '@/data/mockData'
 
 const props = defineProps({
-  product: {
-    type: Object,
-    required: true
-  },
-  storeId: {
-    type: String,
-    required: true
-  },
-  index: {
-    type: Number,
-    default: 0
-  }
+  product: { type: Object, required: true },
+  storeId: { type: String, required: true },
+  storeName: { type: String, default: '' },
+  index: { type: Number, default: 0 }
 })
 
 const staggerClass = `stagger-${(props.index % 5) + 1}`
@@ -25,10 +16,9 @@ const justAdded = ref(false)
 function handleAdd(e) {
   e.preventDefault()
   e.stopPropagation()
-  const store = stores.find(s => s.id === props.storeId)
   addToCart({
     storeId: props.storeId,
-    storeName: store?.name || props.storeId,
+    storeName: props.storeName || props.storeId,
     productId: props.product.id,
     name: props.product.name,
     image: props.product.image,
@@ -63,16 +53,19 @@ function handleAdd(e) {
 
 <style scoped>
 .product-card {
-  background-color: var(--color-white);
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255,255,255,0.8);
+  box-shadow: 0 4px 24px rgba(26,22,20,0.07), inset 0 1px 0 rgba(255,255,255,0.9);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.05);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
 .product-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 16px 40px rgba(0,0,0,0.1);
+  box-shadow: 0 16px 40px rgba(26,22,20,0.12), inset 0 1px 0 rgba(255,255,255,0.9);
 }
 
 .product-card-inner {
@@ -84,17 +77,15 @@ function handleAdd(e) {
 }
 
 .product-img {
-  background-color: #f8f4f0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  aspect-ratio: 1/1;
   overflow: hidden;
 }
 
 .product-img img {
   width: 100%;
-  aspect-ratio: 4/3;
+  height: 100%;
   object-fit: cover;
+  display: block;
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 

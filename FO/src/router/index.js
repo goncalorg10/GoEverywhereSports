@@ -26,6 +26,11 @@ const router = createRouter({
             component: () => import('../views/LoginView.vue')
         },
         {
+            path: '/registo',
+            name: 'registo',
+            component: () => import('../views/RegisterView.vue')
+        },
+        {
             path: '/lojas/:storeId',
             name: 'loja-detail',
             component: () => import('../views/LojaDetailView.vue')

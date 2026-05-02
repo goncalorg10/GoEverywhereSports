@@ -656,25 +656,26 @@ export interface ApiOrderOrder extends Struct.CollectionTypeSchema {
       Schema.Attribute.Private;
     notes: Schema.Attribute.Text;
     orderNumber: Schema.Attribute.String & Schema.Attribute.Required;
+    orderStatus: Schema.Attribute.Enumeration<
+      [
+        'pendente',
+        'confirmado',
+        'atribuido',
+        'em_recolha',
+        'em_transito',
+        'entregue',
+        'cancelado',
+        'rejeitado',
+      ]
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'pendente'>;
     priority: Schema.Attribute.Enumeration<
       ['economica', 'standard', 'express', 'flash', 'ultra']
     > &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'standard'>;
     publishedAt: Schema.Attribute.DateTime;
-    status: Schema.Attribute.Enumeration<
-      [
-        'confirmado',
-        'validado',
-        'atribuido',
-        'em_recolha',
-        'em_transito',
-        'entregue',
-        'cancelado',
-      ]
-    > &
-      Schema.Attribute.Required &
-      Schema.Attribute.DefaultTo<'confirmado'>;
     store: Schema.Attribute.Relation<'manyToOne', 'api::store.store'>;
     subtotal: Schema.Attribute.Decimal;
     total: Schema.Attribute.Decimal;
@@ -700,7 +701,6 @@ export interface ApiProductVariantProductVariant
     draftAndPublish: false;
   };
   attributes: {
-    color: Schema.Attribute.String;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -1250,7 +1250,6 @@ export interface PluginUsersPermissionsUser
   };
   options: {
     draftAndPublish: false;
-    timestamps: true;
   };
   attributes: {
     blocked: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
@@ -1282,6 +1281,7 @@ export interface PluginUsersPermissionsUser
       'manyToOne',
       'plugin::users-permissions.role'
     >;
+    slug: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
