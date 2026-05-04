@@ -189,6 +189,8 @@ function handleAddToCart() {
   position: relative;
   overflow: hidden;
   padding-bottom: 5rem;
+  background-image: radial-gradient(rgba(26,22,20,0.04) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 
 /* Blobs de background */
@@ -196,23 +198,34 @@ function handleAddToCart() {
   position: absolute;
   border-radius: 50%;
   filter: blur(80px);
-  opacity: 0.35;
   pointer-events: none;
   z-index: 0;
+  animation: blob-float 12s ease-in-out infinite;
 }
 .blob-1 {
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, #c8b89a, transparent);
+  width: 650px;
+  height: 650px;
+  background: radial-gradient(circle, #e8c47a, transparent 70%);
+  opacity: 0.45;
   top: -100px;
   left: -150px;
+  animation-duration: 11s;
 }
 .blob-2 {
-  width: 520px;
-  height: 520px;
-  background: radial-gradient(circle, #a0bcc8, transparent);
+  width: 580px;
+  height: 580px;
+  background: radial-gradient(circle, #80b8d8, transparent 70%);
+  opacity: 0.38;
   bottom: -50px;
   right: -100px;
+  animation-duration: 9s;
+  animation-delay: -5s;
+}
+
+@keyframes blob-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(26px, -18px) scale(1.05); }
+  66% { transform: translate(-16px, 12px) scale(0.95); }
 }
 
 .inner {
@@ -295,13 +308,13 @@ function handleAddToCart() {
 
 /* Details glass card */
 .details-card {
-  background: rgba(255,255,255,0.45);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255,255,255,0.65);
+  background: rgba(255,252,248,0.58);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(255,255,255,0.85);
   border-radius: 28px;
   padding: 2rem 2.5rem;
-  box-shadow: 0 8px 40px rgba(26,22,20,0.08);
+  box-shadow: 0 8px 40px rgba(26,22,20,0.08), inset 0 1px 0 rgba(255,255,255,1), inset 0 0 60px rgba(255,230,180,0.08);
   display: flex;
   flex-direction: column;
   align-items: center;

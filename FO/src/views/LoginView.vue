@@ -47,6 +47,13 @@ function continueAsGuest() {
     <!-- Background overlay -->
     <div class="bg-overlay"></div>
 
+    <!-- Right panel background with animated orbs -->
+    <div class="right-bg" aria-hidden="true">
+      <div class="rb-orb rb-orb-a"></div>
+      <div class="rb-orb rb-orb-b"></div>
+      <div class="rb-orb rb-orb-c"></div>
+    </div>
+
     <!-- Back link -->
     <RouterLink to="/" class="back-home">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
@@ -166,8 +173,8 @@ function continueAsGuest() {
 /* Brand copy */
 .brand-copy {
   position: absolute;
-  top: 50%;
-  left: 45%;
+  top: 45%;
+  left: 42%;
   transform: translate(-50%, -50%);
   z-index: 10;
   text-align: center;
@@ -190,6 +197,65 @@ function continueAsGuest() {
   line-height: 1.45;
 }
 
+/* Right animated background */
+.right-bg {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  min-width: 450px;
+  z-index: 3;
+  background: linear-gradient(145deg, #2c1e16 0%, #140a05 100%);
+  overflow: hidden;
+}
+
+.rb-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(55px);
+}
+
+.rb-orb-a {
+  width: 420px; height: 420px;
+  background: radial-gradient(circle, rgba(227, 214, 197, 0.15) 0%, rgba(138, 107, 78, 0.2) 45%, transparent 70%);
+  opacity: 0.9;
+  top: 20%; left: 55%;
+  animation: rb-float-a 9s ease-in-out infinite;
+}
+.rb-orb-b {
+  width: 360px; height: 360px;
+  background: radial-gradient(circle, rgba(186, 140, 99, 0.15) 0%, rgba(82, 50, 26, 0.2) 45%, transparent 70%);
+  opacity: 0.85;
+  top: 60%; left: 10%;
+  animation: rb-float-b 11s ease-in-out infinite;
+  animation-delay: -4s;
+}
+.rb-orb-c {
+  width: 280px; height: 280px;
+  background: radial-gradient(circle, rgba(138, 107, 78, 0.2) 0%, rgba(44, 30, 22, 0.3) 45%, transparent 70%);
+  opacity: 0.8;
+  top: 10%; left: 5%;
+  animation: rb-float-c 13s ease-in-out infinite;
+  animation-delay: -7s;
+}
+
+@keyframes rb-float-a {
+  0%, 100% { top: 15%; left: 55%; transform: scale(1); }
+  33%  { top: 60%; left: 25%; transform: scale(1.2); }
+  66%  { top: 10%; left: 10%; transform: scale(0.85); }
+}
+@keyframes rb-float-b {
+  0%, 100% { top: 60%; left: 10%; transform: scale(1); }
+  33%  { top: 20%; left: 60%; transform: scale(0.9); }
+  66%  { top: 70%; left: 65%; transform: scale(1.15); }
+}
+@keyframes rb-float-c {
+  0%, 100% { top: 10%; left: 5%; transform: scale(1); }
+  40%  { top: 50%; left: 50%; transform: scale(1.1); }
+  80%  { top: 75%; left: 20%; transform: scale(0.9); }
+}
+
 /* Form side */
 .login-form-side {
   position: relative;
@@ -198,13 +264,16 @@ function continueAsGuest() {
   align-items: center;
   justify-content: center;
   padding: 3rem 2.5rem;
-  margin-right: 4rem;
-  border-radius: 32px;
+  margin-right: 6rem;
+  border-radius: 28px;
   height: auto;
-  width: 380px;
+  width: 390px;
   flex-shrink: 0;
-  background: #f8f6f2;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.12);
 }
 
 /* Glass card */
@@ -225,12 +294,12 @@ function continueAsGuest() {
   font-weight: 900;
   letter-spacing: -0.02em;
   margin-bottom: 0.4rem;
-  color: var(--color-text);
+  color: #fff;
 }
 
 .login-sub {
   font-size: 0.9rem;
-  opacity: 0.6;
+  color: rgba(255,255,255,0.55);
   margin-bottom: 1.75rem;
 }
 
@@ -247,6 +316,7 @@ function continueAsGuest() {
   font-weight: 800;
   letter-spacing: 1.5px;
   margin-bottom: 0.5rem;
+  color: rgba(255,255,255,0.65);
 }
 
 .input-wrapper {
@@ -258,8 +328,7 @@ function continueAsGuest() {
 .input-icon {
   position: absolute;
   left: 1rem;
-  color: var(--color-text);
-  opacity: 0.45;
+  color: rgba(255,255,255,0.45);
   display: flex;
 }
 
@@ -267,18 +336,18 @@ function continueAsGuest() {
   width: 100%;
   padding: 0.95rem 1rem 0.95rem 2.5rem;
   border-radius: var(--radius-full);
-  border: 1px solid transparent;
-  background-color: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255,255,255,0.12);
+  background-color: rgba(255, 255, 255, 0.08);
   font-family: inherit;
   font-size: 0.9rem;
-  color: var(--color-text);
+  color: #fff;
   outline: none;
   transition: background-color 0.2s, border-color 0.2s;
 }
-.form-input::placeholder { color: var(--color-text); opacity: 0.35; }
+.form-input::placeholder { color: rgba(255,255,255,0.3); }
 .form-input:focus {
-  background-color: rgba(255, 255, 255, 0.85);
-  border-color: rgba(26, 22, 20, 0.3);
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255,255,255,0.3);
 }
 
 .form-options {
@@ -314,17 +383,25 @@ function continueAsGuest() {
   box-shadow: inset 0 0 0 3px rgba(253,250,246,0.8);
 }
 
-.cb-text { font-size: 0.78rem; line-height: 1.2; opacity: 0.65; }
+.cb-text { font-size: 0.78rem; line-height: 1.2; color: rgba(255,255,255,0.6); }
+
+.cb-custom {
+  border-color: rgba(255,255,255,0.35);
+}
+.cb-input:checked + .cb-custom {
+  background-color: #fff;
+  box-shadow: inset 0 0 0 3px rgba(20,12,8,0.9);
+}
 
 .forgot-link {
   font-size: 0.78rem;
   font-weight: 800;
   line-height: 1.2;
-  color: var(--color-text);
+  color: rgba(255,255,255,0.7);
   text-decoration: none;
   text-align: right;
 }
-.forgot-link:hover { text-decoration: underline; }
+.forgot-link:hover { color: #fff; }
 
 .form-error {
   font-size: 0.8rem;
@@ -337,8 +414,8 @@ function continueAsGuest() {
   width: 100%;
   padding: 1rem;
   border-radius: var(--radius-full);
-  background-color: var(--color-text);
-  color: var(--color-white);
+  background-color: #fff;
+  color: #1a0e08;
   font-family: inherit;
   font-size: 0.95rem;
   font-weight: 800;
@@ -348,9 +425,9 @@ function continueAsGuest() {
 }
 .btn-login-submit:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 10px 24px rgba(26, 22, 20, 0.3);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
 }
-.btn-login-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-login-submit:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .divider {
   display: flex;
@@ -360,13 +437,13 @@ function continueAsGuest() {
 .divider::before, .divider::after {
   content: '';
   flex: 1;
-  border-bottom: 1px solid rgba(26,22,20,0.12);
+  border-bottom: 1px solid rgba(255,255,255,0.12);
 }
 .divider span {
   padding: 0 1rem;
   font-size: 0.7rem;
   font-weight: 800;
-  opacity: 0.45;
+  color: rgba(255,255,255,0.4);
   letter-spacing: 1px;
 }
 
@@ -375,8 +452,8 @@ function continueAsGuest() {
   padding: 1rem;
   border-radius: var(--radius-full);
   background-color: transparent;
-  color: var(--color-text);
-  border: 1.5px solid rgba(26,22,20,0.3);
+  color: rgba(255,255,255,0.8);
+  border: 1.5px solid rgba(255,255,255,0.2);
   font-family: inherit;
   font-size: 0.9rem;
   font-weight: 800;
@@ -384,21 +461,21 @@ function continueAsGuest() {
   transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 .btn-guest:hover {
-  background-color: var(--color-text);
-  color: var(--color-white);
-  border-color: var(--color-text);
+  background-color: rgba(255,255,255,0.12);
+  color: #fff;
+  border-color: rgba(255,255,255,0.35);
 }
 
 .signup-line {
   text-align: center;
   font-size: 0.8rem;
-  opacity: 0.65;
+  color: rgba(255,255,255,0.5);
   margin-top: 1.5rem;
 }
 
 .signup-link {
   font-weight: 800;
-  color: var(--color-text);
+  color: #fff;
   text-decoration: none;
   margin-left: 0.2rem;
 }

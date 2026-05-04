@@ -36,11 +36,11 @@
 
       <!-- User -->
       <div class="sidebar-user">
-        <div class="user-row">
-          <div class="user-avatar">AD</div>
+        <div class="user-row" @click="logout" title="Terminar sessão">
+          <div class="user-avatar">{{ userInitials }}</div>
           <div class="user-info">
-            <span class="user-name">Administrador</span>
-            <span class="user-role">Gestor</span>
+            <span class="user-name">{{ userName }}</span>
+            <span class="user-role">Sair →</span>
           </div>
         </div>
       </div>
@@ -60,11 +60,22 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { ref, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
+const router = useRouter()
 const collapsed = ref(false)
+
+const storedUser = JSON.parse(localStorage.getItem('bo_user') || '{}')
+const userName = computed(() => storedUser.username || storedUser.email || 'Admin')
+const userInitials = computed(() => userName.value.slice(0, 2).toUpperCase())
+
+function logout() {
+  localStorage.removeItem('bo_jwt')
+  localStorage.removeItem('bo_user')
+  router.push('/login')
+}
 
 function isActive(item) {
   if (item.path === '/dashboard') return route.path === '/dashboard'

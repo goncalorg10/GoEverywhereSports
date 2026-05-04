@@ -42,6 +42,11 @@ onMounted(async () => {
 
 <template>
   <div class="loja-detail-view">
+    <div class="page-blobs" aria-hidden="true">
+      <div class="blob b1"></div>
+      <div class="blob b2"></div>
+      <div class="blob b3"></div>
+    </div>
     <!-- Breadcrumbs -->
     <div class="container breadcrumbs">
       <RouterLink to="/lojas" class="bc-link">Lojas</RouterLink>
@@ -98,6 +103,22 @@ onMounted(async () => {
 <style scoped>
 .loja-detail-view {
   padding-bottom: 0;
+  position: relative;
+  overflow: hidden;
+  background-image: radial-gradient(rgba(26,22,20,0.04) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.page-blobs { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.blob { position: absolute; border-radius: 50%; filter: blur(90px); animation: blob-float 11s ease-in-out infinite; }
+.b1 { width: 650px; height: 650px; background: radial-gradient(circle, #e0c890, transparent 70%); opacity: 0.45; top: 200px; left: -200px; animation-duration: 13s; }
+.b2 { width: 600px; height: 600px; background: radial-gradient(circle, #90b8d8, transparent 70%); opacity: 0.35; top: 50%; right: -180px; animation-duration: 10s; animation-delay: -5s; }
+.b3 { width: 500px; height: 500px; background: radial-gradient(circle, #b0d4a8, transparent 70%); opacity: 0.3; bottom: 100px; left: 35%; animation-duration: 15s; animation-delay: -8s; }
+
+@keyframes blob-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(24px, -18px) scale(1.04); }
+  66% { transform: translate(-16px, 12px) scale(0.96); }
 }
 
 .breadcrumbs {
@@ -108,6 +129,8 @@ onMounted(async () => {
   padding-bottom: 1rem;
   font-size: 0.75rem;
   font-weight: 700;
+  position: relative;
+  z-index: 1;
 }
 
 .bc-link {
@@ -130,12 +153,55 @@ onMounted(async () => {
 .store-banner {
   position: relative;
   overflow: hidden;
+  z-index: 1;
 }
+
+.products-section { position: relative; z-index: 1; }
 
 .banner-bg {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #1a1614 0%, #3a2e28 100%);
+  background: #0c0806;
+  overflow: hidden;
+}
+.banner-bg::before {
+  content: '';
+  position: absolute;
+  width: 420px; height: 420px;
+  background: radial-gradient(circle, #c44a10 0%, #7a1a04 40%, transparent 70%);
+  border-radius: 50%;
+  top: 50%; left: 20%;
+  transform: translate(-50%, -50%);
+  opacity: 0.75;
+  filter: blur(45px);
+  animation: orb-a 7s ease-in-out infinite;
+}
+.banner-bg::after {
+  content: '';
+  position: absolute;
+  width: 380px; height: 380px;
+  background: radial-gradient(circle, #1050a0 0%, #082040 40%, transparent 70%);
+  border-radius: 50%;
+  top: 50%; left: 65%;
+  transform: translate(-50%, -50%);
+  opacity: 0.7;
+  filter: blur(45px);
+  animation: orb-b 9s ease-in-out infinite;
+  animation-delay: -3s;
+}
+@keyframes orb-a {
+  0%   { top: 30%;  left: 15%; transform: scale(1); }
+  25%  { top: 65%;  left: 40%; transform: scale(1.25); }
+  50%  { top: 25%;  left: 60%; transform: scale(0.85); }
+  75%  { top: 70%;  left: 25%; transform: scale(1.15); }
+  100% { top: 30%;  left: 15%; transform: scale(1); }
+}
+@keyframes orb-b {
+  0%   { top: 60%;  left: 70%; transform: scale(1); }
+  25%  { top: 20%;  left: 55%; transform: scale(0.85); }
+  50%  { top: 65%;  left: 30%; transform: scale(1.2); }
+  75%  { top: 20%;  left: 75%; transform: scale(1); }
+  100% { top: 60%;  left: 70%; transform: scale(1); }
 }
 
 .banner-inner {
@@ -151,8 +217,7 @@ onMounted(async () => {
   font-weight: 900;
   line-height: 0.85;
   letter-spacing: -0.04em;
-  color: var(--color-white);
-  opacity: 0.95;
+  color: rgba(255, 255, 255, 0.18);
 }
 
 /* Products */

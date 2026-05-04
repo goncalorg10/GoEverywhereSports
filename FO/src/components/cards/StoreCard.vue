@@ -51,21 +51,32 @@ const categoryIcons = {
 
 <style scoped>
 .store-card {
-  background: rgba(255,255,255,0.55);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255,255,255,0.8);
-  box-shadow: 0 8px 32px rgba(26,22,20,0.08), inset 0 1px 0 rgba(255,255,255,0.9);
+  background: rgba(255,255,255,0.52);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255,255,255,0.85);
+  box-shadow: 0 8px 32px rgba(26,22,20,0.07), inset 0 1px 0 rgba(255,255,255,1);
   border-radius: var(--radius-lg);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  position: relative;
+  transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), box-shadow 0.4s ease;
 }
-
+.store-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.16) 50%, transparent 65%);
+  transform: translateX(-160%);
+  transition: transform 0.75s ease;
+  z-index: 5;
+  pointer-events: none;
+}
+.store-card:hover::before { transform: translateX(160%); }
 .store-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 20px 48px rgba(26,22,20,0.12), inset 0 1px 0 rgba(255,255,255,0.9);
+  transform: translateY(-10px) scale(1.01);
+  box-shadow: 0 28px 60px rgba(26,22,20,0.14), 0 0 0 1px rgba(255,255,255,0.9), 0 0 40px rgba(212,180,120,0.18);
 }
 
 .store-img-wrap {
@@ -93,6 +104,13 @@ const categoryIcons = {
   display: flex;
   flex-direction: column;
   flex: 1;
+  background: linear-gradient(160deg, rgba(255,255,255,0.22) 0%, rgba(255,242,220,0.38) 100%);
+  border-top: 1px solid rgba(255,255,255,0.85);
+  position: relative;
+  transition: background 0.4s ease;
+}
+.store-card:hover .store-body {
+  background: linear-gradient(160deg, rgba(255,255,255,0.32) 0%, rgba(255,234,200,0.52) 100%);
 }
 
 .store-name {
@@ -100,6 +118,10 @@ const categoryIcons = {
   font-weight: 800;
   letter-spacing: -0.02em;
   margin-bottom: 0.75rem;
+  background: linear-gradient(135deg, #1a1614 0%, #4a2e18 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .store-cats {
@@ -116,16 +138,17 @@ const categoryIcons = {
   font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.5px;
-  background-color: var(--color-surface);
+  background: rgba(26,22,20,0.07);
+  backdrop-filter: blur(4px);
   padding: 0.3rem 0.65rem;
   border-radius: 999px;
-  opacity: 0.75;
+  border: 1px solid rgba(255,255,255,0.5);
 }
 
 .store-desc {
   font-size: 0.875rem;
   line-height: 1.6;
-  opacity: 0.6;
+  opacity: 0.55;
   margin-bottom: 1.5rem;
   flex: 1;
 }
@@ -140,6 +163,18 @@ const categoryIcons = {
   color: var(--color-text);
   text-decoration: none;
   text-transform: uppercase;
+  padding: 0.6rem 1.1rem;
+  background: rgba(26,22,20,0.06);
+  border: 1px solid rgba(26,22,20,0.1);
+  border-radius: 999px;
+  align-self: flex-start;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.store-card:hover .store-cta {
+  background: #1a1614;
+  color: #fff;
+  border-color: #1a1614;
+  transform: translateX(2px);
 }
 
 .cta-arrow {

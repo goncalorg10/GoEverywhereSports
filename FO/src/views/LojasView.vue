@@ -79,13 +79,21 @@ onMounted(async () => {
   padding-bottom: 6rem;
   position: relative;
   overflow: hidden;
+  background-image: radial-gradient(rgba(26,22,20,0.04) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 
-.page-blobs { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-.blob { position: absolute; border-radius: 50%; filter: blur(90px); }
-.b1 { width: 700px; height: 700px; background: radial-gradient(circle, #d4c0a0, transparent 70%); opacity: 0.55; top: 0; left: -250px; }
-.b2 { width: 600px; height: 600px; background: radial-gradient(circle, #a0b8d0, transparent 70%); opacity: 0.4; top: 30%; right: -200px; }
-.b3 { width: 500px; height: 500px; background: radial-gradient(circle, #c8d4b8, transparent 70%); opacity: 0.35; bottom: 0; left: 30%; }
+.page-blobs { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.blob { position: absolute; border-radius: 50%; filter: blur(90px); animation: blob-float 10s ease-in-out infinite; }
+.b1 { width: 750px; height: 750px; background: radial-gradient(circle, #e8c88a, transparent 70%); opacity: 0.5; top: -100px; left: -250px; animation-duration: 12s; }
+.b2 { width: 650px; height: 650px; background: radial-gradient(circle, #88b4d8, transparent 70%); opacity: 0.4; top: 25%; right: -200px; animation-duration: 9s; animation-delay: -4s; }
+.b3 { width: 550px; height: 550px; background: radial-gradient(circle, #a8d4b0, transparent 70%); opacity: 0.35; bottom: -50px; left: 25%; animation-duration: 14s; animation-delay: -7s; }
+
+@keyframes blob-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(28px, -20px) scale(1.04); }
+  66% { transform: translate(-18px, 14px) scale(0.96); }
+}
 
 .container { position: relative; z-index: 1; }
 

@@ -8,6 +8,38 @@ gsap.registerPlugin(ScrollTrigger)
 const heroBg = ref(null)
 let ctx
 
+// --- Reusable utilities from Sobre Nos ---
+function applyTilt(selector, rotMax = 20, perspective = 700) {
+  gsap.utils.toArray(selector).forEach(el => {
+    el.addEventListener('mousemove', e => {
+      const r = el.getBoundingClientRect()
+      const x = (e.clientX - r.left) / r.width - 0.5
+      const y = (e.clientY - r.top) / r.height - 0.5
+      gsap.to(el, { rotateY: x * rotMax, rotateX: -y * rotMax, transformPerspective: perspective, duration: 0.25, ease: 'power1.out' })
+    })
+    el.addEventListener('mouseleave', () => {
+      gsap.to(el, { rotateY: 0, rotateX: 0, duration: 0.8, ease: 'elastic.out(1, 0.4)' })
+    })
+  })
+}
+
+function scramble(el, finalText, delay = 0) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  const steps = 14
+  let step = 0
+  setTimeout(() => {
+    const iv = setInterval(() => {
+      el.textContent = finalText.split('').map((ch, i) => {
+        if (ch === ' ' || ch === '\n') return ch
+        if (i < (step / steps) * finalText.length) return ch
+        return chars[Math.floor(Math.random() * chars.length)]
+      }).join('')
+      step++
+      if (step > steps) { el.textContent = finalText; clearInterval(iv) }
+    }, 55)
+  }, delay)
+}
+
 onMounted(() => {
   ctx = gsap.context(() => {
   // --- Hero parallax ---
@@ -75,14 +107,13 @@ onMounted(() => {
     })
   })
 
-  // --- Cards em stagger ---
+  // --- Cards em stagger (com clip-path tipo Sobre Nós) ---
   gsap.utils.toArray('.gsap-stagger').forEach(container => {
     gsap.from(container.children, {
-      opacity: 0,
-      y: 40,
-      duration: 0.7,
+      clipPath: 'inset(100% 0 0 0 round 16px)',
+      duration: 0.8,
       stagger: 0.12,
-      ease: 'power2.out',
+      ease: 'power3.out',
       scrollTrigger: {
         trigger: container,
         start: 'top 85%',
@@ -90,6 +121,19 @@ onMounted(() => {
       }
     })
   })
+
+  // --- 3D Tilt em Cards (uso mais moderado) ---
+  applyTilt('.servico-card', 8, 800)
+  applyTilt('.cf-glass-card', 8, 900)
+  applyTilt('.testimonial-card', 8, 800)
+  applyTilt('.trade-illustration img', 6, 1000)
+
+  // --- Wipe Image on Trade banner ---
+  gsap.fromTo('.trade-illustration img',
+    { clipPath: 'inset(0 100% 0 0 round 16px)' },
+    { clipPath: 'inset(0 0% 0 0 round 16px)', duration: 1.4, ease: 'power3.inOut',
+      scrollTrigger: { trigger: '.trade-banner', start: 'top 82%', once: true } }
+  )
 
   // --- Como Funciona: sticky scrolltelling glassmorphism ---
   const cfSteps = gsap.utils.toArray('.cf-step')
@@ -687,19 +731,45 @@ onUnmounted(() => ctx?.revert())
   gap: 1.5rem;
 }
 
+.home-lojas-grid:has(.home-loja-card:hover) .home-loja-card:not(:hover) {
+  opacity: 0.65;
+  transform: scale(0.98);
+  filter: grayscale(15%);
+}
+
 .home-loja-card {
-  background-color: var(--color-white);
+  background-color: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   border-radius: var(--radius-lg);
   overflow: hidden;
   text-decoration: none;
   color: var(--color-text);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s, opacity 0.4s, filter 0.4s, border-color 0.4s;
+  box-shadow: 0 8px 32px rgba(26,22,20,0.04);
+  position: relative;
+}
+
+.home-loja-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.8) 50%, transparent 65%);
+  transform: translateX(-160%);
+  transition: transform 0.75s ease;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.home-loja-card:hover::before {
+  transform: translateX(160%);
 }
 
 .home-loja-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 16px 32px rgba(0,0,0,0.08);
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 24px 48px rgba(0,0,0,0.1);
+  border-color: rgba(255,255,255,1);
 }
 
 .home-loja-logo {
@@ -716,6 +786,11 @@ onUnmounted(() => ctx?.revert())
   max-height: 75%;
   object-fit: contain;
   image-rendering: high-quality;
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-loja-card:hover .home-loja-logo img {
+  transform: scale(1.15);
 }
 
 .home-loja-body {
@@ -723,6 +798,12 @@ onUnmounted(() => ctx?.revert())
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  background: linear-gradient(160deg, rgba(255,255,255,0.2) 0%, rgba(255,242,220,0.3) 100%);
+  transition: background 0.4s ease;
+}
+
+.home-loja-card:hover .home-loja-body {
+  background: linear-gradient(160deg, rgba(255,255,255,0.5) 0%, rgba(255,234,200,0.5) 100%);
 }
 
 .loja-tag-line {
@@ -746,10 +827,33 @@ onUnmounted(() => ctx?.revert())
 .loja-cta {
   font-size: 0.8rem;
   font-weight: 800;
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.45rem;
+  color: var(--color-text);
+  padding: 0.6rem 1.1rem;
+  background: rgba(26,22,20,0.06);
+  border: 1px solid rgba(26,22,20,0.1);
+  border-radius: 999px;
+  align-self: flex-start;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.home-loja-card:hover .loja-cta {
+  background: #1a1614;
+  color: #fff;
+  border-color: #1a1614;
+  transform: translateX(2px);
+}
+
+.loja-cta svg {
+  transition: transform 0.25s ease;
+  flex-shrink: 0;
+}
+
+.home-loja-card:hover .loja-cta svg {
+  transform: translateX(4px);
 }
 
 .lojas-more-text {
@@ -798,12 +902,31 @@ onUnmounted(() => ctx?.revert())
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  transition: transform 0.2s;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s;
   cursor: pointer;
+  transform-style: preserve-3d;
+  will-change: transform;
+  overflow: hidden;
+}
+
+.servico-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 40%, rgba(0,0,0,0.1) 100%);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+  z-index: 10;
 }
 
 .servico-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 16px 32px rgba(0,0,0,0.15);
+}
+
+.servico-card:hover::after {
+  opacity: 1;
 }
 
 .serv-label {
@@ -1018,6 +1141,8 @@ onUnmounted(() => ctx?.revert())
   box-shadow: 0 8px 48px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
   position: relative;
   overflow: hidden;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .cf-glass-card::before {
