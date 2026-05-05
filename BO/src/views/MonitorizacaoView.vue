@@ -8,51 +8,51 @@
     <div class="top-bar">
       <div class="search-pill">
         <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-        <input type="text" placeholder="Procurar estafeta..." />
+        <input v-model="searchQuery" type="text" placeholder="Procurar estafeta..." @input="applyLayerVisibility" />
       </div>
       <div class="filter-pill">
         <button
-          v-for="f in ['Todos', 'Em Trânsito', 'Em Recolha']" :key="f"
-          @click="activeFilter = f"
+          v-for="f in FILTERS" :key="f"
+          @click="setFilter(f)"
           :class="['filter-btn', activeFilter === f ? 'filter-btn--active' : '']"
         >{{ f }}</button>
       </div>
     </div>
 
-    <!-- Detalhe do Estafeta -->
+    <!-- Detalhe da Entrega -->
     <Transition name="panel-pop">
-      <div v-if="selected" :key="selected.id" class="detail-panel">
+      <div v-if="selected" :key="selected.documentId" class="detail-panel">
         <div class="detail-top">
           <div>
-            <span class="detail-id">#{{ selected.id }}</span>
-            <h2 class="detail-name">{{ selected.courier.name }}</h2>
+            <span class="detail-id">#{{ selected.orderNumber }}</span>
+            <h2 class="detail-name">{{ displayName(selected) }}</h2>
           </div>
-          <div class="detail-initials">{{ selected.courier.initials }}</div>
+          <div class="detail-initials">{{ initials(selected) }}</div>
         </div>
 
         <div class="detail-status">
-          <span :class="['status-chip', selected.status === 'Em Trânsito' ? 'status-chip--blue' : 'status-chip--orange']">
+          <span :class="['status-chip', selected.orderStatus === 'em_transito' ? 'status-chip--blue' : selected.orderStatus === 'em_recolha' ? 'status-chip--orange' : 'status-chip--warm']">
             <div class="status-chip-dot"></div>
-            {{ selected.status }}
+            {{ statusLabel(selected) }}
           </span>
         </div>
 
         <div class="detail-stats">
           <div>
             <span class="stat-label">Distância Total</span>
-            <span class="stat-value">{{ deliveryStats[selected.id]?.distanceKm ?? '...' }} km</span>
+            <span class="stat-value">{{ deliveryStats[selected.documentId]?.distanceKm ?? '...' }} km</span>
           </div>
           <div>
             <span class="stat-label">Restante</span>
-            <span class="stat-value">{{ deliveryStats[selected.id]?.remaining ?? '...' }} km</span>
+            <span class="stat-value">{{ deliveryStats[selected.documentId]?.remaining ?? '...' }} km</span>
           </div>
           <div>
             <span class="stat-label stat-label--gold">ETA Estimado</span>
-            <span class="stat-value">{{ deliveryStats[selected.id]?.eta ?? '...' }}</span>
+            <span class="stat-value">{{ deliveryStats[selected.documentId]?.eta ?? '...' }}</span>
           </div>
           <div>
             <span class="stat-label">Loja</span>
-            <span class="stat-value truncate">{{ selected.store.name.split(' ')[0] }}</span>
+            <span class="stat-value truncate">{{ selected.store?.name?.split(' ')[0] ?? '—' }}</span>
           </div>
         </div>
 
@@ -61,7 +61,7 @@
             <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
             Contactar
           </button>
-          <router-link :to="`/encomendas/${selected.id}`" class="btn-details">
+          <router-link :to="`/encomendas/${selected.documentId}`" class="btn-details">
             <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
             Detalhes
           </router-link>
@@ -85,14 +85,28 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref, reactive, watch } from 'vue'
-import { deliveries, availableCouriers } from '../data/deliveries.js'
+import { onMounted, onUnmounted, ref, reactive } from 'vue'
+import { orderService, courierService } from '../services/api'
 
+const FILTERS = ['Todos', 'Em Trânsito', 'Em Recolha']
 let map = null
-const selected      = ref(deliveries[0])
-const activeFilter  = ref('Todos')
+const deliveries     = ref([])
+const selected       = ref(null)
+const activeFilter   = ref('Todos')
+const searchQuery    = ref('')
 const deliveryLayers = {}
 const deliveryStats  = reactive({})
+
+const displayName = (o) => o.courier?.user?.username ?? o.courier?.user?.email ?? 'Sem estafeta'
+const initials    = (o) => {
+  const n = displayName(o)
+  if (n === 'Sem estafeta') return '?'
+  return n.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase()
+}
+const statusLabel = (o) => {
+  const map = { em_transito: 'Em Trânsito', em_recolha: 'Em Recolha', atribuido: 'Atribuído', confirmado: 'Confirmado' }
+  return map[o.orderStatus] ?? o.orderStatus
+}
 
 async function fetchRoute(from, to) {
   try {
@@ -100,83 +114,186 @@ async function fetchRoute(from, to) {
     const data = await res.json()
     const route = data.routes[0]
     return { coords: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: route.distance, duration: route.duration }
-  } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 } }
+  } catch {
+    return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 }
+  }
 }
 
-watch(activeFilter, (newFilter) => {
+const geocodeCache = {}
+async function geocode(addr) {
+  if (!addr) return null
+  if (geocodeCache[addr]) return geocodeCache[addr]
+  try {
+    const res  = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(addr)}&format=json&limit=1&countrycodes=pt`, { headers: { 'Accept-Language': 'pt' } })
+    const data = await res.json()
+    if (data[0]) { const c = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) }; geocodeCache[addr] = c; return c }
+  } catch {}
+  return null
+}
+
+async function getCoords(entity) {
+  if (entity?.latitude && entity?.longitude) return { lat: entity.latitude, lng: entity.longitude }
+  const addr = [entity?.address, entity?.city, entity?.postalCode].filter(Boolean).join(', ')
+  return addr ? await geocode(addr) : null
+}
+
+function isVisible(o) {
+  const matchFilter = activeFilter.value === 'Todos' ||
+    (activeFilter.value === 'Em Trânsito' && o.orderStatus === 'em_transito') ||
+    (activeFilter.value === 'Em Recolha'  && o.orderStatus === 'em_recolha')
+  const q = searchQuery.value.trim().toLowerCase()
+  const matchSearch = !q || displayName(o).toLowerCase().includes(q)
+  return matchFilter && matchSearch
+}
+
+function applyLayerVisibility() {
   if (!map) return
-  for (const d of deliveries) {
-    const layers  = deliveryLayers[d.id] || []
-    const visible = newFilter === 'Todos' || d.status === newFilter
+  for (const o of deliveries.value) {
+    const layers = deliveryLayers[o.documentId] || []
+    const visible = isVisible(o)
     layers.forEach(layer => { try { visible ? map.addLayer(layer) : map.removeLayer(layer) } catch {} })
   }
-  if (newFilter !== 'Todos' && selected.value?.status !== newFilter) {
-    selected.value = deliveries.find(d => d.status === newFilter) ?? selected.value
+}
+
+function setFilter(f) {
+  activeFilter.value = f
+  applyLayerVisibility()
+  if (f !== 'Todos' && selected.value && statusLabel(selected.value) !== f) {
+    selected.value = deliveries.value.find(o => statusLabel(o) === f) ?? null
   }
-})
+}
 
 onMounted(async () => {
   map = window.L.map('map-monitorizacao', { zoomControl: false }).setView([38.726, -9.145], 12)
   window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
 
-  availableCouriers.forEach(c => {
-    window.L.marker([c.lat, c.lng], { icon: window.L.divIcon({
-      className: '',
-      html: `<div style="width:38px;height:38px;background:#EBE5DB;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:3px solid #1C1510;"><svg width="15" height="15" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg></div>`,
-      iconSize: [38, 38], iconAnchor: [19, 19]
-    })}).addTo(map)
-      .bindTooltip(`<div style="background:#EBE5DB;color:#1C1510;border-radius:10px;padding:6px 11px;font-size:10px;font-weight:700;white-space:nowrap;border:1px solid #1C1510;">${c.name} · <span style="color:#9C7F59;">Disponível</span></div>`,
-        { permanent: true, direction: 'top', offset: [0, -22], className: 'leaflet-tooltip-clean' })
+  const [ordersRes, couriersRes] = await Promise.all([
+    orderService.getActiveDetailed(),
+    courierService.getAll()
+  ])
+
+  deliveries.value = ordersRes.data ?? []
+  const allCouriers = couriersRes.data ?? []
+  const busyIds = new Set(deliveries.value.map(o => o.courier?.documentId).filter(Boolean))
+
+  // Available (disponivel) couriers not assigned to an active order
+  const availIcon = window.L.divIcon({
+    className: '',
+    html: `<div style="width:38px;height:38px;background:#EBE5DB;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:3px solid #1C1510;"><svg width="15" height="15" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg></div>`,
+    iconSize: [38, 38], iconAnchor: [19, 19]
+  })
+  allCouriers
+    .filter(c => c.courierStatus === 'disponivel' && c.latitude && c.longitude && !busyIds.has(c.documentId))
+    .forEach(c => {
+      const name = c.user?.username ?? c.user?.email ?? 'Estafeta'
+      window.L.marker([c.latitude, c.longitude], { icon: availIcon }).addTo(map)
+        .bindTooltip(
+          `<div style="background:#EBE5DB;color:#1C1510;border-radius:10px;padding:6px 11px;font-size:10px;font-weight:700;white-space:nowrap;border:1px solid #1C1510;">${name} · <span style="color:#9C7F59;">Disponível</span></div>`,
+          { permanent: true, direction: 'top', offset: [0, -22], className: 'leaflet-tooltip-clean' }
+        )
+    })
+
+  // Active order markers + routes
+  const busyIcon = window.L.divIcon({
+    className: '',
+    html: `<div style="width:44px;height:44px;background:#1C1510;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:3px solid #fff;cursor:pointer;"><svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg></div>`,
+    iconSize: [44, 44], iconAnchor: [22, 22]
+  })
+  const makeStoreIcon = () => window.L.divIcon({
+    className: '',
+    html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;cursor:pointer;"><svg width="14" height="14" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
+    iconSize: [34, 34], iconAnchor: [17, 17]
+  })
+  const destIcon = window.L.divIcon({
+    className: '',
+    html: `<div style="width:32px;height:32px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>`,
+    iconSize: [32, 32], iconAnchor: [16, 16]
   })
 
-  for (const d of deliveries) {
-    deliveryLayers[d.id] = []
-    const selectDelivery = () => { selected.value = d }
-    const courierMarker = window.L.marker([d.courier.lat, d.courier.lng], { icon: window.L.divIcon({
-      className: '',
-      html: `<div style="width:44px;height:44px;background:#1C1510;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:3px solid #fff;cursor:pointer;"><svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg></div>`,
-      iconSize: [44, 44], iconAnchor: [22, 22]
-    })}).addTo(map)
-      .on('click', selectDelivery)
-      .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #3D352D;cursor:pointer;"><span>${d.courier.name}</span><span style="color:#EACFA8;">${d.status} · ${d.courier.eta}</span></div>`,
-        { permanent: true, direction: 'top', offset: [0, -26], className: 'leaflet-tooltip-clean' })
-    requestAnimationFrame(() => {
-      const el = courierMarker.getTooltip()?.getElement()
-      if (el) el.addEventListener('click', selectDelivery)
-    })
-    deliveryLayers[d.id].push(courierMarker)
+  for (const o of deliveries.value) {
+    deliveryLayers[o.documentId] = []
+    const selectOrder = () => { selected.value = o }
+    const name   = displayName(o)
+    const sLabel = statusLabel(o)
 
-    const storeMarker = window.L.marker([d.store.lat, d.store.lng], { icon: window.L.divIcon({
-      className: '',
-      html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="14" height="14" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
-      iconSize: [34, 34], iconAnchor: [17, 17]
-    })}).addTo(map)
-      .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;letter-spacing:1px;">${d.store.name}</div>`,
-        { permanent: true, direction: 'bottom', offset: [0, 10], className: 'leaflet-tooltip-clean' })
-    deliveryLayers[d.id].push(storeMarker)
+    const cPos = o.courier?.latitude && o.courier?.longitude
+      ? { lat: o.courier.latitude, lng: o.courier.longitude }
+      : null
 
-    const destMarker = window.L.marker([d.dest.lat, d.dest.lng], { icon: window.L.divIcon({
-      className: '',
-      html: `<div style="width:32px;height:32px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>`,
-      iconSize: [32, 32], iconAnchor: [16, 16]
-    })}).addTo(map)
-    deliveryLayers[d.id].push(destMarker)
-
-    let r1, r2, color1, opacity1, color2, opacity2
-    if (d.status === 'Em Trânsito') {
-      ;[r1, r2] = await Promise.all([fetchRoute(d.store, d.courier), fetchRoute(d.courier, d.dest)])
-      color1 = '#9C7F59'; opacity1 = 0.45; color2 = '#1C1510'; opacity2 = 0.9
-      deliveryStats[d.id] = { distanceKm: parseFloat(((r1.distance + r2.distance)/1000).toFixed(1)), remaining: parseFloat((r2.distance/1000).toFixed(1)), eta: `${Math.ceil(r2.duration/60)} min` }
-    } else {
-      ;[r1, r2] = await Promise.all([fetchRoute(d.courier, d.store), fetchRoute(d.store, d.dest)])
-      color1 = '#1C1510'; opacity1 = 0.9; color2 = '#9C7F59'; opacity2 = 0.45
-      deliveryStats[d.id] = { distanceKm: parseFloat(((r1.distance + r2.distance)/1000).toFixed(1)), remaining: parseFloat(((r1.distance + r2.distance)/1000).toFixed(1)), eta: `${Math.ceil((r1.duration + r2.duration)/60)} min` }
+    // Courier marker — only if GPS is available
+    if (cPos) {
+      const courierMarker = window.L.marker([cPos.lat, cPos.lng], { icon: busyIcon })
+        .addTo(map)
+        .on('click', selectOrder)
+        .bindTooltip(
+          `<div style="background:#1C1510;color:#fff;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap;border:1px solid #3D352D;cursor:pointer;"><span>${name}</span><span style="color:#EACFA8;">${sLabel}</span></div>`,
+          { permanent: true, direction: 'top', offset: [0, -26], className: 'leaflet-tooltip-clean' }
+        )
+      requestAnimationFrame(() => {
+        const el = courierMarker.getTooltip()?.getElement()
+        if (el) el.addEventListener('click', selectOrder)
+      })
+      deliveryLayers[o.documentId].push(courierMarker)
     }
-    const poly1 = window.L.polyline(r1.coords, { color: color1, weight: 3, opacity: opacity1 }).addTo(map)
-    const poly2 = window.L.polyline(r2.coords, { color: color2, weight: 3, opacity: opacity2 }).addTo(map)
-    deliveryLayers[d.id].push(poly1, poly2)
+
+    const storeCoords = o.store ? await getCoords(o.store) : null
+    if (storeCoords) {
+      const sm = window.L.marker([storeCoords.lat, storeCoords.lng], { icon: makeStoreIcon() })
+        .addTo(map)
+        .on('click', selectOrder)
+        .bindTooltip(
+          `<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;letter-spacing:1px;">${o.store.name} · #${o.orderNumber}</div>`,
+          { permanent: false, direction: 'bottom', offset: [0, 10], className: 'leaflet-tooltip-clean' }
+        )
+      deliveryLayers[o.documentId].push(sm)
+    }
+
+    const destCoords = o.deliveryAddress ? await getCoords(o.deliveryAddress) : null
+    if (destCoords) {
+      const dm = window.L.marker([destCoords.lat, destCoords.lng], { icon: destIcon })
+        .addTo(map)
+        .on('click', selectOrder)
+      deliveryLayers[o.documentId].push(dm)
+    }
+
+    if (storeCoords && destCoords) {
+      let poly1, poly2
+      if (cPos && o.orderStatus === 'em_transito') {
+        const [r1, r2] = await Promise.all([fetchRoute(storeCoords, cPos), fetchRoute(cPos, destCoords)])
+        poly1 = window.L.polyline(r1.coords, { color: '#9C7F59', weight: 3, opacity: 0.45 }).addTo(map)
+        poly2 = window.L.polyline(r2.coords, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
+        deliveryStats[o.documentId] = {
+          distanceKm: parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1)),
+          remaining:  parseFloat((r2.distance / 1000).toFixed(1)),
+          eta:        `${Math.ceil(r2.duration / 60)} min`
+        }
+      } else if (cPos && o.orderStatus === 'em_recolha') {
+        const [r1, r2] = await Promise.all([fetchRoute(cPos, storeCoords), fetchRoute(storeCoords, destCoords)])
+        poly1 = window.L.polyline(r1.coords, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
+        poly2 = window.L.polyline(r2.coords, { color: '#9C7F59', weight: 3, opacity: 0.45 }).addTo(map)
+        deliveryStats[o.documentId] = {
+          distanceKm: parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1)),
+          remaining:  parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1)),
+          eta:        `${Math.ceil((r1.duration + r2.duration) / 60)} min`
+        }
+      } else {
+        // No courier GPS — show direct store→dest route
+        const r = await fetchRoute(storeCoords, destCoords)
+        poly1 = window.L.polyline(r.coords, { color: '#1C1510', weight: 3, opacity: 0.6 }).addTo(map)
+        deliveryStats[o.documentId] = {
+          distanceKm: parseFloat((r.distance / 1000).toFixed(1)),
+          remaining:  parseFloat((r.distance / 1000).toFixed(1)),
+          eta:        `${Math.ceil(r.duration / 60)} min`
+        }
+      }
+      if (poly1) deliveryLayers[o.documentId].push(poly1)
+      if (poly2) deliveryLayers[o.documentId].push(poly2)
+    }
   }
+
+  selected.value = deliveries.value[0] ?? null
 })
+
 onUnmounted(() => { if (map) { map.remove(); map = null } })
 </script>
 
@@ -204,6 +321,7 @@ onUnmounted(() => { if (map) { map.remove(); map = null } })
 .status-chip { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.375rem 0.75rem; border-radius: 9999px; }
 .status-chip--blue   { background: rgba(30,58,138,0.4); color: #93c5fd; }
 .status-chip--orange { background: rgba(124,45,18,0.4); color: #fdba74; }
+.status-chip--warm   { background: rgba(234,207,168,0.15); color: #EACFA8; }
 .status-chip-dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
 .detail-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 1rem; margin-bottom: 2rem; }
@@ -211,7 +329,7 @@ onUnmounted(() => { if (map) { map.remove(); map = null } })
 .stat-label--gold { color: #EACFA8; }
 .stat-value { color: #fff; font-weight: 700; font-size: 0.875rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail-actions { display: flex; gap: 0.75rem; }
-.btn-contact { flex: 1; background: #EBE5DB; color: #2D241C; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: background 0.2s; border: 1px solid #F5F3EF; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+.btn-contact { flex: 1; background: #EBE5DB; color: #2D241C; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: background 0.2s; border: 1px solid #F5F3EF; box-shadow: 0 4px 8px rgba(0,0,0,0.2); cursor: pointer; }
 .btn-contact:hover { background: #fff; }
 .btn-details { flex: 1; background: #3D352D; color: #fff; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: background 0.2s; border: 1px solid #4D453D; text-decoration: none; }
 .btn-details:hover { background: #4D453D; }

@@ -5,7 +5,9 @@
       <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="header-logo" />
     </header>
 
-    <div v-if="!delivery" class="not-found">
+    <div v-if="loading" class="not-found"><p>A carregar…</p></div>
+
+    <div v-else-if="!order" class="not-found">
       <p>Encomenda não encontrada.</p>
       <router-link to="/encomendas">← Voltar</router-link>
     </div>
@@ -15,10 +17,10 @@
       <!-- Top: Map + Stepper -->
       <section class="top-section">
         <div class="top-header">
-          <h2 class="top-title">Encomenda #{{ delivery.id }}</h2>
+          <h2 class="top-title">Encomenda #{{ order.orderNumber }}</h2>
           <div class="eta-badge">
             <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span class="eta-text">Chegada Estimada<br><span class="eta-value">{{ realEta ?? delivery.courier.eta }}</span></span>
+            <span class="eta-text">Chegada Estimada<br><span class="eta-value">{{ displayEta }}</span></span>
           </div>
         </div>
 
@@ -28,15 +30,15 @@
           <div class="stats-overlay">
             <div class="stat-row">
               <span class="stat-label">Distância</span>
-              <span class="stat-val">{{ realDistanceKm ?? delivery.distanceKm }} km</span>
+              <span class="stat-val">{{ displayDistanceKm }}</span>
             </div>
             <div class="stat-row">
               <span class="stat-label">Tempo Estimado</span>
-              <span class="stat-val">{{ realEta ?? delivery.courier.eta }}</span>
+              <span class="stat-val">{{ displayEta }}</span>
             </div>
             <div class="stat-live">
               <div class="live-dot"></div>
-              <span>Estado: {{ delivery.status }}</span>
+              <span>Estado: {{ statusLabel }}</span>
             </div>
           </div>
         </div>
@@ -45,15 +47,15 @@
         <div class="stepper-wrap">
           <div class="stepper">
             <div class="stepper-line-bg"></div>
-            <div class="stepper-line-fill" :style="{ width: `${((delivery.step - 1) / 3) * 100}%` }"></div>
+            <div class="stepper-line-fill" :style="{ width: `${Math.max(0, (orderStep - 1) / 3) * 100}%` }"></div>
             <div v-for="(step, i) in steps" :key="i" class="step">
-              <div :class="['step-circle', delivery.step > i+1 ? 'step-circle--done' : delivery.step === i+1 ? 'step-circle--active' : 'step-circle--pending']">
-                <component :is="'svg'" v-if="step.icon === 'check' || delivery.step > i+1" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></component>
+              <div :class="['step-circle', orderStep > i+1 ? 'step-circle--done' : orderStep === i+1 ? 'step-circle--active' : 'step-circle--pending']">
+                <component :is="'svg'" v-if="step.icon === 'check' || orderStep > i+1" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></component>
                 <span v-else-if="step.icon === 'store'" v-html="storeIcon"></span>
-                <span v-else-if="step.icon === 'bike'" v-html="bikeIcon"></span>
-                <span v-else-if="step.icon === 'home'" v-html="homeIcon"></span>
+                <span v-else-if="step.icon === 'bike'"  v-html="bikeIcon"></span>
+                <span v-else-if="step.icon === 'home'"  v-html="homeIcon"></span>
               </div>
-              <span :class="['step-label', delivery.step >= i+1 ? 'step-label--active' : '']">{{ step.label }}</span>
+              <span :class="['step-label', orderStep >= i+1 ? 'step-label--active' : '']">{{ step.label }}</span>
             </div>
           </div>
         </div>
@@ -62,18 +64,21 @@
         <div class="top-footer">
           <div>
             <span class="meta-label">Prioridade</span>
-            <span class="meta-val">{{ delivery.priority }}</span>
+            <span class="meta-val">{{ PRIORITY_LABELS[order.priority] ?? order.priority ?? '—' }}</span>
           </div>
           <div class="courier-info">
-            <div class="courier-avatar">{{ delivery.courier.initials }}</div>
+            <div class="courier-avatar">{{ courierInitials }}</div>
             <div>
               <span class="meta-label">Estafeta</span>
-              <span class="meta-val">{{ delivery.courier.name.split(' ')[0] }} · {{ delivery.courier.rating }} <span class="star">★</span></span>
+              <span class="meta-val">
+                {{ courierName }}
+                <template v-if="order.courier?.rating"> · {{ order.courier.rating }} <span class="star">★</span></template>
+              </span>
             </div>
           </div>
-          <div :class="['status-chip', delivery.status === 'Em Trânsito' ? 'status-chip--blue' : 'status-chip--warm']">
+          <div :class="['status-chip', order.orderStatus === 'em_transito' ? 'status-chip--blue' : 'status-chip--warm']">
             <div class="chip-dot"></div>
-            <span>{{ delivery.status }}</span>
+            <span>{{ statusLabel }}</span>
           </div>
         </div>
       </section>
@@ -83,11 +88,13 @@
         <div class="col-left">
           <div class="info-card">
             <h3 class="card-label">Detalhes do Cliente</h3>
-            <div class="info-row"><span class="meta-label">Nome</span><span class="meta-val">{{ delivery.client.name }}</span></div>
             <div class="info-row">
-              <span class="meta-label">Contacto</span>
-              <span class="meta-val">{{ delivery.client.phone }}</span>
-              <span class="meta-muted">{{ delivery.client.email }}</span>
+              <span class="meta-label">Nome</span>
+              <span class="meta-val">{{ order.user?.username ?? order.user?.email ?? '—' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="meta-label">Email</span>
+              <span class="meta-muted">{{ order.user?.email ?? '—' }}</span>
             </div>
           </div>
           <div class="info-card">
@@ -95,11 +102,17 @@
             <div class="points">
               <div class="point-item">
                 <div class="point-dot point-dot--green"></div>
-                <div><span class="meta-val-sm">Recolha: {{ delivery.store.name }}</span><p class="meta-muted">{{ delivery.store.address }}</p></div>
+                <div>
+                  <span class="meta-val-sm">Recolha: {{ order.store?.name ?? '—' }}</span>
+                  <p class="meta-muted">{{ order.store?.address ?? '—' }}</p>
+                </div>
               </div>
               <div class="point-item">
                 <div class="point-dot point-dot--red"></div>
-                <div><span class="meta-val-sm">Entrega</span><p class="meta-muted">{{ delivery.dest.address }}</p></div>
+                <div>
+                  <span class="meta-val-sm">Entrega</span>
+                  <p class="meta-muted">{{ destAddress }}</p>
+                </div>
               </div>
             </div>
           </div>
@@ -108,29 +121,57 @@
         <div class="col-right">
           <div class="summary-card">
             <h2 class="summary-title">Resumo do pedido</h2>
-            <div class="summary-item-row">
+
+            <template v-if="order.items?.length">
+              <div v-for="item in order.items" :key="item.id" class="summary-item-row">
+                <div class="summary-img">
+                  <img v-if="item.product?.image?.url" :src="item.product.image.url" :alt="item.product.name" style="width:100%;height:100%;object-fit:cover;" />
+                  <svg v-else width="32" height="32" fill="none" stroke="#9ca3af" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                </div>
+                <div class="summary-item-body">
+                  <h3 class="summary-item-name">{{ item.product?.name ?? item.productName ?? 'Artigo' }}</h3>
+                  <span class="meta-label">Loja: {{ order.store?.name ?? '—' }}</span>
+                  <span class="summary-price">{{ item.unitPrice != null ? `${Number(item.unitPrice).toFixed(2)} €` : '' }}</span>
+                </div>
+              </div>
+            </template>
+            <div v-else class="summary-item-row">
               <div class="summary-img">
-                <svg width="32" height="32" fill="none" stroke="#9ca3af" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 12l-4-4-6 6-3-3-4 4"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 17h18a1 1 0 001-1v-1H2v1a1 1 0 001 1z"/></svg>
+                <svg width="32" height="32" fill="none" stroke="#9ca3af" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
               </div>
               <div class="summary-item-body">
                 <h3 class="summary-item-name">Artigo desportivo</h3>
-                <span class="meta-label">Loja: {{ delivery.store.name }}</span>
-                <span class="summary-price">{{ delivery.subtotal }}</span>
+                <span class="meta-label">Loja: {{ order.store?.name ?? '—' }}</span>
+                <span class="summary-price">{{ order.subtotal != null ? `${Number(order.subtotal).toFixed(2)} €` : '—' }}</span>
               </div>
             </div>
+
             <div class="summary-lines">
-              <div class="summary-line"><span>Subtotal produto</span><span class="fw-bold">{{ delivery.subtotal }}</span></div>
+              <div class="summary-line">
+                <span>Subtotal produto</span>
+                <span class="fw-bold">{{ order.subtotal != null ? `${Number(order.subtotal).toFixed(2)} €` : '—' }}</span>
+              </div>
               <div class="summary-block">
-                <span class="meta-label">Detalhes da Entrega ({{ delivery.priority }})</span>
-                <div class="summary-line"><span class="meta-muted">Distância:</span><span class="fw-bold">{{ realDistanceKm ?? delivery.distanceKm }} km</span></div>
-                <div class="summary-line"><span class="meta-muted">Custo de entrega:</span><span class="fw-bold">{{ delivery.deliveryCost }}</span></div>
+                <span class="meta-label">Detalhes da Entrega ({{ PRIORITY_LABELS[order.priority] ?? order.priority }})</span>
+                <div class="summary-line">
+                  <span class="meta-muted">Distância:</span>
+                  <span class="fw-bold">{{ displayDistanceKm }}</span>
+                </div>
+                <div class="summary-line">
+                  <span class="meta-muted">Custo de entrega:</span>
+                  <span class="fw-bold">{{ order.deliveryCost != null ? `${Number(order.deliveryCost).toFixed(2)} €` : '—' }}</span>
+                </div>
               </div>
             </div>
+
             <div class="summary-total">
-              <div class="summary-line"><span class="meta-label-upper">Total Entrega</span><span class="fw-bold-sm">{{ delivery.deliveryCost }}</span></div>
+              <div class="summary-line">
+                <span class="meta-label-upper">Total Entrega</span>
+                <span class="fw-bold-sm">{{ order.deliveryCost != null ? `${Number(order.deliveryCost).toFixed(2)} €` : '—' }}</span>
+              </div>
               <div class="summary-grand">
                 <span class="grand-label">TOTAL</span>
-                <span class="grand-value">{{ delivery.total }}</span>
+                <span class="grand-value">{{ order.total != null ? `${Number(order.total).toFixed(2)} €` : '—' }}</span>
               </div>
             </div>
           </div>
@@ -143,18 +184,50 @@
 <script setup>
 import { onMounted, onUnmounted, computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { deliveries } from '../data/deliveries.js'
+import { orderService } from '../services/api'
 
-const route    = useRoute()
-const delivery = computed(() => deliveries.find(d => d.id === route.params.id) ?? null)
-
-let map = null
+const route  = useRoute()
+const order  = ref(null)
+const loading = ref(true)
 const realDistanceKm = ref(null)
 const realEta        = ref(null)
+let map = null
 
-const storeIcon = `<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg>`
-const bikeIcon  = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg>`
-const homeIcon  = `<svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>`
+const PRIORITY_LABELS = { economica: 'Económica', standard: 'Standard', express: 'Express', flash: 'Flash', ultra: 'Ultra' }
+const STATUS_LABELS   = { pendente: 'Pendente', confirmado: 'Confirmado', atribuido: 'Atribuído', em_recolha: 'Em Recolha', em_transito: 'Em Trânsito', entregue: 'Entregue', cancelado: 'Cancelado', rejeitado: 'Rejeitado' }
+
+const statusLabel = computed(() => STATUS_LABELS[order.value?.orderStatus] ?? order.value?.orderStatus ?? '—')
+
+const orderStep = computed(() => {
+  const s = order.value?.orderStatus
+  if (s === 'confirmado' || s === 'atribuido' || s === 'pendente') return 1
+  if (s === 'em_recolha') return 2
+  if (s === 'em_transito') return 3
+  if (s === 'entregue') return 4
+  return 0
+})
+
+const courierName    = computed(() => order.value?.courier?.user?.username ?? order.value?.courier?.user?.email ?? 'Sem estafeta')
+const courierInitials = computed(() => courierName.value.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?')
+const destAddress    = computed(() => {
+  const a = order.value?.deliveryAddress
+  if (!a) return '—'
+  return [a.address, a.city, a.postalCode].filter(Boolean).join(', ')
+})
+const displayDistanceKm = computed(() => {
+  if (realDistanceKm.value != null) return `${realDistanceKm.value} km`
+  if (order.value?.distanceKm != null) return `${order.value.distanceKm} km`
+  return '—'
+})
+const displayEta = computed(() => {
+  if (realEta.value) return realEta.value
+  if (order.value?.etaMinutes) return `${order.value.etaMinutes} min`
+  return '—'
+})
+
+const storeIcon = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg>`
+const bikeIcon  = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg>`
+const homeIcon  = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>`
 
 const steps = [
   { label: 'Pedido Confirmado', icon: 'check' },
@@ -165,42 +238,111 @@ const steps = [
 
 async function fetchRoute(from, to) {
   try {
-    const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`)
+    const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
     const data = await res.json()
     const r    = data.routes[0]
     return { coords: r.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: r.distance, duration: r.duration }
-  } catch { return { coords: [from, to], distance: 0, duration: 0 } }
+  } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 } }
+}
+
+const geocodeCache = {}
+async function geocode(addr) {
+  if (!addr) return null
+  if (geocodeCache[addr]) return geocodeCache[addr]
+  try {
+    const res  = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(addr)}&format=json&limit=1&countrycodes=pt`, { headers: { 'Accept-Language': 'pt' } })
+    const data = await res.json()
+    if (data[0]) { const c = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) }; geocodeCache[addr] = c; return c }
+  } catch {}
+  return null
+}
+
+async function getCoords(entity) {
+  if (entity?.latitude && entity?.longitude) return { lat: entity.latitude, lng: entity.longitude }
+  const addr = [entity?.address, entity?.city, entity?.postalCode].filter(Boolean).join(', ')
+  return addr ? await geocode(addr) : null
 }
 
 onMounted(async () => {
-  if (!delivery.value) return
-  const d = delivery.value
-  const storeLL   = [d.store.lat,   d.store.lng]
-  const courierLL = [d.courier.lat, d.courier.lng]
-  const homeLL    = [d.dest.lat,    d.dest.lng]
+  try {
+    const res = await orderService.getOneDetailed(route.params.id)
+    order.value = res.data ?? res ?? null
+  } catch (e) {
+    console.error('Erro ao carregar encomenda:', e)
+  } finally {
+    loading.value = false
+  }
 
-  map = window.L.map('map-detalhe', { zoomControl: false }).setView([(storeLL[0]+homeLL[0])/2, (storeLL[1]+homeLL[1])/2], 13)
+  if (!order.value) return
+  const o = order.value
+
+  const storeCoords   = o.store          ? await getCoords(o.store)          : null
+  const destCoords    = o.deliveryAddress ? await getCoords(o.deliveryAddress) : null
+  const courierCoords = o.courier?.latitude && o.courier?.longitude
+    ? { lat: o.courier.latitude, lng: o.courier.longitude }
+    : null
+
+  if (!storeCoords && !destCoords) return
+
+  const center = storeCoords && destCoords
+    ? [(storeCoords.lat + destCoords.lat) / 2, (storeCoords.lng + destCoords.lng) / 2]
+    : storeCoords ? [storeCoords.lat, storeCoords.lng] : [destCoords.lat, destCoords.lng]
+
+  map = window.L.map('map-detalhe', { zoomControl: false }).setView(center, 13)
   window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
 
-  const mkIcon = (bg, stroke, size, svgPath) => window.L.divIcon({ className: '', html: `<div style="width:${size}px;height:${size}px;background:${bg};border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.25);border:3px solid #1C1510;">${svgPath}</div>`, iconSize: [size,size], iconAnchor: [size/2,size/2] })
+  const mkIcon = (bg, size, svgPath) => window.L.divIcon({
+    className: '',
+    html: `<div style="width:${size}px;height:${size}px;background:${bg};border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.25);border:3px solid #1C1510;">${svgPath}</div>`,
+    iconSize: [size, size], iconAnchor: [size / 2, size / 2]
+  })
 
-  window.L.marker(storeLL,   { icon: mkIcon('#fff','#1C1510',36,`<svg width="16" height="16" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg>`) }).addTo(map).bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">${d.store.name}</div>`, { permanent:true, direction:'bottom', offset:[0,10], className:'leaflet-tooltip-clean' })
-  window.L.marker(courierLL, { icon: mkIcon('#1C1510','#EACFA8',44,`<svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg>`) }).addTo(map).bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">${d.courier.name} · ${d.status}</div>`, { permanent:true, direction:'top', offset:[0,-26], className:'leaflet-tooltip-clean' })
-  window.L.marker(homeLL,    { icon: mkIcon('#fff','#1C1510',36,`<svg width="16" height="16" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>`) }).addTo(map).bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">Destino</div>`, { permanent:true, direction:'bottom', offset:[0,10], className:'leaflet-tooltip-clean' })
+  if (storeCoords) {
+    window.L.marker([storeCoords.lat, storeCoords.lng], { icon: mkIcon('#fff', 36, `<svg width="16" height="16" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg>`) })
+      .addTo(map)
+      .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">${o.store.name}</div>`,
+        { permanent: true, direction: 'bottom', offset: [0, 10], className: 'leaflet-tooltip-clean' })
+  }
 
-  let r1, r2
-  if (d.status === 'Em Trânsito') {
-    ;[r1, r2] = await Promise.all([fetchRoute(storeLL, courierLL), fetchRoute(courierLL, homeLL)])
-    window.L.polyline(r1.coords, { color:'#9C7F59', weight:4, opacity:0.6 }).addTo(map)
-    window.L.polyline(r2.coords, { color:'#1C1510', weight:4, opacity:0.9 }).addTo(map)
-    realDistanceKm.value = parseFloat(((r1.distance+r2.distance)/1000).toFixed(1))
-    realEta.value = `${Math.ceil(r2.duration/60)} min`
-  } else {
-    ;[r1, r2] = await Promise.all([fetchRoute(courierLL, storeLL), fetchRoute(storeLL, homeLL)])
-    window.L.polyline(r1.coords, { color:'#1C1510', weight:4, opacity:0.9 }).addTo(map)
-    window.L.polyline(r2.coords, { color:'#9C7F59', weight:4, opacity:0.6 }).addTo(map)
-    realDistanceKm.value = parseFloat(((r1.distance+r2.distance)/1000).toFixed(1))
-    realEta.value = `${Math.ceil((r1.duration+r2.duration)/60)} min`
+  if (courierCoords) {
+    window.L.marker([courierCoords.lat, courierCoords.lng], { icon: mkIcon('#1C1510', 44, `<svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg>`) })
+      .addTo(map)
+      .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">${courierName.value} · ${statusLabel.value}</div>`,
+        { permanent: true, direction: 'top', offset: [0, -26], className: 'leaflet-tooltip-clean' })
+  }
+
+  if (destCoords) {
+    window.L.marker([destCoords.lat, destCoords.lng], { icon: mkIcon('#fff', 36, `<svg width="16" height="16" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>`) })
+      .addTo(map)
+      .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">Destino</div>`,
+        { permanent: true, direction: 'bottom', offset: [0, 10], className: 'leaflet-tooltip-clean' })
+  }
+
+  if (storeCoords && destCoords && courierCoords) {
+    let r1, r2
+    if (o.orderStatus === 'em_transito') {
+      ;[r1, r2] = await Promise.all([fetchRoute(storeCoords, courierCoords), fetchRoute(courierCoords, destCoords)])
+      window.L.polyline(r1.coords, { color: '#9C7F59', weight: 4, opacity: 0.6 }).addTo(map)
+      window.L.polyline(r2.coords, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
+      realDistanceKm.value = parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1))
+      realEta.value = `${Math.ceil(r2.duration / 60)} min`
+    } else if (o.orderStatus === 'em_recolha') {
+      ;[r1, r2] = await Promise.all([fetchRoute(courierCoords, storeCoords), fetchRoute(storeCoords, destCoords)])
+      window.L.polyline(r1.coords, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
+      window.L.polyline(r2.coords, { color: '#9C7F59', weight: 4, opacity: 0.6 }).addTo(map)
+      realDistanceKm.value = parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1))
+      realEta.value = `${Math.ceil((r1.duration + r2.duration) / 60)} min`
+    } else {
+      const r = await fetchRoute(storeCoords, destCoords)
+      window.L.polyline(r.coords, { color: '#1C1510', weight: 4, opacity: 0.7 }).addTo(map)
+      realDistanceKm.value = parseFloat((r.distance / 1000).toFixed(1))
+      realEta.value = `${Math.ceil(r.duration / 60)} min`
+    }
+  } else if (storeCoords && destCoords) {
+    const r = await fetchRoute(storeCoords, destCoords)
+    window.L.polyline(r.coords, { color: '#1C1510', weight: 4, opacity: 0.7 }).addTo(map)
+    realDistanceKm.value = parseFloat((r.distance / 1000).toFixed(1))
+    realEta.value = `${Math.ceil(r.duration / 60)} min`
   }
 })
 onUnmounted(() => { if (map) { map.remove(); map = null } })

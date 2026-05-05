@@ -518,7 +518,10 @@ export interface ApiCourierProfileCourierProfile
   };
   attributes: {
     avatar: Schema.Attribute.Media<'images'>;
-    avgDeliveryTime: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    courierStatus: Schema.Attribute.Enumeration<
+      ['disponivel', 'ocupado', 'offline']
+    > &
+      Schema.Attribute.DefaultTo<'offline'>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -533,8 +536,6 @@ export interface ApiCourierProfileCourierProfile
     phone: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     rating: Schema.Attribute.Decimal & Schema.Attribute.DefaultTo<5>;
-    status: Schema.Attribute.Enumeration<['disponivel', 'ocupado', 'offline']> &
-      Schema.Attribute.DefaultTo<'offline'>;
     totalDeliveries: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -544,8 +545,6 @@ export interface ApiCourierProfileCourierProfile
       'plugin::users-permissions.user'
     >;
     vehicle: Schema.Attribute.String;
-    vehicleType: Schema.Attribute.Enumeration<['bike', 'moto', 'car', 'van']> &
-      Schema.Attribute.DefaultTo<'moto'>;
   };
 }
 

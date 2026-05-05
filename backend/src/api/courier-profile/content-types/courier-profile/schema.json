@@ -1,60 +1,57 @@
 {
-    "kind": "collectionType",
-    "collectionName": "courier_profiles",
-    "info": {
-        "singularName": "courier-profile",
-        "pluralName": "courier-profiles",
-        "displayName": "Courier Profile (Estafeta)"
+  "kind": "collectionType",
+  "collectionName": "courier_profiles",
+  "info": {
+    "singularName": "courier-profile",
+    "pluralName": "courier-profiles",
+    "displayName": "Courier Profile (Estafeta)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "user": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user"
     },
-    "options": {
-        "draftAndPublish": false
+    "phone": {
+      "type": "string"
     },
-    "pluginOptions": {},
-    "attributes": {
-        "user": {
-            "type": "relation",
-            "relation": "oneToOne",
-            "target": "plugin::users-permissions.user"
-        },
-        "phone": {
-            "type": "string"
-        },
-        "vehicle": {
-            "type": "string"
-        },
-        "vehicleType": {
-            "type": "enumeration",
-            "enum": ["bike", "moto", "car", "van"],
-            "default": "moto"
-        },
-        "avatar": {
-            "type": "media",
-            "multiple": false,
-            "required": false,
-            "allowedTypes": ["images"]
-        },
-        "status": {
-            "type": "enumeration",
-            "enum": ["disponivel", "ocupado", "offline"],
-            "default": "offline"
-        },
-        "rating": {
-            "type": "decimal",
-            "default": 5.0
-        },
-        "totalDeliveries": {
-            "type": "integer",
-            "default": 0
-        },
-        "avgDeliveryTime": {
-            "type": "integer",
-            "default": 0
-        },
-        "latitude": {
-            "type": "decimal"
-        },
-        "longitude": {
-            "type": "decimal"
-        }
+    "vehicle": {
+      "type": "string"
+    },
+    "avatar": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "courierStatus": {
+      "type": "enumeration",
+      "default": "offline",
+      "enum": [
+        "disponivel",
+        "ocupado",
+        "offline"
+      ]
+    },
+    "rating": {
+      "type": "decimal",
+      "default": 5
+    },
+    "totalDeliveries": {
+      "type": "integer",
+      "default": 0
+    },
+    "latitude": {
+      "type": "decimal"
+    },
+    "longitude": {
+      "type": "decimal"
     }
+  }
 }
