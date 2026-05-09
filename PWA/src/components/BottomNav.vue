@@ -40,6 +40,7 @@ defineProps({
 .bottom-nav {
   position: fixed;
   bottom: 0;
+  left: 0;
   width: 100%;
   max-width: 430px;
   background-color: #FFFFFF;
@@ -49,6 +50,13 @@ defineProps({
   align-items: center;
   padding: 16px 0 24px;
   z-index: 100;
+}
+
+@media (min-width: 431px) {
+  .bottom-nav {
+    left: 50%;
+    transform: translateX(-50%);
+  }
 }
 
 .nav-item {

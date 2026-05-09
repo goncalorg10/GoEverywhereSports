@@ -1,399 +1,625 @@
 <template>
-  <div class="delivery-detail-view">
-    <!-- Header Fixo -->
+  <div class="detail-view">
+
     <header class="detail-header">
-      <button @click="goBack" class="btn-back">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2C1A0E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12H5"/>
-          <polyline points="12 19 5 12 12 5"/>
+      <button class="btn-back" @click="router.go(-1)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/>
         </svg>
       </button>
       <h1 class="header-title">Detalhes da Entrega</h1>
-      <div class="header-right-spacer"></div>
+      <div style="width:44px"></div>
     </header>
 
-    <!-- Conteúdo Scrollável -->
     <main class="main-content">
-      <!-- Card de Informação do Pedido -->
-      <div class="info-card">
-        <div class="card-top-row">
-          <span class="order-id">PEDIDO #{{ order.id }}</span>
-          <span class="status-badge">
-            <span class="dot"></span> {{ order.status }}
+
+      <div v-if="loading" class="empty-state"><p>A carregar…</p></div>
+
+      <template v-else-if="order">
+
+        <!-- Top row: order num + status -->
+        <div class="top-row">
+          <span class="order-num">#{{ order.orderNumber }}</span>
+          <span class="status-pill" :class="`status-pill--${order.orderStatus}`">
+            <span class="status-dot"></span>
+            {{ STATUS_LABELS[order.orderStatus] ?? order.orderStatus }}
           </span>
         </div>
 
-        <div class="divider"></div>
+        <!-- Info card -->
+        <div class="info-card">
 
-        <!-- Linha 1: Loja -->
-        <div class="info-row">
-          <div class="icon-circle">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cor-texto-principal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2v0a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12v0a2 2 0 0 1-2-2V7"/>
-            </svg>
+          <!-- Store -->
+          <div class="info-row">
+            <div class="icon-wrap">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/>
+              </svg>
+            </div>
+            <div class="row-text">
+              <span class="row-label">Loja</span>
+              <span class="row-val">{{ order.store?.name ?? '—' }}</span>
+              <span class="row-sub">{{ order.store?.address ?? '—' }}</span>
+            </div>
           </div>
-          <div class="row-texts">
-            <p class="title-text">{{ order.loja.nome }}</p>
-            <p class="subtitle-text">{{ order.loja.morada }}</p>
+
+          <div class="divider"></div>
+
+          <!-- Destination -->
+          <div class="info-row">
+            <div class="icon-wrap icon-wrap--dest">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 01-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0116 0"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+            </div>
+            <div class="row-text">
+              <span class="row-label">Destino</span>
+              <span class="row-val">{{ destAddress }}</span>
+              <span class="row-sub" v-if="order.user">{{ order.user.username ?? order.user.email }}</span>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Items -->
+          <div class="items-section">
+            <span class="row-label">Artigos</span>
+            <div class="items-list">
+              <div class="item-row" v-for="(item, i) in order.items" :key="i">
+                <span class="item-qty">{{ item.quantity }}×</span>
+                <span class="item-name">{{ item.product?.name ?? '—' }}</span>
+              </div>
+              <div v-if="!order.items?.length" class="item-row">
+                <span class="item-name item-name--empty">Sem artigos</span>
+              </div>
+            </div>
+            <div v-if="order.total != null" class="order-total">
+              <span class="total-label">Total</span>
+              <span class="total-val">€{{ order.total.toFixed(2) }}</span>
+            </div>
           </div>
         </div>
 
-        <div class="divider"></div>
-
-        <!-- Linha 2: Destino -->
-        <div class="info-row">
-          <div class="icon-circle">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cor-texto-principal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
-              <circle cx="12" cy="10" r="3"/>
-            </svg>
-          </div>
-          <div class="row-texts">
-            <p class="title-text">{{ order.destino.rua }}</p>
-            <p class="subtitle-text">{{ order.destino.complemento }}</p>
+        <!-- Map -->
+        <div class="map-area">
+          <div id="map-detail" style="width:100%;height:100%;"></div>
+          <div class="eta-pill" v-if="order.etaMinutes || order.distanceKm">
+            <span v-if="order.distanceKm">{{ order.distanceKm }} km</span>
+            <span v-if="order.distanceKm && order.etaMinutes"> · </span>
+            <span v-if="order.etaMinutes">{{ order.etaMinutes }} min</span>
           </div>
         </div>
 
-        <div class="divider"></div>
-
-        <!-- Linha 3: Produto -->
-        <div class="info-row">
-          <div class="icon-circle">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cor-texto-principal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-              <polyline points="3.29 7 12 12 20.71 7"></polyline>
-              <line x1="12" y1="22" x2="12" y2="12"></line>
-            </svg>
-          </div>
-          <div class="row-texts">
-            <p class="title-text">{{ order.produto.nome }}</p>
-            <p class="subtitle-text">{{ order.produto.detalhe }}</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Mapa -->
-      <div class="map-area">
-        <div id="map-detail" style="width:100%;height:100%;"></div>
-        <div class="eta-pill">
-          {{ order.distancia }} • {{ order.tempo }}
-        </div>
-      </div>
+      </template>
     </main>
 
-    <!-- Botões de Ação Fixos -->
-    <div class="action-buttons-wrapper">
-      <button class="btn-primary-action" @click="startDelivery">Iniciar Entrega</button>
-      <button class="btn-secondary-action" @click="contactClient">Contactar Cliente</button>
+    <!-- Action bar -->
+    <div class="action-bar" v-if="order && !loading">
+      <button class="btn-primary" :disabled="actionLoading" @click="doAction">
+        {{ actionLoading ? 'A processar…' : actionLabel }}
+        <svg v-if="!actionLoading" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+        </svg>
+      </button>
+      <button class="btn-nav" @click="openNavigation" title="Navegar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+      </button>
     </div>
 
-    <!-- Menu Inferior -->
     <BottomNav active="entregas" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
+import { orderService } from '../services/api'
 
+const route  = useRoute()
 const router = useRouter()
 
-// Mock de dados locais
-const order = ref({
-  id: '8492',
-  status: 'Pronto a recolher',
-  loja: { nome: 'DECATHLON', morada: 'Rua Garrett 12, Lisboa' },
-  destino: { rua: 'Av. Liberdade 190', complemento: 'Apartamento 4C • Destino' },
-  produto: { nome: 'Sapatilhas Running', detalhe: 'Tamanho 42 • Caixa Média' },
-  distancia: '2.4 km',
-  tempo: '8 min'
+const STATUS_LABELS = {
+  atribuido:   'Atribuída',
+  em_recolha:  'Em Recolha',
+  em_transito: 'Em Trânsito',
+  entregue:    'Entregue'
+}
+
+const STATUS_TRANSITIONS = {
+  atribuido:   'em_recolha',
+  em_recolha:  'em_transito',
+  em_transito: 'entregue'
+}
+
+const order        = ref(null)
+const loading      = ref(true)
+const actionLoading = ref(false)
+let map = null
+
+const destAddress = computed(() => {
+  const a = order.value?.deliveryAddress
+  if (!a) return '—'
+  return [a.address, a.city, a.postalCode].filter(Boolean).join(', ')
 })
 
-const goBack = () => {
-  router.go(-1)
+const actionLabel = computed(() => {
+  const s = order.value?.orderStatus
+  if (s === 'atribuido')   return 'Iniciar Recolha'
+  if (s === 'em_recolha')  return 'Confirmar Recolha'
+  if (s === 'em_transito') return 'Confirmar Entrega'
+  return '—'
+})
+
+async function doAction() {
+  if (!order.value) return
+  const nextStatus = STATUS_TRANSITIONS[order.value.orderStatus]
+  if (!nextStatus) return
+
+  actionLoading.value = true
+  try {
+    await orderService.updateStatus(order.value.documentId, nextStatus)
+    order.value = { ...order.value, orderStatus: nextStatus }
+
+    if (nextStatus === 'em_recolha') {
+      router.push({ name: 'navigate-store', query: {
+        storeName:    order.value.store?.name,
+        storeAddress: order.value.store?.address,
+        storeLat:     order.value.store?.latitude,
+        storeLng:     order.value.store?.longitude,
+        deliveryId:   order.value.documentId,
+        clientName:   order.value.user?.username ?? order.value.user?.email,
+        destAddress:  destAddress.value,
+        destLat:      order.value.deliveryAddress?.latitude,
+        destLng:      order.value.deliveryAddress?.longitude
+      }})
+    } else if (nextStatus === 'em_transito') {
+      router.push({ path: '/navigate-client', query: {
+        clientName:  order.value.user?.username ?? order.value.user?.email,
+        destAddress: destAddress.value,
+        destLat:     order.value.deliveryAddress?.latitude,
+        destLng:     order.value.deliveryAddress?.longitude,
+        deliveryId:  order.value.documentId
+      }})
+    } else if (nextStatus === 'entregue') {
+      router.push('/deliveries')
+    }
+  } catch (e) {
+    console.error('Erro ao atualizar estado:', e)
+  } finally {
+    actionLoading.value = false
+  }
 }
 
-const startDelivery = () => {
-  router.push('/update-status')
+function openNavigation() {
+  const s = order.value?.orderStatus
+  if (s === 'atribuido' || s === 'em_recolha') {
+    router.push({ name: 'navigate-store', query: {
+      storeName:    order.value.store?.name,
+      storeAddress: order.value.store?.address,
+      storeLat:     order.value.store?.latitude,
+      storeLng:     order.value.store?.longitude,
+      deliveryId:   order.value.documentId,
+      clientName:   order.value.user?.username ?? order.value.user?.email,
+      destAddress:  destAddress.value,
+      destLat:      order.value.deliveryAddress?.latitude,
+      destLng:      order.value.deliveryAddress?.longitude
+    }})
+  } else if (s === 'em_transito') {
+    router.push({ path: '/navigate-client', query: {
+      clientName:  order.value.user?.username ?? order.value.user?.email,
+      destAddress: destAddress.value,
+      destLat:     order.value.deliveryAddress?.latitude,
+      destLng:     order.value.deliveryAddress?.longitude,
+      deliveryId:  order.value.documentId
+    }})
+  }
 }
-
-const contactClient = () => {
-  router.push('/contact-client')
-}
-
-let map = null
 
 async function fetchRoute(from, to) {
   try {
     const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
     const data = await res.json()
-    const route = data.routes[0]
-    return { coords: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: route.distance, duration: route.duration }
-  } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 } }
+    return data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng])
+  } catch { return [[from.lat, from.lng], [to.lat, to.lng]] }
+}
+
+const _geocodeCache = {}
+async function geocode(addr) {
+  if (!addr) return null
+  if (_geocodeCache[addr]) return _geocodeCache[addr]
+  try {
+    const res  = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(addr)}&format=json&limit=1&countrycodes=pt`, { headers: { 'Accept-Language': 'pt' } })
+    const data = await res.json()
+    if (data[0]) {
+      const c = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) }
+      _geocodeCache[addr] = c
+      return c
+    }
+  } catch {}
+  return null
+}
+
+async function getCoords(entity) {
+  if (entity?.latitude && entity?.longitude) return { lat: entity.latitude, lng: entity.longitude }
+  const addr = [entity?.address, entity?.city, entity?.postalCode].filter(Boolean).join(', ')
+  return addr ? await geocode(addr) : null
 }
 
 onMounted(async () => {
-  if (!window.L) return
-  
-  const storeLL = { lat: 38.722, lng: -9.140 }
-  const courierLL = { lat: 38.710, lng: -9.155 }
-  const destLL = { lat: 38.726, lng: -9.145 }
+  try {
+    const res = await orderService.getOne(route.params.id)
+    order.value = res.data ?? res ?? null
+  } catch (e) {
+    console.error('Erro ao carregar entrega:', e)
+  } finally {
+    loading.value = false
+  }
 
-  map = window.L.map('map-detail', { 
-    zoomControl: false,
-    dragging: false,
-    touchZoom: false,
-    scrollWheelZoom: false,
-    doubleClickZoom: false,
-    boxZoom: false,
-    tap: false
-  }).setView([38.720, -9.147], 13)
+  if (!order.value || !window.L) return
+  const o = order.value
+
+  const storeCoords = o.store          ? await getCoords(o.store)          : null
+  const destCoords  = o.deliveryAddress ? await getCoords(o.deliveryAddress) : null
+
+  if (!storeCoords && !destCoords) return
+
+  const center = storeCoords ?? destCoords
+  map = window.L.map('map-detail', {
+    zoomControl: false, dragging: false, touchZoom: false,
+    scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, tap: false
+  }).setView([center.lat, center.lng], 14)
+
   window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
 
-  // Loja
-  window.L.marker([storeLL.lat, storeLL.lng], { icon: window.L.divIcon({
-    className: '',
-    html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="14" height="14" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
-    iconSize: [34, 34], iconAnchor: [17, 17]
-  })}).addTo(map).bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">${order.value.loja.nome}</div>`, { permanent:true, direction:'bottom', offset:[0,10], className:'leaflet-tooltip-clean' })
+  if (storeCoords) {
+    window.L.marker([storeCoords.lat, storeCoords.lng], {
+      icon: window.L.divIcon({
+        className: '',
+        html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2.5px solid #2C1A0E;"><svg width="14" height="14" fill="none" stroke="#2C1A0E" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
+        iconSize: [34, 34], iconAnchor: [17, 17]
+      })
+    }).addTo(map).bindTooltip(
+      `<div style="background:#2C1A0E;color:#EACFA8;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;white-space:nowrap;">${o.store?.name ?? 'Loja'}</div>`,
+      { permanent: true, direction: 'bottom', offset: [0, 12], className: 'leaflet-tooltip-clean' }
+    )
+  }
 
-  // Estafeta
-  window.L.marker([courierLL.lat, courierLL.lng], { icon: window.L.divIcon({
-    className: '',
-    html: `<div style="width:44px;height:44px;background:#1C1510;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:3px solid #fff;"><svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg></div>`,
-    iconSize: [44, 44], iconAnchor: [22, 22]
-  })}).addTo(map).bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;">Estafeta</div>`, { permanent:true, direction:'top', offset:[0,-26], className:'leaflet-tooltip-clean' })
+  if (destCoords) {
+    window.L.marker([destCoords.lat, destCoords.lng], {
+      icon: window.L.divIcon({
+        className: '',
+        html: `<div style="width:34px;height:34px;background:#2C1A0E;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.3);border:2.5px solid #fff;"><svg width="14" height="14" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>`,
+        iconSize: [34, 34], iconAnchor: [17, 17]
+      })
+    }).addTo(map).bindTooltip(
+      `<div style="background:#2C1A0E;color:#EACFA8;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;white-space:nowrap;">Destino</div>`,
+      { permanent: true, direction: 'top', offset: [0, -12], className: 'leaflet-tooltip-clean' }
+    )
+  }
 
-  // Destino
-  window.L.marker([destLL.lat, destLL.lng], { icon: window.L.divIcon({
-    className: '',
-    html: `<div style="width:32px;height:32px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>`,
-    iconSize: [32, 32], iconAnchor: [16, 16]
-  })}).addTo(map).bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">Destino</div>`, { permanent:true, direction:'bottom', offset:[0,10], className:'leaflet-tooltip-clean' })
-
-  // Rotas
-  const r1 = await fetchRoute(courierLL, storeLL)
-  const r2 = await fetchRoute(storeLL, destLL)
-  
-  window.L.polyline(r1.coords, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
-  window.L.polyline(r2.coords, { color: '#9C7F59', weight: 4, opacity: 0.45 }).addTo(map)
-  try { map.fitBounds(window.L.polyline([...r1.coords, ...r2.coords]).getBounds(), { padding: [30, 30] }) } catch {}
+  if (storeCoords && destCoords) {
+    const routeCoords = await fetchRoute(storeCoords, destCoords)
+    window.L.polyline(routeCoords, { color: '#2C1A0E', weight: 4, opacity: 0.75 }).addTo(map)
+    try { map.fitBounds(window.L.polyline(routeCoords).getBounds(), { padding: [44, 44] }) } catch {}
+  } else {
+    const single = storeCoords ?? destCoords
+    map.setView([single.lat, single.lng], 15)
+  }
 })
 
-onUnmounted(() => { if (map) { map.remove(); map = null } })
+onBeforeUnmount(() => { if (map) { map.remove(); map = null } })
 </script>
 
 <style scoped>
-.delivery-detail-view {
+.detail-view {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background-color: var(--cor-fundo);
+  background: var(--cor-fundo);
+  padding-bottom: 160px;
 }
 
+/* ── Header ─────────────────────────────────────────────── */
 .detail-header {
   position: sticky;
   top: 0;
-  background-color: var(--cor-fundo);
-  padding: 16px 24px;
+  background: var(--cor-fundo);
+  padding: 52px 24px 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   z-index: 50;
 }
 
-.detail-header .btn-back {
-  padding: 0; /* script */
+.btn-back {
   width: 44px;
   height: 44px;
-  background-color: #FFFFFF;
+  background: #fff;
   border: none;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
   color: var(--cor-texto-principal);
-  transition: background-color 0.2s;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  flex-shrink: 0;
 }
 
-.detail-header .btn-back svg {
-  width: 22px;
-  height: 22px;
-}
-
-.detail-header .btn-back:hover {
-  background-color: #f9f9f9;
-}
-
-.detail-header .header-title {
-  font-size: 17px;
+.header-title {
+  font-size: 16px;
   font-weight: 800;
   color: var(--cor-texto-principal);
 }
 
-.detail-header .header-right-spacer {
-  width: 44px; /* mesmo tamanho do btn-back para manter o título perfeitamente centrado */
+/* ── Main ───────────────────────────────────────────────── */
+.main-content { padding: 8px 24px 0; }
+
+/* ── Empty ──────────────────────────────────────────────── */
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 24px;
+  color: var(--cor-texto-secundario);
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.main-content {
-  padding: 8px 24px 240px; /* padding grande para os botões e bottom nav não taparem conteúdo */
-}
-
-.info-card {
-  background-color: #D9D4CC;
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 24px;
-}
-
-.info-card .card-top-row {
+/* ── Top row ────────────────────────────────────────────── */
+.top-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
 }
 
-.info-card .card-top-row .order-id {
+.order-num {
   font-size: 13px;
   font-weight: 800;
   color: var(--cor-texto-secundario);
+  letter-spacing: 0.5px;
 }
 
-.info-card .card-top-row .status-badge {
-  background-color: #E8F5E9;
-  color: #2E7D32;
-  padding: 6px 14px;
-  border-radius: 50px;
-  font-size: 13px;
-  font-weight: 800;
+.status-pill {
   display: flex;
   align-items: center;
   gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: #F0EDE8;
+  color: var(--cor-texto-secundario);
 }
 
-.info-card .card-top-row .status-badge .dot {
+.status-pill--em_recolha,
+.status-pill--em_transito {
+  background: var(--cor-primaria);
+  color: #EACFA8;
+}
+
+.status-dot {
   width: 6px;
   height: 6px;
-  background-color: #2E7D32;
   border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
 }
 
-.info-card .divider {
-  height: 1px;
-  background-color: rgba(26, 18, 8, 0.08); /* linha sutil na cor escura */
-  margin: 16px 0;
+/* ── Info card ──────────────────────────────────────────── */
+.info-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
 }
 
-.info-card .info-row {
+.info-row {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  align-items: flex-start;
+  gap: 14px;
 }
 
-.info-card .info-row .icon-circle {
-  width: 44px;
-  height: 44px;
-  background-color: #F0EDE8;
+.icon-wrap {
+  width: 42px;
+  height: 42px;
+  background: #F0EDE8;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  color: var(--cor-texto-principal);
 }
 
-.info-card .info-row .row-texts .title-text {
-  font-size: 15px;
+.icon-wrap--dest {
+  background: var(--cor-primaria);
+  color: #EACFA8;
+}
+
+.row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.row-label {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #A39B91;
+}
+
+.row-val {
+  font-size: 14px;
   font-weight: 800;
   color: var(--cor-texto-principal);
-  margin-bottom: 4px;
+  line-height: 1.3;
 }
 
-.info-card .info-row .row-texts .subtitle-text {
-  font-size: 13px;
+.row-sub {
+  font-size: 12px;
   color: var(--cor-texto-secundario);
+  line-height: 1.4;
 }
 
+.divider {
+  height: 1px;
+  background: rgba(26,18,8,0.06);
+  margin: 16px 0;
+}
+
+/* ── Items ──────────────────────────────────────────────── */
+.items-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.item-qty {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--cor-texto-secundario);
+  min-width: 24px;
+}
+
+.item-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cor-texto-principal);
+}
+
+.item-name--empty { color: var(--cor-texto-secundario); }
+
+.order-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(26,18,8,0.06);
+}
+
+.total-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #A39B91;
+}
+
+.total-val {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--cor-texto-principal);
+}
+
+/* ── Map ────────────────────────────────────────────────── */
 .map-area {
   position: relative;
-  height: 220px;
-  border-radius: 16px;
+  height: 200px;
+  border-radius: 20px;
   overflow: hidden;
-  background-color: #C8D8E4;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
-  z-index: 1; /* Isto impede que os mapas do Leaflet sobreponham os botões de ação */
+  background: #C8D8E4;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  z-index: 1;
+  margin-bottom: 16px;
 }
 
-.map-area .eta-pill {
+.eta-pill {
   position: absolute;
-  bottom: 16px;
-  right: 16px;
-  background-color: #FFFFFF;
+  bottom: 12px;
+  right: 12px;
+  background: #fff;
   color: var(--cor-texto-principal);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  padding: 8px 16px;
-  border-radius: 50px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  padding: 7px 14px;
+  border-radius: 99px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  z-index: 2;
 }
 
-.action-buttons-wrapper {
+/* ── Action bar ─────────────────────────────────────────── */
+.action-bar {
   position: fixed;
-  bottom: 82px; /* Acima do BottomNav */
+  bottom: 82px;
   left: 0;
   width: 100%;
   max-width: 430px;
-  background-color: #FFFFFF;
-  padding: 32px 24px 24px;
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
-  box-shadow: 0 -4px 24px rgba(0,0,0,0.04);
+  background: #fff;
+  padding: 20px 24px;
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  box-shadow: 0 -4px 24px rgba(0,0,0,0.06);
   display: flex;
-  flex-direction: column;
   gap: 12px;
   z-index: 90;
 }
 
-.action-buttons-wrapper .btn-primary-action {
-  background-color: var(--cor-primaria);
-  color: #FFFFFF;
-  border: none;
-  border-radius: 50px;
-  width: 100%;
-  padding: 18px;
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.action-buttons-wrapper .btn-primary-action:hover {
-  background-color: #1a0f08;
-}
-
-.action-buttons-wrapper .btn-secondary-action {
-  background-color: transparent;
-  color: var(--cor-texto-principal);
-  border: 1px solid rgba(26, 18, 8, 0.2);
-  border-radius: 50px;
-  width: 100%;
-  padding: 17px; /* -1px do border */
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.action-buttons-wrapper .btn-secondary-action:hover {
-  background-color: #F0EDE8;
-}
-
 @media (min-width: 431px) {
-  .action-buttons-wrapper {
+  .action-bar {
     left: 50%;
     transform: translateX(-50%);
   }
 }
+
+.btn-primary {
+  flex: 1;
+  background: var(--cor-primaria);
+  color: #EACFA8;
+  border: none;
+  border-radius: 50px;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 16px 20px;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.2s;
+}
+
+.btn-primary:hover:not(:disabled) { background: #1a0f08; }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-nav {
+  width: 52px;
+  height: 52px;
+  background: #F0EDE8;
+  border: none;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cor-primaria);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+
+.btn-nav:hover { background: #E2DDD5; }
 </style>

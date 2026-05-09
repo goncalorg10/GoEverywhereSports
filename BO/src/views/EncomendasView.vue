@@ -109,12 +109,13 @@
               <th class="text-center">Prioridade</th>
               <th>Estado</th>
               <th>Valor</th>
+              <th>Estafeta</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="activeOrders.length === 0">
-              <td colspan="7" class="empty-row">Nenhuma entrega em curso.</td>
+              <td colspan="8" class="empty-row">Nenhuma entrega em curso.</td>
             </tr>
             <tr v-for="o in activeOrders" :key="o.id">
               <td class="text-center td-bold">#{{ o.orderNumber }}</td>
@@ -134,6 +135,19 @@
                 </div>
               </td>
               <td class="td-bold">€{{ o.total?.toFixed(2) ?? '—' }}</td>
+              <td>
+                <template v-if="o.courier?.user">
+                  <div class="courier-cell">
+                    <img v-if="o.courier.avatar?.url" :src="`http://localhost:1337${o.courier.avatar.url}`" class="courier-av-img" />
+                    <div v-else class="courier-av-initials">{{ courierInitials(o.courier) }}</div>
+                    <span class="td-semi">{{ o.courier.user.username ?? o.courier.user.email }}</span>
+                  </div>
+                </template>
+                <button v-else-if="o.orderStatus === 'confirmado'" class="btn-assign" @click.stop="openAssign(o)">
+                  + Atribuir
+                </button>
+                <span v-else class="td-muted">—</span>
+              </td>
               <td class="text-right">
                 <router-link :to="`/encomendas/${o.documentId}`" class="link-arrow">
                   <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
@@ -183,12 +197,52 @@
       </div>
     </section>
 
+    <!-- Modal: Atribuir Estafeta -->
+    <div v-if="assignModal" class="assign-overlay" @click.self="closeAssign">
+      <div class="assign-panel">
+        <div class="assign-panel-header">
+          <span class="assign-panel-title">Atribuir Estafeta — #{{ assignModal.orderNumber }}</span>
+          <button class="assign-close" @click="closeAssign">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="assign-list">
+          <div v-if="couriers.length === 0" class="assign-empty">Nenhum estafeta encontrado.</div>
+          <button v-for="c in sortedCouriers" :key="c.documentId"
+            class="assign-courier-btn"
+            :class="{
+              'assign-courier-btn--selected': assigningCourierId === c.documentId,
+              'assign-courier-btn--disabled': c.courierStatus !== 'disponivel'
+            }"
+            :disabled="c.courierStatus !== 'disponivel'"
+            @click="assigningCourierId = c.documentId">
+            <div class="assign-av-wrap">
+              <img v-if="c.avatar?.url" :src="`http://localhost:1337${c.avatar.url}`" class="assign-av-img" :style="{ opacity: c.courierStatus !== 'disponivel' ? 0.4 : 1 }" />
+              <div v-else class="assign-av-initials" :style="{ opacity: c.courierStatus !== 'disponivel' ? 0.4 : 1 }">{{ courierInitials(c) }}</div>
+              <div class="assign-status-dot" :class="`assign-status-dot--${c.courierStatus}`"></div>
+            </div>
+            <div class="assign-courier-info">
+              <span class="assign-courier-name" :style="{ color: c.courierStatus !== 'disponivel' ? '#9ca3af' : '#111' }">{{ c.user?.username ?? c.user?.email }}</span>
+              <span class="assign-courier-status" :class="`assign-courier-status--${c.courierStatus}`">{{ { disponivel: 'Disponível', ocupado: 'Ocupado', offline: 'Offline' }[c.courierStatus] ?? c.courierStatus }}</span>
+            </div>
+            <svg v-if="assigningCourierId === c.documentId" class="assign-check" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+          </button>
+        </div>
+        <div class="assign-actions">
+          <button class="btn-assign-cancel" @click="closeAssign">Cancelar</button>
+          <button class="btn-assign-confirm" :disabled="!assigningCourierId || assigning" @click="doAssign">
+            {{ assigning ? 'A atribuir…' : 'Confirmar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref, computed, watch, nextTick } from 'vue'
-import { orderService } from '../services/api'
+import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue'
+import { orderService, courierService } from '../services/api'
 
 // ── Constants ─────────────────────────────────────────────
 const STATUS_LABELS = {
@@ -253,9 +307,52 @@ const loadingAction = ref(false)
 const pendingDistanceKm = ref(null)
 const pendingEta = ref(null)
 
+const couriers          = ref([])
+const assignModal       = ref(null)
+const assigningCourierId = ref(null)
+const assigning         = ref(false)
+
+const availableCouriers = computed(() =>
+  couriers.value.filter(c => c.courierStatus === 'disponivel')
+)
+
+const STATUS_ORDER = { disponivel: 0, ocupado: 1, offline: 2 }
+const sortedCouriers = computed(() =>
+  [...couriers.value].sort((a, b) => (STATUS_ORDER[a.courierStatus] ?? 3) - (STATUS_ORDER[b.courierStatus] ?? 3))
+)
+
+function openAssign(order) {
+  assignModal.value = order
+  assigningCourierId.value = null
+}
+
+function closeAssign() {
+  assignModal.value = null
+  assigningCourierId.value = null
+}
+
+async function doAssign() {
+  if (!assignModal.value || !assigningCourierId.value || assigning.value) return
+  assigning.value = true
+  try {
+    await orderService.assignCourier(assignModal.value.documentId, assigningCourierId.value)
+    closeAssign()
+    await fetchAll()
+  } catch (e) {
+    console.error('Erro ao atribuir estafeta:', e)
+  } finally {
+    assigning.value = false
+  }
+}
+
 const currentPending = computed(() => pendingOrders.value[currentPendingIdx.value] ?? null)
 
 // ── Helpers ───────────────────────────────────────────────
+function courierInitials(c) {
+  const name = c.user?.username ?? c.user?.email ?? '?'
+  return name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?'
+}
+
 function formatDate(dateStr) {
   if (!dateStr) return '—'
   const d = new Date(dateStr)
@@ -392,12 +489,13 @@ watch(currentPending, async (order) => {
 })
 
 onMounted(async () => {
-  await fetchAll()
+  const [, couriersRes] = await Promise.all([fetchAll(), courierService.getAll()])
+  couriers.value = couriersRes.data ?? []
   await nextTick()
   renderMap(currentPending.value)
 })
 
-onUnmounted(() => { if (map) { map.remove(); map = null } })
+onBeforeUnmount(() => { if (map) { map.remove(); map = null } })
 </script>
 
 <style scoped>
@@ -483,4 +581,47 @@ tbody td { padding: 1.25rem 1.5rem; }
 .history-right { display: flex; align-items: center; justify-content: flex-end; gap: 2.5rem; width: 50%; }
 .badge-done { background: #E4F4EC; color: #21895B; font-size: 0.5625rem; font-weight: 800; padding: 0.375rem 0.75rem; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; }
 .badge-cancelled { background: #FEE2E2; color: #dc2626; }
+
+/* Assign button */
+.btn-assign { background: #2D241C; color: #EACFA8; border: none; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.4rem 0.875rem; border-radius: 0.375rem; cursor: pointer; transition: all 0.15s; white-space: nowrap; box-shadow: 0 1px 4px rgba(45,36,28,0.25); }
+.btn-assign:hover { background: #111; color: #fff; }
+
+/* Assign modal */
+.assign-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.assign-panel { background: #fff; border-radius: 1.25rem; width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); overflow: hidden; }
+.assign-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.5rem; border-bottom: 1px solid #f3f4f6; }
+.assign-panel-title { font-size: 0.875rem; font-weight: 800; color: #111; }
+.assign-close { background: #f3f4f6; border: none; border-radius: 0.5rem; padding: 0.375rem; cursor: pointer; color: #6b7280; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+.assign-close:hover { background: #e5e7eb; }
+.assign-list { padding: 0.75rem; display: flex; flex-direction: column; gap: 0.375rem; max-height: 280px; overflow-y: auto; }
+.assign-empty { padding: 1.5rem; text-align: center; color: #9ca3af; font-size: 0.875rem; font-weight: 600; }
+.assign-courier-btn { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem 1rem; border-radius: 0.75rem; border: 1.5px solid transparent; background: #f9fafb; cursor: pointer; text-align: left; transition: all 0.15s; }
+.assign-courier-btn:hover:not(:disabled) { background: #FDFAF6; border-color: #e5e7eb; }
+.assign-courier-btn--selected { background: #FBF8F4; border-color: #2D241C; }
+.assign-courier-btn--disabled { cursor: not-allowed; opacity: 0.75; }
+.assign-av-wrap { position: relative; flex-shrink: 0; }
+.assign-av-img { width: 2rem; height: 2rem; border-radius: 50%; object-fit: cover; border: 1px solid #e5e7eb; display: block; }
+.assign-av-initials { width: 2rem; height: 2rem; border-radius: 50%; background: #2D241C; color: #EACFA8; font-size: 0.5625rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.assign-status-dot { position: absolute; bottom: -1px; right: -1px; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1.5px solid #fff; }
+.assign-status-dot--disponivel { background: #21895B; }
+.assign-status-dot--ocupado    { background: #B02828; }
+.assign-status-dot--offline    { background: #9ca3af; }
+.assign-courier-info { display: flex; flex-direction: column; gap: 0.125rem; flex: 1; }
+.assign-courier-name { font-size: 0.875rem; font-weight: 700; }
+.assign-courier-status { font-size: 0.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+.assign-courier-status--disponivel { color: #21895B; }
+.assign-courier-status--ocupado    { color: #B02828; }
+.assign-courier-status--offline    { color: #9ca3af; }
+.assign-check { color: #2D241C; flex-shrink: 0; }
+.assign-actions { display: flex; gap: 0.75rem; justify-content: flex-end; padding: 1rem 1.5rem; border-top: 1px solid #f3f4f6; }
+.btn-assign-cancel { padding: 0.625rem 1.25rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.75rem; font-weight: 700; color: #6b7280; background: #fff; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+.btn-assign-cancel:hover { background: #f9fafb; }
+.btn-assign-confirm { padding: 0.625rem 1.5rem; background: #2D241C; color: #fff; border: none; border-radius: 0.75rem; font-size: 0.75rem; font-weight: 800; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+.btn-assign-confirm:hover:not(:disabled) { background: #111; }
+.btn-assign-confirm:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Courier cell */
+.courier-cell { display: flex; align-items: center; gap: 0.625rem; }
+.courier-av-img { width: 1.75rem; height: 1.75rem; border-radius: 50%; object-fit: cover; border: 1px solid #e5e7eb; flex-shrink: 0; }
+.courier-av-initials { width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #2D241C; color: #EACFA8; font-size: 0.5rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; letter-spacing: 0.05em; }
 </style>

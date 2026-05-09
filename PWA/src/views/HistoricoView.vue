@@ -1,35 +1,61 @@
 <template>
-  <div class="historico-container">
-    <header class="header">
-      <h1 class="header-title">HISTÓRICO</h1>
+  <div class="historico-view">
+
+    <header class="app-header">
+      <div class="header-content">
+        <div class="user-info">
+          <p class="greeting">Histórico</p>
+          <h1 class="page-title">Entregas</h1>
+        </div>
+      </div>
     </header>
 
-    <main class="content-scroll">
-      <div class="deliveries-list">
-        <div 
-          v-for="(delivery, index) in deliveries" 
-          :key="index" 
-          class="delivery-card"
-          @click="onDeliveryClick(delivery)"
-        >
-          <div class="card-header">
-            <span class="datetime">{{ delivery.date }}</span>
+    <main class="main-content">
+
+      <!-- Loading -->
+      <div v-if="loading" class="empty-state">
+        <p>A carregar histórico…</p>
+      </div>
+
+      <!-- Empty -->
+      <div v-else-if="orders.length === 0" class="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
+        </svg>
+        <p>Sem entregas concluídas.</p>
+      </div>
+
+      <!-- List -->
+      <div v-else class="orders-list">
+        <div class="delivery-card" v-for="o in orders" :key="o.documentId">
+          <div class="card-date">{{ formatDate(o.updatedAt) }}</div>
+
+          <div class="card-body">
+            <div class="card-left">
+              <span class="store-name">{{ o.store?.name ?? '—' }}</span>
+              <span class="store-addr">{{ o.store?.address ?? '—' }}</span>
+            </div>
+            <div class="card-right">
+              <span class="order-total" v-if="o.total != null">€{{ o.total.toFixed(2) }}</span>
+            </div>
           </div>
-          
-          <div class="store-info">
-            <span class="store-name">{{ delivery.storeName }}</span>
-            <span class="store-address">{{ delivery.storeAddress }}</span>
+
+          <div class="card-items" v-if="o.items?.length">
+            <span class="item-chip" v-for="(item, i) in o.items.slice(0, 3)" :key="i">
+              {{ item.quantity }}× {{ item.product?.name ?? '—' }}
+            </span>
+            <span class="item-chip item-chip--more" v-if="o.items.length > 3">+{{ o.items.length - 3 }}</span>
           </div>
-          
-          <div class="product-info">
-            {{ delivery.productName }}
-          </div>
-          
-          <div class="badge-container">
-            <span class="status-badge">{{ delivery.status }}</span>
+
+          <div class="card-footer">
+            <span class="status-badge">Concluída</span>
+            <span class="order-num">#{{ o.orderNumber }}</span>
           </div>
         </div>
       </div>
+
     </main>
 
     <BottomNav active="historico" />
@@ -37,165 +63,190 @@
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue'
 import BottomNav from '../components/BottomNav.vue'
+import { orderService } from '../services/api'
 
-const props = defineProps({
-  deliveries: {
-    type: Array,
-    default: () => [
-      {
-        date: '14 MAR • 15:20',
-        storeName: 'JD Sports',
-        storeAddress: 'Av. Dom João II 40, Lisboa',
-        productName: 'Nike Caneleiras Mercurial Lite',
-        status: 'CONCLUÍDA'
-      },
-      {
-        date: '13 MAR • 11:10',
-        storeName: 'Decathlon',
-        storeAddress: 'Av. Arq.º Fernando Távora nº 1343, Porto',
-        productName: 'Kit Halteres 5kg Iron',
-        status: 'CONCLUÍDA'
-      },
-      {
-        date: '12 MAR • 18:45',
-        storeName: 'Sports Direct',
-        storeAddress: 'R. Quinta de Passos 133, Braga',
-        productName: 'Asics Superblast 3',
-        status: 'CONCLUÍDA'
-      },
-      {
-        date: '10 MAR • 09:30',
-        storeName: 'Decathlon',
-        storeAddress: 'Rua Capitão Salgueiro Maia, Guimarães',
-        productName: 'Garrafa Térmica 1L Ultra',
-        status: 'CONCLUÍDA'
-      }
-    ]
+const orders  = ref([])
+const loading = ref(true)
+
+function formatDate(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  const day   = d.getDate().toString().padStart(2, '0')
+  const month = d.toLocaleString('pt-PT', { month: 'short' }).toUpperCase()
+  const time  = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`
+  return `${day} ${month} · ${time}`
+}
+
+onMounted(async () => {
+  try {
+    const res = await orderService.getHistory()
+    orders.value = (res.data ?? []).filter(o => o.orderStatus === 'entregue')
+  } catch (e) {
+    console.error('Erro ao carregar histórico:', e)
+  } finally {
+    loading.value = false
   }
 })
-
-const emit = defineEmits(['delivery-click'])
-
-const onDeliveryClick = (delivery) => {
-  emit('delivery-click', delivery)
-}
 </script>
 
 <style scoped>
-.historico-container {
+.historico-view {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background-color: #EAE6DF;
-  font-family: sans-serif;
-  padding-bottom: 110px; /* espaço para o bottom-nav */
+  background: var(--cor-fundo);
+  padding-bottom: 100px;
 }
 
-/* Header */
-.header {
-  padding: 24px 20px 16px;
+/* ── Header ─────────────────────────────────────────────── */
+.app-header {
+  position: sticky;
+  top: 0;
+  background: var(--cor-fundo);
+  padding: 52px 24px 16px;
+  z-index: 50;
+}
+
+.header-content {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.greeting {
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+
+.page-title {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--cor-texto-principal);
+  letter-spacing: -0.5px;
+}
+
+/* ── Main ───────────────────────────────────────────────── */
+.main-content { padding: 16px 24px 0; }
+
+/* ── Empty ──────────────────────────────────────────────── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 24px;
+  color: var(--cor-texto-secundario);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
 }
 
-.header-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #2C1A0E;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-/* Content */
-.content-scroll {
-  flex: 1;
-  padding: 0 20px 20px;
-}
-
-.deliveries-list {
+/* ── List ───────────────────────────────────────────────── */
+.orders-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-/* Card */
 .delivery-card {
-  background-color: #E0DDD6;
-  border-radius: 16px;
-  padding: 16px;
+  background: #fff;
+  border-radius: 20px;
+  padding: 18px 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
   display: flex;
   flex-direction: column;
-  cursor: pointer;
-  transition: transform 0.1s ease;
+  gap: 12px;
 }
 
-.delivery-card:active {
-  transform: scale(0.98);
-}
-
-.card-header {
-  margin-bottom: 8px;
-}
-
-.datetime {
-  font-size: 11px;
-  color: #8C867C;
-  font-weight: 600;
+.card-date {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--cor-texto-secundario);
   letter-spacing: 0.5px;
 }
 
-.store-info {
+.card-body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 12px;
-  gap: 16px;
+  gap: 12px;
+}
+
+.card-left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
 }
 
 .store-name {
-  font-weight: 700;
-  color: #2C1A0E;
-  font-size: 18px;
-  line-height: 1.2;
-}
-
-.store-address {
-  font-size: 11px;
-  color: #8C867C;
-  text-align: right;
-  line-height: 1.3;
-  flex-shrink: 1;
-  max-width: 50%;
-}
-
-.product-info {
-  color: #5C554D;
   font-size: 16px;
-  line-height: 1.3;
-  font-weight: 600;
-  margin-bottom: 16px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-weight: 900;
+  color: var(--cor-texto-principal);
+  letter-spacing: -0.3px;
 }
 
-/* Badge */
-.badge-container {
+.store-addr {
+  font-size: 12px;
+  color: var(--cor-texto-secundario);
+  line-height: 1.4;
+}
+
+.card-right { flex-shrink: 0; }
+
+.order-total {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--cor-texto-principal);
+}
+
+.card-items {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.item-chip {
+  font-size: 11px;
+  font-weight: 700;
+  background: #F0EDE8;
+  color: var(--cor-texto-secundario);
+  padding: 4px 10px;
+  border-radius: 99px;
+}
+
+.item-chip--more {
+  background: var(--cor-primaria);
+  color: #EACFA8;
+}
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 4px;
+  border-top: 1px solid rgba(26,18,8,0.05);
 }
 
 .status-badge {
-  background-color: #FFFFFF;
-  border: 1px solid #D0CBC4;
-  border-radius: 20px;
-  padding: 4px 14px;
-  color: #2C1A0E;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  background: #ECFDF5;
+  color: #059669;
+  padding: 4px 10px;
+  border-radius: 99px;
+}
+
+.order-num {
   font-size: 11px;
   font-weight: 700;
-  text-transform: uppercase;
+  color: var(--cor-texto-secundario);
 }
 </style>

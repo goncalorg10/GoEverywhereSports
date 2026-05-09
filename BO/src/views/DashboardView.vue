@@ -9,12 +9,29 @@
 
     <!-- KPI Cards -->
     <section class="kpi-grid">
+      <!-- Row 1: overview -->
       <div class="kpi-card kpi-card--g1">
         <h3 class="kpi-label kpi-label--light">Total Encomendas</h3>
         <p class="kpi-value kpi-value--light">{{ kpi.total }}</p>
         <div class="kpi-watermark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></div>
       </div>
 
+      <div class="kpi-card kpi-card--g5">
+        <h3 class="kpi-label kpi-label--light">Estafetas <span class="kpi-label-sub kpi-label-sub--light">(D/O/Off)</span></h3>
+        <p class="kpi-value kpi-value--light">
+          {{ courierStats.disponivel }}
+          <span class="kpi-value-sub kpi-value-sub--light">/ {{ courierStats.ocupado }} / {{ courierStats.offline }}</span>
+        </p>
+        <div class="kpi-watermark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div>
+      </div>
+
+      <div class="kpi-card kpi-card--g6">
+        <h3 class="kpi-label kpi-label--dark">Lojas Parceiras</h3>
+        <p class="kpi-value kpi-value--dark">{{ kpi.stores }}</p>
+        <div class="kpi-watermark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div>
+      </div>
+
+      <!-- Row 2: order statuses -->
       <div class="kpi-card kpi-card--g2">
         <h3 class="kpi-label kpi-label--light">Pendentes Validação</h3>
         <div class="kpi-row">
@@ -36,19 +53,10 @@
         <div class="kpi-watermark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
       </div>
 
-      <div class="kpi-card kpi-card--g5">
-        <h3 class="kpi-label kpi-label--light">Estafetas <span class="kpi-label-sub kpi-label-sub--light">(D/O/Off)</span></h3>
-        <p class="kpi-value kpi-value--light">
-          {{ courierStats.disponivel }}
-          <span class="kpi-value-sub kpi-value-sub--light">/ {{ courierStats.ocupado }} / {{ courierStats.offline }}</span>
-        </p>
-        <div class="kpi-watermark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div>
-      </div>
-
-      <div class="kpi-card kpi-card--g6">
-        <h3 class="kpi-label kpi-label--dark">Lojas Parceiras</h3>
-        <p class="kpi-value kpi-value--dark">{{ kpi.stores }}</p>
-        <div class="kpi-watermark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div>
+      <div class="kpi-card kpi-card--g7">
+        <h3 class="kpi-label kpi-label--light">Canceladas / Rejeitadas</h3>
+        <p class="kpi-value kpi-value--light">{{ kpi.cancelled }}</p>
+        <div class="kpi-watermark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
       </div>
     </section>
 
@@ -77,6 +85,14 @@
             <div class="legend-item">
               <div class="legend-dot" style="background:#EACFA8"></div>
               <span class="legend-label legend-label--muted">Em Curso</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#C4701F"></div>
+              <span class="legend-label legend-label--orange">Pendente</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#7C2E2E"></div>
+              <span class="legend-label legend-label--red">Cancelado</span>
             </div>
           </div>
         </div>
@@ -178,7 +194,7 @@ const PRIORITY_LABELS = { economica: 'Económica', standard: 'Standard', express
 const DAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB']
 const ACTIVE_FILTERS = 'filters[orderStatus][$in][0]=confirmado&filters[orderStatus][$in][1]=atribuido&filters[orderStatus][$in][2]=em_recolha&filters[orderStatus][$in][3]=em_transito'
 
-const kpi = ref({ total: 0, pending: 0, active: 0, done: 0, stores: 0 })
+const kpi = ref({ total: 0, pending: 0, active: 0, done: 0, stores: 0, cancelled: 0 })
 const couriersData  = ref([])
 const recentOrders  = ref([])
 const priorities    = ref([
@@ -199,10 +215,19 @@ const donePct = computed(() => {
   if (!kpi.value.total) return 0
   return Math.round((kpi.value.done / kpi.value.total) * 100)
 })
+const cancelPct = computed(() => {
+  if (!kpi.value.total) return 0
+  return Math.round((kpi.value.cancelled / kpi.value.total) * 100)
+})
+const pendingPct = computed(() => {
+  if (!kpi.value.total) return 0
+  return Math.round((kpi.value.pending / kpi.value.total) * 100)
+})
+const activePct = computed(() => Math.max(0, 100 - donePct.value - cancelPct.value - pendingPct.value))
 
 const statusChartData = computed(() => ({
-  labels: ['Concluído', 'Em Curso'],
-  datasets: [{ backgroundColor: ['#2D241C', '#EACFA8'], borderWidth: 0, data: [donePct.value, 100 - donePct.value], cutout: '75%' }]
+  labels: ['Concluído', 'Em Curso', 'Pendente', 'Cancelado/Rejeitado'],
+  datasets: [{ backgroundColor: ['#2D241C', '#EACFA8', '#C4701F', '#7C2E2E'], borderWidth: 0, data: [donePct.value, activePct.value, pendingPct.value, cancelPct.value], cutout: '75%' }]
 }))
 
 const volumeChartData = ref({
@@ -286,11 +311,12 @@ async function initMap(stores) {
 }
 
 async function fetchAll() {
-  const [total, pending, active, done, couriersRes, storesRes, recentRes] = await Promise.all([
+  const [total, pending, active, done, cancelled, couriersRes, storesRes, recentRes] = await Promise.all([
     orderCount(),
     orderCount('filters[orderStatus][$eq]=pendente'),
     orderCount(ACTIVE_FILTERS),
     orderCount('filters[orderStatus][$eq]=entregue'),
+    orderCount('filters[orderStatus][$in][0]=cancelado&filters[orderStatus][$in][1]=rejeitado'),
     courierService.getAll(),
     storeService.getAll(),
     orderService.getRecent(),
@@ -299,7 +325,7 @@ async function fetchAll() {
   couriersData.value = couriersRes.data ?? []
   recentOrders.value = recentRes.data ?? []
   const stores = storesRes.data ?? []
-  kpi.value = { total, pending, active, done, stores: stores.length }
+  kpi.value = { total, pending, active, done, stores: stores.length, cancelled }
 
   const pCounts = await Promise.all(
     priorities.value.map(p => orderCount(`filters[priority][$eq]=${p.key}`))
@@ -323,7 +349,9 @@ onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 .page-title  { font-size: 2rem; font-weight: 800; color: #111; letter-spacing: -0.02em; }
 .header-logo { height: 2.5rem; width: auto; object-fit: contain; }
 
-.kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; }
+.kpi-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; }
+.kpi-card--g1, .kpi-card--g5, .kpi-card--g6 { grid-column: span 4; }
+.kpi-card--g2, .kpi-card--g3, .kpi-card--g4, .kpi-card--g7 { grid-column: span 3; }
 .kpi-card { border-radius: 0.75rem; padding: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.12); display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; min-height: 100px; }
 .kpi-card--g1 { background: linear-gradient(135deg, #2D241C, #4A3828); }
 .kpi-card--g2 { background: linear-gradient(135deg, #7C3D1A, #A0521F); }
@@ -331,6 +359,7 @@ onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 .kpi-card--g4 { background: linear-gradient(135deg, #EAE4D7, #D9D0C0); }
 .kpi-card--g5 { background: linear-gradient(135deg, #9B8878, #7A6A5C); }
 .kpi-card--g6 { background: linear-gradient(135deg, #F0EBE3, #E2D9CE); }
+.kpi-card--g7 { background: linear-gradient(135deg, #5C1F1F, #7C2E2E); }
 .kpi-watermark { position: absolute; bottom: -8px; right: -8px; width: 68px; height: 68px; opacity: 0.1; pointer-events: none; }
 .kpi-watermark svg { width: 100%; height: 100%; }
 .kpi-label { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem; }
@@ -360,6 +389,8 @@ onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 .legend-dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; flex-shrink: 0; }
 .legend-label { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #2D241C; }
 .legend-label--muted { color: #9C7F59; }
+.legend-label--orange { color: #C4701F; }
+.legend-label--red   { color: #7C2E2E; }
 .priority-list { display: flex; flex-direction: column; gap: 0.875rem; flex: 1; justify-content: center; }
 .priority-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0.25rem; }
 .priority-name { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #2D241C; }

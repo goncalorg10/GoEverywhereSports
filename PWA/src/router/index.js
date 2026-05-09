@@ -26,9 +26,17 @@ const routes = [
   { path: '/notifications', component: () => import('../views/NotificationsView.vue') }
 ]
 
+const PUBLIC_ROUTES = ['/', '/register', '/forgot-password', '/verify-code', '/new-password', '/password-success']
+
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior: () => ({ top: 0 })
+})
+
+router.beforeEach((to) => {
+  const hasToken = !!localStorage.getItem('pwa_jwt')
+  if (!hasToken && !PUBLIC_ROUTES.includes(to.path)) return '/'
 })
 
 export default router

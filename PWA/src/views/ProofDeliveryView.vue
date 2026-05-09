@@ -141,7 +141,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 
@@ -248,7 +248,7 @@ const initCanvas = () => {
 }
 
 onMounted(()  => setTimeout(initCanvas, 120))
-onUnmounted(() => { ctx = null })
+onBeforeUnmount(() => { ctx = null })
 
 // ─── Navegação ────────────────────────────────────────
 const handleGoBack = () => { emit('go-back'); router.go(-1) }

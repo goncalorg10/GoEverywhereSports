@@ -4,6 +4,24 @@ function isBackOfficeUser(user: any) {
   return user?.role?.name === 'BackOffice' || user?.role?.type === 'backoffice'
 }
 
+function isCourierUser(user: any) {
+  return user?.role?.name === 'Courier' || user?.role?.type === 'courier'
+}
+
+const COURIER_ORDER_POPULATE = {
+  store: true,
+  deliveryAddress: true,
+  user: true,
+  items: { populate: { product: { populate: { image: true } } } },
+  courier: { populate: { user: true, avatar: true } }
+}
+
+const COURIER_STATUS_TRANSITIONS: Record<string, string> = {
+  atribuido: 'em_recolha',
+  em_recolha: 'em_transito',
+  em_transito: 'entregue'
+}
+
 export default factories.createCoreController('api::order.order' as any, ({ strapi }: any) => ({
   async create(ctx: any) {
     const user = ctx.state.user
@@ -24,6 +42,16 @@ export default factories.createCoreController('api::order.order' as any, ({ stra
 
     if (isBackOfficeUser(user)) return super.find(ctx)
 
+    if (isCourierUser(user)) {
+      const entries = await strapi.documents('api::order.order').findMany({
+        filters: { courier: { user: { id: { $eq: user.id } } } },
+        populate: COURIER_ORDER_POPULATE,
+        sort: 'updatedAt:desc'
+      })
+      return { data: entries || [] }
+    }
+
+    // Cliente — só as suas próprias encomendas
     const entries = await strapi.documents('api::order.order').findMany({
       filters: { user: { id: { $eq: user.id } } },
       populate: { store: true, deliveryAddress: true, items: { populate: { product: true } } },
@@ -42,10 +70,17 @@ export default factories.createCoreController('api::order.order' as any, ({ stra
     const { id } = ctx.params
     const entry = await strapi.documents('api::order.order').findOne({
       documentId: id,
-      populate: { store: true, deliveryAddress: true, items: { populate: { product: true } }, user: true }
+      populate: { store: true, deliveryAddress: true, items: { populate: { product: true } }, user: true, courier: { populate: { user: true } } }
     })
 
-    if (!entry || entry.user?.id !== user.id) return ctx.forbidden()
+    if (!entry) return ctx.notFound()
+
+    if (isCourierUser(user)) {
+      if (entry.courier?.user?.id !== user.id) return ctx.forbidden()
+      return { data: entry }
+    }
+
+    if (entry.user?.id !== user.id) return ctx.forbidden()
     return { data: entry }
   },
 
@@ -54,6 +89,28 @@ export default factories.createCoreController('api::order.order' as any, ({ stra
     if (!user) return ctx.unauthorized()
 
     if (isBackOfficeUser(user)) return super.update(ctx)
+
+    if (isCourierUser(user)) {
+      const { id } = ctx.params
+      const entry = await strapi.documents('api::order.order').findOne({
+        documentId: id,
+        populate: { courier: { populate: { user: true } } }
+      })
+
+      if (!entry) return ctx.notFound()
+      if (entry.courier?.user?.id !== user.id) return ctx.forbidden()
+
+      const { orderStatus } = ctx.request.body?.data || {}
+      if (!orderStatus || COURIER_STATUS_TRANSITIONS[entry.orderStatus] !== orderStatus) {
+        return ctx.badRequest('Transição de estado inválida.')
+      }
+
+      const updated = await strapi.documents('api::order.order').update({
+        documentId: id,
+        data: { orderStatus }
+      })
+      return { data: updated }
+    }
 
     return ctx.forbidden()
   }

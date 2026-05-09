@@ -1,102 +1,84 @@
 <template>
-  <div class="perfil-container">
-    <header class="header">
-      <h1 class="header-title">PERFIL</h1>
-    </header>
-    <div class="header-separator"></div>
+  <div class="perfil-view">
 
-    <main class="content-scroll">
-      <!-- Avatar & Info -->
-      <section class="user-profile-section">
-        <div class="avatar-container">
-          <img v-if="localAvatar" :src="localAvatar" alt="Avatar" class="avatar-image" />
-          <div v-else class="avatar-placeholder">
-            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
-              <circle cx="12" cy="7" r="4"/>
-            </svg>
-          </div>
-        </div>
-        <h2 class="user-name">{{ name }}</h2>
-        <span class="user-role">{{ role }}</span>
-      </section>
+    <!-- Hero -->
+    <div class="hero">
+      <div class="avatar-wrap">
+        <img v-if="avatarUrl" :src="avatarUrl" alt="Avatar" class="avatar-img" />
+        <div v-else class="avatar-initials">{{ initials }}</div>
+        <span class="status-dot" :class="`status-dot--${courierStatus}`"></span>
+      </div>
+      <h2 class="courier-name">{{ courierName }}</h2>
+      <span class="courier-role">Estafeta</span>
+    </div>
 
-      <!-- Personal Info Card -->
-      <section class="personal-info-card">
+    <main class="main-content">
+
+      <!-- Info card -->
+      <div class="info-card">
         <div class="info-row">
-          <span class="info-label">EMAIL</span>
-          <span class="info-value">{{ localEmail }}</span>
+          <span class="info-label">Email</span>
+          <span class="info-val">{{ email ?? '—' }}</span>
         </div>
         <div class="divider"></div>
         <div class="info-row">
-          <span class="info-label">TELEMÓVEL</span>
-          <span class="info-value">{{ localPhone }}</span>
+          <span class="info-label">Estado</span>
+          <span class="info-val status-text" :class="`status-text--${courierStatus}`">{{ STATUS_LABELS[courierStatus] ?? '—' }}</span>
         </div>
-        <div class="divider"></div>
-        <div class="info-row">
-          <span class="info-label">VEÍCULO</span>
-          <span class="info-value">{{ localVehicle }}</span>
-        </div>
-      </section>
+      </div>
 
-      <!-- Stats Grid -->
-      <section class="stats-grid">
-        <div class="stat-item">
-          <span class="stat-number">{{ deliveriesToday }}</span>
-          <span class="stat-label">ENTREGAS<br>HOJE</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-number">{{ totalDeliveries }}</span>
-          <span class="stat-label">CONCLUÍDAS</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-number">{{ rating }}</span>
-          <span class="stat-label">AVALIAÇÃO</span>
-        </div>
-      </section>
-
-      <!-- Actions List -->
-      <section class="actions-list">
-        <button class="action-btn" @click="goToEditProfile">
+      <!-- Actions -->
+      <div class="actions-card">
+        <button class="action-row" @click="router.push('/profile/edit')">
           <div class="action-left">
-            <svg class="action-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20h9"/>
-              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-            </svg>
-            <span class="action-text">Editar Perfil</span>
+            <div class="action-icon-wrap">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+              </svg>
+            </div>
+            <span class="action-label">Editar Perfil</span>
           </div>
-          <svg class="chevron-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path d="m9 18 6-6-6-6"/>
           </svg>
         </button>
 
-        <button class="action-btn" @click="goToNotifications">
+        <div class="action-divider"></div>
+
+        <button class="action-row" @click="router.push('/notifications')">
           <div class="action-left">
-            <div class="icon-wrapper">
-              <svg class="action-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <div class="action-icon-wrap">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
               </svg>
-              <span v-if="hasUnreadNotifications" class="badge-dot"></span>
             </div>
-            <span class="action-text">Notificações</span>
+            <span class="action-label">Notificações</span>
           </div>
-          <svg class="chevron-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path d="m9 18 6-6-6-6"/>
           </svg>
         </button>
 
-        <button class="action-btn logout-btn" @click="doLogout">
+        <div class="action-divider"></div>
+
+        <button class="action-row action-row--danger" @click="doLogout">
           <div class="action-left">
-            <svg class="action-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-              <polyline points="16 17 21 12 16 7"/>
-              <line x1="21" y1="12" x2="9" y2="12"/>
-            </svg>
-            <span class="action-text">Terminar Sessão</span>
+            <div class="action-icon-wrap action-icon-wrap--danger">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </div>
+            <span class="action-label">Terminar Sessão</span>
           </div>
         </button>
-      </section>
+      </div>
+
+      <p class="version-label">GoEverywhere Sports · v2.4</p>
+
     </main>
 
     <BottomNav active="perfil" />
@@ -104,280 +86,202 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
+import { mediaUrl } from '../services/api'
 
 const router = useRouter()
 
-const props = defineProps({
-  name: {
-    type: String,
-    default: 'João Silva'
-  },
-  role: {
-    type: String,
-    default: 'ESTAFETA'
-  },
-  email: {
-    type: String,
-    default: 'joao.silva@goeverywhere.com'
-  },
-  phone: {
-    type: String,
-    default: '+351 912 345 678'
-  },
-  vehicle: {
-    type: String,
-    default: 'Scooter Elétrica'
-  },
-  deliveriesToday: {
-    type: Number,
-    default: 12
-  },
-  totalDeliveries: {
-    type: Number,
-    default: 458
-  },
-  rating: {
-    type: Number,
-    default: 4.9
-  },
-  avatarUrl: {
-    type: String,
-    default: ''
-  }
+const STATUS_LABELS = {
+  disponivel: 'Disponível',
+  ocupado:    'Ocupado',
+  offline:    'Offline'
+}
+
+const profile      = ref(null)
+const courierStatus = ref('offline')
+
+const courierName = computed(() => {
+  return profile.value?.user?.username ?? profile.value?.user?.email ?? 'Estafeta'
 })
 
-const localEmail = ref(props.email)
-const localPhone = ref(props.phone)
-const localVehicle = ref(props.vehicle)
-const localAvatar = ref(props.avatarUrl)
-const hasUnreadNotifications = ref(false)
+const email = computed(() => profile.value?.user?.email ?? null)
+
+const initials = computed(() => {
+  return courierName.value.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?'
+})
+
+const avatarUrl = computed(() => {
+  const av = profile.value?.avatar
+  if (!av) return null
+  const url = av.url ?? av.formats?.thumbnail?.url ?? null
+  return url ? mediaUrl(url) : null
+})
 
 onMounted(() => {
-  const savedProfile = localStorage.getItem('user_profile')
-  if (savedProfile) {
-    const parsed = JSON.parse(savedProfile)
-    localEmail.value = parsed.email || props.email
-    localPhone.value = parsed.phone || props.phone
-    localVehicle.value = parsed.vehicle || props.vehicle
-    localAvatar.value = parsed.avatar || props.avatarUrl
-  }
-
-  const savedNotifs = localStorage.getItem('notifications_data')
-  if (savedNotifs) {
-    const notifs = JSON.parse(savedNotifs)
-    hasUnreadNotifications.value = notifs.some(n => !n.read)
-  } else {
-    hasUnreadNotifications.value = true
-  }
+  try {
+    const raw = localStorage.getItem('pwa_courier_profile')
+    if (raw) {
+      const p = JSON.parse(raw)
+      profile.value      = p
+      courierStatus.value = p.courierStatus ?? 'offline'
+    }
+  } catch {}
 })
 
-const goToEditProfile = () => {
-  router.push('/profile/edit')
-}
-
-const goToNotifications = () => {
-  router.push('/notifications')
-}
-
-const doLogout = () => {
-  localStorage.removeItem('session_active')
-  localStorage.removeItem('user_profile') // Opcional: limpar perfil no logout ou manter? Manter costuma ser melhor UX
-  sessionStorage.removeItem('session_active')
+function doLogout() {
+  localStorage.removeItem('pwa_jwt')
+  localStorage.removeItem('pwa_courier_profile')
   router.push('/')
 }
 </script>
 
 <style scoped>
-.perfil-container {
+.perfil-view {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background-color: #EAE6DF;
-  font-family: sans-serif;
-  padding-bottom: 110px; /* Space for BottomNav */
+  background: var(--cor-fundo);
+  padding-bottom: 100px;
 }
 
-/* Header */
-.header {
-  padding: 24px 20px 16px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background-color: #EAE6DF;
-}
-
-.header-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: #2C1A0E;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.header-separator {
-  height: 1px;
-  background-color: #DCD8D1;
-  width: 100%;
-}
-
-/* Content */
-.content-scroll {
-  flex: 1;
-  overflow-y: auto;
-  padding: 32px 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-/* Avatar Section */
-.user-profile-section {
+/* ── Hero ───────────────────────────────────────────────── */
+.hero {
+  background: linear-gradient(170deg, #1a0d06 0%, #2C1A0E 55%, #3d2514 100%);
+  padding: 64px 24px 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 10px;
 }
 
-.avatar-container {
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  border: 4px solid #FFFFFF;
-  margin-bottom: 16px;
-  overflow: hidden;
-  background-color: #D9D4CC;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
-
-.avatar-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.avatar-placeholder {
-  color: #A39B91;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.user-name {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 800;
-  color: #2C1A0E;
+.avatar-wrap {
+  position: relative;
+  width: 88px;
+  height: 88px;
   margin-bottom: 4px;
 }
 
-.user-role {
-  font-size: 12px;
-  font-weight: 700;
-  color: #8C867C;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.avatar-img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid rgba(234,207,168,0.3);
 }
 
-/* Personal Info Card */
-.personal-info-card {
-  background-color: #E0DDD6;
-  border-radius: 16px;
-  padding: 16px;
+.avatar-initials {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgba(234,207,168,0.12);
+  border: 3px solid rgba(234,207,168,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 900;
+  color: #EACFA8;
+}
+
+.status-dot {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2.5px solid #2C1A0E;
+  background: #6B7280;
+}
+
+.status-dot--disponivel { background: #10B981; }
+.status-dot--ocupado    { background: #F59E0B; }
+.status-dot--offline    { background: #6B7280; }
+
+.courier-name {
+  font-size: 22px;
+  font-weight: 900;
+  color: #FDFAF6;
+  letter-spacing: -0.3px;
+}
+
+.courier-role {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: rgba(234,207,168,0.6);
+}
+
+/* ── Main ───────────────────────────────────────────────── */
+.main-content {
+  padding: 24px 24px 0;
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Info card ──────────────────────────────────────────── */
+.info-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 4px 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
 }
 
 .info-row {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 0;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
 }
 
 .info-label {
-  font-size: 10px;
-  font-weight: 800;
-  color: #8C867C;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cor-texto-secundario);
 }
 
-.info-value {
-  font-size: 15px;
-  font-weight: 500;
-  color: #2C1A0E;
+.info-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cor-texto-principal);
 }
+
+.status-text--disponivel { color: #10B981; }
+.status-text--ocupado    { color: #F59E0B; }
+.status-text--offline    { color: #6B7280; }
 
 .divider {
   height: 1px;
-  background-color: #D4D0C8;
-  width: 100%;
-  margin: 4px 0;
+  background: rgba(26,18,8,0.05);
 }
 
-/* Stats Grid */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+/* ── Actions card ───────────────────────────────────────── */
+.actions-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 4px 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
 }
 
-.stat-item {
-  background-color: #E0DDD6;
-  border-radius: 12px;
-  padding: 16px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-.stat-number {
-  font-size: 24px;
-  font-weight: 800;
-  color: #2C1A0E;
-  margin-bottom: 4px;
-}
-
-.stat-label {
-  font-size: 9px;
-  font-weight: 800;
-  color: #8C867C;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  line-height: 1.2;
-}
-
-/* Actions List */
-.actions-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.action-btn {
+.action-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #FFFFFF;
+  width: 100%;
+  padding: 16px 0;
+  background: none;
   border: none;
-  border-radius: 12px;
-  padding: 16px;
   cursor: pointer;
-  transition: transform 0.1s ease, background-color 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+  font-family: inherit;
+  color: var(--cor-texto-principal);
+  transition: opacity 0.15s;
 }
 
-.action-btn:active {
-  transform: scale(0.98);
-}
+.action-row:active { opacity: 0.7; }
 
 .action-left {
   display: flex;
@@ -385,40 +289,44 @@ const doLogout = () => {
   gap: 12px;
 }
 
-.action-icon {
-  color: #2C1A0E;
-}
-
-.action-text {
-  font-size: 15px;
-  font-weight: 700;
-  color: #2C1A0E;
-}
-
-.chevron-icon {
-  color: #8C867C;
-}
-
-.logout-btn .action-icon,
-.logout-btn .action-text {
-  color: #E53935;
-}
-
-.icon-wrapper {
-  position: relative;
+.action-icon-wrap {
+  width: 36px;
+  height: 36px;
+  background: #F0EDE8;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--cor-texto-principal);
+  flex-shrink: 0;
 }
 
-.badge-dot {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 8px;
-  height: 8px;
-  background-color: #E53935;
-  border-radius: 50%;
-  border: 2px solid #FFFFFF;
+.action-icon-wrap--danger {
+  background: #FEE2E2;
+  color: #B91C1C;
+}
+
+.action-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cor-texto-principal);
+}
+
+.action-row--danger .action-label { color: #B91C1C; }
+
+.action-divider {
+  height: 1px;
+  background: rgba(26,18,8,0.05);
+}
+
+/* ── Version ────────────────────────────────────────────── */
+.version-label {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #C4BDB6;
+  padding: 8px 0 16px;
 }
 </style>

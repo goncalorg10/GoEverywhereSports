@@ -1,128 +1,132 @@
 <template>
   <div class="deliveries-view">
-    <!-- Header Fixo -->
+
     <header class="app-header">
       <div class="header-content">
         <div class="user-info">
-          <img :src="logoUrl" alt="GoEverywhere Sports" class="brand-logo" />
-          <h1 class="user-name">João Silva</h1>
+          <p class="greeting">Olá,</p>
+          <h1 class="user-name">{{ courierName }}</h1>
         </div>
-        <div class="notification-btn" @click="goToNotifications">
-          <svg class="bell-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="notif-btn" @click="router.push('/notifications')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
           </svg>
-          <span v-if="hasUnreadNotifications" class="notification-dot"></span>
-        </div>
+        </button>
       </div>
     </header>
 
-    <!-- Conteúdo Scrollável -->
     <main class="main-content">
-      <!-- Stats Cards -->
+
+      <!-- Stats -->
       <div class="stats-row">
         <div class="stat-card">
-          <span class="stat-label">TOTAL</span>
-          <span class="stat-value text-dark">{{ String(totalOrders).padStart(2, '0') }}</span>
+          <span class="stat-label">Total</span>
+          <span class="stat-value">{{ String(orders.length).padStart(2,'0') }}</span>
+        </div>
+        <div class="stat-card stat-card--accent">
+          <span class="stat-label">Em Curso</span>
+          <span class="stat-value stat-value--light">{{ String(inProgress.length).padStart(2,'0') }}</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">CONCLUÍDAS</span>
-          <span class="stat-value text-success">{{ String(completedOrders).padStart(2, '0') }}</span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">RESTANTES</span>
-          <span class="stat-value text-danger">{{ String(remainingOrders).padStart(2, '0') }}</span>
+          <span class="stat-label">Atribuídas</span>
+          <span class="stat-value stat-value--muted">{{ String(assigned.length).padStart(2,'0') }}</span>
         </div>
       </div>
 
-      <!-- Entrega Em Curso -->
-      <section class="delivery-section">
-        <div class="section-header">
-          <h2>Entrega Em Curso</h2>
-          <span class="date-label">Hoje</span>
-        </div>
+      <!-- Loading -->
+      <div v-if="loading" class="empty-state">
+        <p>A carregar entregas…</p>
+      </div>
 
-        <div class="delivery-card active-card">
-          <div class="card-header">
-            <div class="header-left">
-              <h3 class="store-name">SPORTS DIRECT</h3>
-              <p class="store-address">R. Quinta de Passos 133, Braga</p>
-            </div>
-            <div class="header-right">
-              <span class="badge in-progress">EM CURSO</span>
-              <span class="time-badge">25min</span>
-            </div>
+      <!-- Sem entregas -->
+      <div v-else-if="orders.length === 0" class="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14M5 8a2 2 0 1 0-4 0 2 2 0 0 0 4 0zM5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8m-9 4h4"/></svg>
+        <p>Não tens entregas atribuídas.</p>
+      </div>
+
+      <template v-else>
+
+        <!-- Em curso -->
+        <section v-if="inProgress.length > 0" class="section">
+          <div class="section-header">
+            <h2 class="section-title">Em Curso</h2>
+            <span class="section-count">{{ inProgress.length }}</span>
           </div>
-          
-          <div class="card-details">
-            <div class="detail-item">
-              <span class="detail-label">PRIORIDADE</span>
-              <div class="priority-bar">
-                <span class="segment filled" v-for="n in 7" :key="'p1-'+n"></span>
+          <div class="delivery-card delivery-card--active" v-for="o in inProgress" :key="o.documentId">
+            <div class="card-top">
+              <div class="card-top-left">
+                <span class="order-num">#{{ o.orderNumber }}</span>
+                <h3 class="store-name">{{ o.store?.name ?? '—' }}</h3>
+                <p class="store-addr">{{ o.store?.address ?? '—' }}</p>
+              </div>
+              <div class="card-top-right">
+                <span class="status-pill status-pill--active">{{ STATUS_LABELS[o.orderStatus] }}</span>
+                <span v-if="o.etaMinutes" class="eta-badge">{{ o.etaMinutes }} min</span>
               </div>
             </div>
-            <div class="detail-item align-right">
-              <span class="detail-label">STATUS</span>
-              <span class="status-text">A Caminho</span>
-            </div>
-          </div>
-
-          <div class="card-actions">
-            <button @click="goToDetail(1)" class="btn-primary-card">Continuar Entrega</button>
-            <button @click="goToMap({ id: 1, name: 'SPORTS DIRECT', address: 'R. Quinta de Passos 133, Braga' })" class="btn-map">
-              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2C1A0E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Entregas Atribuídas -->
-      <section class="delivery-section">
-        <div class="section-header">
-          <h2>Entregas Atribuídas</h2>
-          <span class="date-label">Hoje</span>
-        </div>
-
-        <div class="delivery-card" v-for="delivery in pendingDeliveries" :key="delivery.id">
-          <div class="card-header">
-            <div class="header-left">
-              <h3 class="store-name">{{ delivery.name }}</h3>
-              <p class="store-address">{{ delivery.address }}</p>
-            </div>
-          </div>
-          
-          <div class="card-details">
-            <div class="detail-item">
-              <span class="detail-label">PRIORIDADE</span>
-              <div class="priority-bar">
-                <span class="segment" 
-                      :class="{ filled: n <= delivery.priority }" 
-                      v-for="n in 7" :key="'p2-'+delivery.id+'-'+n"></span>
+            <div class="card-meta">
+              <div class="meta-item">
+                <span class="meta-label">Prioridade</span>
+                <div class="priority-bar">
+                  <span v-for="n in 7" :key="n" class="seg" :class="{ 'seg--on': n <= PRIORITY_SEGMENTS[o.priority] }"></span>
+                </div>
+              </div>
+              <div class="meta-item meta-item--right">
+                <span class="meta-label">Cliente</span>
+                <span class="meta-val">{{ o.user?.username ?? o.user?.email ?? '—' }}</span>
               </div>
             </div>
-            <div class="detail-item align-right">
-              <span class="detail-label">STATUS</span>
-              <span class="status-text">{{ delivery.status }}</span>
+            <div class="card-actions">
+              <button class="btn-primary-card" @click="router.push(`/deliveries/${o.documentId}`)">Continuar Entrega</button>
+              <button class="btn-map-card" @click="navigateToStore(o)">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </button>
             </div>
           </div>
+        </section>
 
-          <div class="card-actions">
-            <button @click="goToDetail(delivery.id)" class="btn-primary-card">Ver Detalhes</button>
-            <button @click="goToMap(delivery)" class="btn-map">
-              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2C1A0E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
-            </button>
+        <!-- Atribuídas -->
+        <section v-if="assigned.length > 0" class="section">
+          <div class="section-header">
+            <h2 class="section-title">Atribuídas</h2>
+            <span class="section-count">{{ assigned.length }}</span>
           </div>
-        </div>
-      </section>
+          <div class="delivery-card" v-for="o in assigned" :key="o.documentId">
+            <div class="card-top">
+              <div class="card-top-left">
+                <span class="order-num">#{{ o.orderNumber }}</span>
+                <h3 class="store-name">{{ o.store?.name ?? '—' }}</h3>
+                <p class="store-addr">{{ o.store?.address ?? '—' }}</p>
+              </div>
+              <div class="card-top-right">
+                <span class="status-pill">Atribuída</span>
+              </div>
+            </div>
+            <div class="card-meta">
+              <div class="meta-item">
+                <span class="meta-label">Prioridade</span>
+                <div class="priority-bar">
+                  <span v-for="n in 7" :key="n" class="seg" :class="{ 'seg--on': n <= PRIORITY_SEGMENTS[o.priority] }"></span>
+                </div>
+              </div>
+              <div class="meta-item meta-item--right">
+                <span class="meta-label">Valor</span>
+                <span class="meta-val">€{{ o.total?.toFixed(2) ?? '—' }}</span>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn-primary-card" @click="router.push(`/deliveries/${o.documentId}`)">Ver Detalhes</button>
+              <button class="btn-map-card" @click="navigateToStore(o)">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </template>
     </main>
 
-    <!-- Menu Inferior -->
     <BottomNav active="entregas" />
   </div>
 </template>
@@ -131,78 +135,59 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
-import logoUrl from '../../../BO/public/images/logos/goeverywhere.png'
+import { orderService } from '../services/api'
 
 const router = useRouter()
 
-// Notificações Unread Logic
-const hasUnreadNotifications = ref(false)
+const STATUS_LABELS = {
+  atribuido: 'Atribuída',
+  em_recolha: 'Em Recolha',
+  em_transito: 'Em Trânsito'
+}
 
-onMounted(() => {
-  const saved = localStorage.getItem('notifications_data')
-  if (saved) {
-    const notifs = JSON.parse(saved)
-    hasUnreadNotifications.value = notifs.some(n => !n.read)
-  } else {
-    // Se não há dados, assume que os mocks iniciais têm não lidas
-    hasUnreadNotifications.value = true
-  }
+const PRIORITY_SEGMENTS = {
+  economica: 1, standard: 3, express: 5, flash: 6, ultra: 7
+}
+
+const orders  = ref([])
+const loading = ref(true)
+
+const inProgress = computed(() => orders.value.filter(o => o.orderStatus === 'em_recolha' || o.orderStatus === 'em_transito'))
+const assigned   = computed(() => orders.value.filter(o => o.orderStatus === 'atribuido'))
+
+const courierName = computed(() => {
+  try {
+    const p = JSON.parse(localStorage.getItem('pwa_courier_profile') || '{}')
+    return p.user?.username ?? p.user?.email ?? 'Estafeta'
+  } catch { return 'Estafeta' }
 })
 
-// Entrega em curso (mock — será substituído por dados do Strapi)
-const activeDelivery = ref({
-  id: 1,
-  name: 'SPORTS DIRECT',
-  address: 'R. Quinta de Passos 133, Braga',
-  priority: 7,
-  status: 'A Caminho',
-  isDelivered: false
-})
-
-const pendingDeliveries = ref([
-  {
-    id: 2,
-    name: 'DECATHLON',
-    address: 'Av. Arq.º Fernando Távora nº 1343, Porto',
-    priority: 5,
-    status: 'Atribuída',
-    isDelivered: false
-  },
-  {
-    id: 3,
-    name: 'JD Sports',
-    address: 'Av. Dom João II 40, Lisboa',
-    priority: 3,
-    status: 'Atribuída',
-    isDelivered: false
+async function fetchOrders() {
+  loading.value = true
+  try {
+    const res = await orderService.getActive()
+    orders.value = res.data ?? []
+  } catch (e) {
+    console.error('Erro ao carregar entregas:', e)
+  } finally {
+    loading.value = false
   }
-])
+}
 
-// ─── Stats dinâmicas ─────────────────────────────────
-const allOrders = computed(() => [
-  activeDelivery.value,
-  ...pendingDeliveries.value
-])
-
-const totalOrders     = computed(() => allOrders.value.length)
-const completedOrders = computed(() => allOrders.value.filter(o => o.isDelivered).length)
-const remainingOrders = computed(() => totalOrders.value - completedOrders.value)
-
-// ─── Navegação ────────────────────────────────────────
-const goToDetail = (id) => router.push(`/deliveries/${id}`)
-
-const goToNotifications = () => router.push('/notifications')
-
-const goToMap = (delivery) => {
+function navigateToStore(o) {
   router.push({
     name: 'navigate-store',
     query: {
-      storeName:  delivery.name,
-      storeAddress: delivery.address,
-      deliveryId: delivery.id
+      storeName: o.store?.name,
+      storeAddress: o.store?.address,
+      storeLat: o.store?.latitude,
+      storeLng: o.store?.longitude,
+      deliveryId: o.documentId
     }
   })
 }
+
+onMounted(fetchOrders)
 </script>
 
 <style scoped>
@@ -210,280 +195,284 @@ const goToMap = (delivery) => {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background-color: var(--cor-fundo);
-  /* Espaço para o BottomNav fixo não tapar o último card */
-  padding-bottom: 110px; 
+  background: var(--cor-fundo);
+  padding-bottom: 100px;
 }
 
+/* ── Header ────────────────────────────────────────────── */
 .app-header {
   position: sticky;
   top: 0;
-  background-color: var(--cor-fundo);
-  padding: 24px 24px 16px;
+  background: var(--cor-fundo);
+  padding: 52px 24px 16px;
   z-index: 50;
 }
 
-.app-header .header-content {
+.header-content {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
 }
 
-.app-header .user-info .brand-logo {
-  height: 24px;
-  width: auto;
-  object-fit: contain;
+.greeting {
+  font-size: 13px;
+  color: var(--cor-texto-secundario);
+  font-weight: 500;
   margin-bottom: 2px;
 }
 
-.app-header .user-info .user-name {
-  font-size: 26px;
-  font-weight: 800;
+.user-name {
+  font-size: 28px;
+  font-weight: 900;
   color: var(--cor-texto-principal);
+  letter-spacing: -0.5px;
 }
 
-.app-header .notification-btn {
-  position: relative;
+.notif-btn {
   width: 44px;
   height: 44px;
-  background-color: #E2DDD5;
+  background: #fff;
+  border: none;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--cor-texto-principal);
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  flex-shrink: 0;
 }
 
-.app-header .notification-btn .bell-icon {
-  width: 22px;
-  height: 22px;
-}
+/* ── Main ───────────────────────────────────────────────── */
+.main-content { padding: 16px 24px 0; }
 
-.app-header .notification-btn .notification-dot {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  width: 8px;
-  height: 8px;
-  background-color: var(--cor-erro);
-  border-radius: 50%;
-  border: 1.5px solid #E2DDD5;
-}
-
-.main-content {
-  padding: 0 24px 24px;
-}
-
+/* ── Stats ──────────────────────────────────────────────── */
 .stats-row {
   display: flex;
-  gap: 12px;
-  margin-bottom: 32px;
+  gap: 10px;
+  margin-bottom: 28px;
 }
 
-.stats-row .stat-card {
+.stat-card {
   flex: 1;
-  background-color: #D9D4CC;
-  border-radius: 12px;
-  padding: 16px 8px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+
+.stat-card--accent {
+  background: var(--cor-primaria);
+}
+
+.stat-label {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--cor-texto-secundario);
+}
+
+.stat-card--accent .stat-label { color: rgba(234,207,168,0.6); }
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--cor-texto-principal);
+}
+
+.stat-value--light { color: #EACFA8; }
+.stat-value--muted { color: var(--cor-texto-secundario); }
+
+/* ── Empty ──────────────────────────────────────────────── */
+.empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-}
-
-.stats-row .stat-card .stat-label {
-  font-size: 9px;
-  font-weight: 700;
+  gap: 12px;
+  padding: 60px 24px;
   color: var(--cor-texto-secundario);
-  margin-bottom: 4px;
-}
-
-.stats-row .stat-card .stat-value {
-  font-size: 28px;
-  font-weight: 800;
-}
-
-.stats-row .stat-card .stat-value.text-dark { color: var(--cor-texto-principal); }
-.stats-row .stat-card .stat-value.text-success { color: var(--cor-sucesso); }
-.stats-row .stat-card .stat-value.text-danger { color: var(--cor-erro); }
-
-.delivery-section {
-  margin-bottom: 32px;
-}
-
-.delivery-section .section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.delivery-section .section-header h2 {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
+  text-align: center;
+}
+
+/* ── Section ────────────────────────────────────────────── */
+.section { margin-bottom: 28px; }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.section-title {
+  font-size: 15px;
+  font-weight: 800;
   color: var(--cor-texto-principal);
 }
 
-.delivery-section .section-header .date-label {
-  font-size: 13px;
-  color: var(--cor-texto-secundario);
+.section-count {
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--cor-primaria);
+  color: #EACFA8;
+  padding: 2px 8px;
+  border-radius: 99px;
 }
 
+/* ── Delivery card ──────────────────────────────────────── */
 .delivery-card {
-  background-color: #FFFFFF;
-  border-radius: 16px;
+  background: #fff;
+  border-radius: 20px;
   padding: 20px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+  margin-bottom: 14px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  border: 1.5px solid transparent;
 }
 
-.delivery-card.active-card {
-  border: 2px solid var(--cor-primaria);
+.delivery-card--active {
+  border-color: var(--cor-primaria);
 }
 
-.delivery-card .card-header {
+.card-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
+  gap: 12px;
 }
 
-.delivery-card .card-header .header-left {
-  flex: 1;
-  padding-right: 12px;
-}
+.card-top-left { flex: 1; }
 
-.delivery-card .card-header .header-left .store-name {
-  font-size: 16px;
+.order-num {
+  font-size: 10px;
   font-weight: 800;
-  color: var(--cor-texto-principal);
-  text-transform: uppercase;
-  margin-bottom: 4px;
+  color: var(--cor-texto-secundario);
   letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 4px;
 }
 
-.delivery-card .card-header .header-left .store-address {
-  font-size: 13px;
+.store-name {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--cor-texto-principal);
+  letter-spacing: -0.3px;
+  margin-bottom: 3px;
+}
+
+.store-addr {
+  font-size: 12px;
   color: var(--cor-texto-secundario);
   line-height: 1.4;
 }
 
-.delivery-card .card-header .header-right {
+.card-top-right {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 6px;
+  flex-shrink: 0;
 }
 
-.delivery-card .card-header .header-right .badge {
+.status-pill {
   font-size: 10px;
   font-weight: 800;
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #F0EDE8;
+  color: var(--cor-texto-secundario);
+  white-space: nowrap;
 }
 
-.delivery-card .card-header .header-right .badge.in-progress {
-  background-color: var(--cor-primaria);
-  color: white;
+.status-pill--active {
+  background: var(--cor-primaria);
+  color: #EACFA8;
 }
 
-.delivery-card .card-header .header-right .time-badge {
+.eta-badge {
   font-size: 11px;
   font-weight: 800;
-  background-color: #F0EDE8;
+  background: #F0EDE8;
   color: var(--cor-texto-principal);
-  padding: 4px 8px;
+  padding: 3px 8px;
   border-radius: 6px;
 }
 
-.delivery-card .card-details {
+.card-meta {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
-.delivery-card .card-details .detail-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+.meta-item { display: flex; flex-direction: column; gap: 5px; }
+.meta-item--right { align-items: flex-end; }
 
-.delivery-card .card-details .detail-item.align-right {
-  align-items: flex-end;
-}
-
-.delivery-card .card-details .detail-item .detail-label {
-  font-size: 10px;
+.meta-label {
+  font-size: 9px;
   font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
   color: #A39B91;
 }
 
-.delivery-card .card-details .detail-item .status-text {
+.meta-val {
   font-size: 13px;
   font-weight: 800;
   color: var(--cor-texto-principal);
 }
 
-.delivery-card .card-details .detail-item .priority-bar {
-  display: flex;
-  gap: 4px;
-}
+.priority-bar { display: flex; gap: 4px; }
 
-.delivery-card .card-details .detail-item .priority-bar .segment {
+.seg {
   width: 14px;
-  height: 6px;
-  background-color: #E2DDD5;
-  border-radius: 4px;
+  height: 5px;
+  border-radius: 3px;
+  background: #E2DDD5;
 }
 
-.delivery-card .card-details .detail-item .priority-bar .segment.filled {
-  background-color: var(--cor-primaria);
-}
+.seg--on { background: var(--cor-primaria); }
 
-.delivery-card .card-actions {
-  display: flex;
-  gap: 12px;
-}
+.card-actions { display: flex; gap: 10px; }
 
-.delivery-card .card-actions .btn-primary-card {
+.btn-primary-card {
   flex: 1;
-  background-color: var(--cor-primaria);
-  color: white;
+  background: var(--cor-primaria);
+  color: #EACFA8;
   border: none;
   border-radius: 50px;
-  font-size: 15px;
-  font-weight: 700;
-  padding: 16px;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 15px;
   cursor: pointer;
-  transition: background-color 0.2s;
+  font-family: inherit;
+  transition: background 0.2s;
 }
 
-.delivery-card .card-actions .btn-primary-card:hover {
-  background-color: #1a0f08;
-}
+.btn-primary-card:hover { background: #1a0f08; }
 
-.delivery-card .card-actions .btn-map {
-  width: 52px;
-  height: 52px;
-  background-color: #FFFFFF;
-  border: 1px solid #E0DDD6;
-  border-radius: 12px;
+.btn-map-card {
+  width: 50px;
+  height: 50px;
+  background: #F0EDE8;
+  border: none;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--cor-primaria);
   cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.delivery-card .card-actions .btn-map svg {
-  width: 28px;
-  height: 28px;
   flex-shrink: 0;
+  transition: background 0.2s;
 }
 
-.delivery-card .card-actions .btn-map:hover {
-  background-color: #F0EDE8;
-}
+.btn-map-card:hover { background: #E2DDD5; }
 </style>

@@ -189,8 +189,6 @@ import { orderService } from '../services/api'
 const route  = useRoute()
 const order  = ref(null)
 const loading = ref(true)
-const realDistanceKm = ref(null)
-const realEta        = ref(null)
 let map = null
 
 const PRIORITY_LABELS = { economica: 'Económica', standard: 'Standard', express: 'Express', flash: 'Flash', ultra: 'Ultra' }
@@ -214,16 +212,12 @@ const destAddress    = computed(() => {
   if (!a) return '—'
   return [a.address, a.city, a.postalCode].filter(Boolean).join(', ')
 })
-const displayDistanceKm = computed(() => {
-  if (realDistanceKm.value != null) return `${realDistanceKm.value} km`
-  if (order.value?.distanceKm != null) return `${order.value.distanceKm} km`
-  return '—'
-})
-const displayEta = computed(() => {
-  if (realEta.value) return realEta.value
-  if (order.value?.etaMinutes) return `${order.value.etaMinutes} min`
-  return '—'
-})
+const displayDistanceKm = computed(() =>
+  order.value?.distanceKm != null ? `${order.value.distanceKm} km` : '—'
+)
+const displayEta = computed(() =>
+  order.value?.etaMinutes != null ? `${order.value.etaMinutes} min` : '—'
+)
 
 const storeIcon = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg>`
 const bikeIcon  = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg>`
@@ -240,9 +234,8 @@ async function fetchRoute(from, to) {
   try {
     const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
     const data = await res.json()
-    const r    = data.routes[0]
-    return { coords: r.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: r.distance, duration: r.duration }
-  } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 } }
+    return data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng])
+  } catch { return [[from.lat, from.lng], [to.lat, to.lng]] }
 }
 
 const geocodeCache = {}
@@ -319,30 +312,19 @@ onMounted(async () => {
   }
 
   if (storeCoords && destCoords && courierCoords) {
-    let r1, r2
     if (o.orderStatus === 'em_transito') {
-      ;[r1, r2] = await Promise.all([fetchRoute(storeCoords, courierCoords), fetchRoute(courierCoords, destCoords)])
-      window.L.polyline(r1.coords, { color: '#9C7F59', weight: 4, opacity: 0.6 }).addTo(map)
-      window.L.polyline(r2.coords, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
-      realDistanceKm.value = parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1))
-      realEta.value = `${Math.ceil(r2.duration / 60)} min`
+      const [c1, c2] = await Promise.all([fetchRoute(storeCoords, courierCoords), fetchRoute(courierCoords, destCoords)])
+      window.L.polyline(c1, { color: '#9C7F59', weight: 4, opacity: 0.6 }).addTo(map)
+      window.L.polyline(c2, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
     } else if (o.orderStatus === 'em_recolha') {
-      ;[r1, r2] = await Promise.all([fetchRoute(courierCoords, storeCoords), fetchRoute(storeCoords, destCoords)])
-      window.L.polyline(r1.coords, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
-      window.L.polyline(r2.coords, { color: '#9C7F59', weight: 4, opacity: 0.6 }).addTo(map)
-      realDistanceKm.value = parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1))
-      realEta.value = `${Math.ceil((r1.duration + r2.duration) / 60)} min`
+      const [c1, c2] = await Promise.all([fetchRoute(courierCoords, storeCoords), fetchRoute(storeCoords, destCoords)])
+      window.L.polyline(c1, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
+      window.L.polyline(c2, { color: '#9C7F59', weight: 4, opacity: 0.6 }).addTo(map)
     } else {
-      const r = await fetchRoute(storeCoords, destCoords)
-      window.L.polyline(r.coords, { color: '#1C1510', weight: 4, opacity: 0.7 }).addTo(map)
-      realDistanceKm.value = parseFloat((r.distance / 1000).toFixed(1))
-      realEta.value = `${Math.ceil(r.duration / 60)} min`
+      window.L.polyline(await fetchRoute(storeCoords, destCoords), { color: '#1C1510', weight: 4, opacity: 0.7 }).addTo(map)
     }
   } else if (storeCoords && destCoords) {
-    const r = await fetchRoute(storeCoords, destCoords)
-    window.L.polyline(r.coords, { color: '#1C1510', weight: 4, opacity: 0.7 }).addTo(map)
-    realDistanceKm.value = parseFloat((r.distance / 1000).toFixed(1))
-    realEta.value = `${Math.ceil(r.duration / 60)} min`
+    window.L.polyline(await fetchRoute(storeCoords, destCoords), { color: '#1C1510', weight: 4, opacity: 0.7 }).addTo(map)
   }
 })
 onUnmounted(() => { if (map) { map.remove(); map = null } })
@@ -365,7 +347,7 @@ onUnmounted(() => { if (map) { map.remove(); map = null } })
 .eta-value  { font-size:0.875rem; font-weight:700; text-transform:none; letter-spacing:0; }
 
 .map-wrap { height:340px; position:relative; overflow:hidden; }
-.map-el   { width:100%; height:100%; }
+.map-el   { width:100%; height:100%; position:relative; z-index:0; }
 .stats-overlay { position:absolute; top:1.5rem; left:1.5rem; background:rgba(255,255,255,0.95); backdrop-filter:blur(4px); padding:1.5rem; border-radius:1rem; box-shadow:0 4px 12px rgba(0,0,0,0.1); z-index:40; width:16rem; border:1px solid #fff; display:flex; flex-direction:column; gap:1rem; }
 .stat-row   { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #f3f4f6; padding-bottom:0.75rem; }
 .stat-row:last-of-type { border-bottom:none; padding-bottom:0; }

@@ -150,81 +150,49 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
+import { mediaUrl } from '../services/api'
 
 const router = useRouter()
 
-const props = defineProps({
-  name: {
-    type: String,
-    default: 'João Silva'
-  },
-  role: {
-    type: String,
-    default: 'ESTAFETA'
-  },
-  email: {
-    type: String,
-    default: 'joao.silva@goeverywhere.com'
-  },
-  phone: {
-    type: String,
-    default: '+351 912 345 678'
-  },
-  vehicle: {
-    type: String,
-    default: 'Scooter Elétrica'
-  },
-  deliveriesToday: {
-    type: Number,
-    default: 12
-  },
-  totalDeliveries: {
-    type: Number,
-    default: 458
-  },
-  rating: {
-    type: Number,
-    default: 4.9
-  },
-  avatarUrl: {
-    type: String,
-    default: ''
-  }
-})
+const profile = ref(null)
 
-const emit = defineEmits(['save-changes', 'change-photo', 'navigate-tab'])
+const name = computed(() => profile.value?.user?.username ?? profile.value?.user?.email ?? 'Estafeta')
+const role = 'ESTAFETA'
+const deliveriesToday = ref('—')
+const totalDeliveries = ref('—')
+const rating = ref('—')
 
-const form = ref({
-  email: props.email,
-  phone: props.phone,
-  vehicle: props.vehicle
-})
-
-const localAvatar = ref(props.avatarUrl)
+const form = ref({ email: '', phone: '', vehicle: '' })
+const localAvatar = ref(null)
 const showActionSheet = ref(false)
 const showSuccess = ref(false)
 const cameraInput = ref(null)
 const galleryInput = ref(null)
 
 onMounted(() => {
-  const savedProfile = localStorage.getItem('user_profile')
-  if (savedProfile) {
-    const parsed = JSON.parse(savedProfile)
-    form.value.email = parsed.email || props.email
-    form.value.phone = parsed.phone || props.phone
-    form.value.vehicle = parsed.vehicle || props.vehicle
-    localAvatar.value = parsed.avatar || props.avatarUrl
-  }
+  try {
+    const raw = localStorage.getItem('pwa_courier_profile')
+    if (raw) {
+      const p = JSON.parse(raw)
+      profile.value = p
+      const prefs = JSON.parse(localStorage.getItem('pwa_local_prefs') || '{}')
+      form.value.email   = p.user?.email ?? ''
+      form.value.phone   = prefs.phone   ?? ''
+      form.value.vehicle = prefs.vehicle ?? ''
+      const av = p.avatar
+      if (av) {
+        const url = av.url ?? av.formats?.thumbnail?.url ?? null
+        localAvatar.value = url ? mediaUrl(url) : null
+      }
+    }
+  } catch {}
 })
 
-const goBack = () => {
-  router.back()
-}
+const goBack = () => router.back()
 
-// Photo Actions
 const triggerCamera = () => {
   showActionSheet.value = false
   cameraInput.value.click()
@@ -238,39 +206,18 @@ const triggerGallery = () => {
 const handlePhotoUpload = (event) => {
   const file = event.target.files[0]
   if (!file) return
-
   const reader = new FileReader()
-  reader.onload = (e) => {
-    localAvatar.value = e.target.result
-  }
+  reader.onload = (e) => { localAvatar.value = e.target.result }
   reader.readAsDataURL(file)
 }
 
-// Sync form with props if they change externally
-watch(() => props.email, (newVal) => { if (!localStorage.getItem('user_profile')) form.value.email = newVal })
-watch(() => props.phone, (newVal) => { if (!localStorage.getItem('user_profile')) form.value.phone = newVal })
-watch(() => props.vehicle, (newVal) => { if (!localStorage.getItem('user_profile')) form.value.vehicle = newVal })
-
 const handleSave = () => {
-  const profileData = {
-    email: form.value.email,
-    phone: form.value.phone,
-    vehicle: form.value.vehicle,
-    avatar: localAvatar.value
-  }
-
-  // Persistir no localStorage
-  localStorage.setItem('user_profile', JSON.stringify(profileData))
-
-  emit('save-changes', profileData)
-  
-  // Mostrar mensagem de sucesso
+  localStorage.setItem('pwa_local_prefs', JSON.stringify({
+    phone:   form.value.phone,
+    vehicle: form.value.vehicle
+  }))
   showSuccess.value = true
-  
-  // Voltar ao perfil após um pequeno delay para o utilizador ver a mensagem
-  setTimeout(() => {
-    router.back()
-  }, 1500)
+  setTimeout(() => router.back(), 1500)
 }
 </script>
 

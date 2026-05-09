@@ -112,10 +112,9 @@ async function fetchRoute(from, to) {
   try {
     const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
     const data = await res.json()
-    const route = data.routes[0]
-    return { coords: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: route.distance, duration: route.duration }
+    return data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng])
   } catch {
-    return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 }
+    return [[from.lat, from.lng], [to.lat, to.lng]]
   }
 }
 
@@ -256,35 +255,25 @@ onMounted(async () => {
       deliveryLayers[o.documentId].push(dm)
     }
 
+    // Stats always from Strapi
+    deliveryStats[o.documentId] = {
+      distanceKm: o.distanceKm ?? '—',
+      remaining:  o.distanceKm ?? '—',
+      eta:        o.etaMinutes != null ? `${o.etaMinutes} min` : '—'
+    }
+
     if (storeCoords && destCoords) {
       let poly1, poly2
       if (cPos && o.orderStatus === 'em_transito') {
-        const [r1, r2] = await Promise.all([fetchRoute(storeCoords, cPos), fetchRoute(cPos, destCoords)])
-        poly1 = window.L.polyline(r1.coords, { color: '#9C7F59', weight: 3, opacity: 0.45 }).addTo(map)
-        poly2 = window.L.polyline(r2.coords, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
-        deliveryStats[o.documentId] = {
-          distanceKm: parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1)),
-          remaining:  parseFloat((r2.distance / 1000).toFixed(1)),
-          eta:        `${Math.ceil(r2.duration / 60)} min`
-        }
+        const [c1, c2] = await Promise.all([fetchRoute(storeCoords, cPos), fetchRoute(cPos, destCoords)])
+        poly1 = window.L.polyline(c1, { color: '#9C7F59', weight: 3, opacity: 0.45 }).addTo(map)
+        poly2 = window.L.polyline(c2, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
       } else if (cPos && o.orderStatus === 'em_recolha') {
-        const [r1, r2] = await Promise.all([fetchRoute(cPos, storeCoords), fetchRoute(storeCoords, destCoords)])
-        poly1 = window.L.polyline(r1.coords, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
-        poly2 = window.L.polyline(r2.coords, { color: '#9C7F59', weight: 3, opacity: 0.45 }).addTo(map)
-        deliveryStats[o.documentId] = {
-          distanceKm: parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1)),
-          remaining:  parseFloat(((r1.distance + r2.distance) / 1000).toFixed(1)),
-          eta:        `${Math.ceil((r1.duration + r2.duration) / 60)} min`
-        }
+        const [c1, c2] = await Promise.all([fetchRoute(cPos, storeCoords), fetchRoute(storeCoords, destCoords)])
+        poly1 = window.L.polyline(c1, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
+        poly2 = window.L.polyline(c2, { color: '#9C7F59', weight: 3, opacity: 0.45 }).addTo(map)
       } else {
-        // No courier GPS — show direct store→dest route
-        const r = await fetchRoute(storeCoords, destCoords)
-        poly1 = window.L.polyline(r.coords, { color: '#1C1510', weight: 3, opacity: 0.6 }).addTo(map)
-        deliveryStats[o.documentId] = {
-          distanceKm: parseFloat((r.distance / 1000).toFixed(1)),
-          remaining:  parseFloat((r.distance / 1000).toFixed(1)),
-          eta:        `${Math.ceil(r.duration / 60)} min`
-        }
+        poly1 = window.L.polyline(await fetchRoute(storeCoords, destCoords), { color: '#1C1510', weight: 3, opacity: 0.6 }).addTo(map)
       }
       if (poly1) deliveryLayers[o.documentId].push(poly1)
       if (poly2) deliveryLayers[o.documentId].push(poly2)

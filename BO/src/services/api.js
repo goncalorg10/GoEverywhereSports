@@ -33,9 +33,12 @@ export const orderService = {
 
   getActive: () =>
     apiFetch(
-      `/orders?filters[orderStatus][$in][0]=confirmado&filters[orderStatus][$in][1]=atribuido` +
-      `&filters[orderStatus][$in][2]=em_recolha&filters[orderStatus][$in][3]=em_transito` +
-      `&${ORDER_POPULATE}&sort[0]=createdAt:asc`
+      '/orders?filters[orderStatus][$in][0]=confirmado&filters[orderStatus][$in][1]=atribuido' +
+      '&filters[orderStatus][$in][2]=em_recolha&filters[orderStatus][$in][3]=em_transito' +
+      '&populate[store]=true&populate[user]=true' +
+      '&populate[courier][populate][0]=user' +
+      '&populate[courier][populate][1]=avatar' +
+      '&sort[0]=createdAt:asc'
     ),
 
   getHistory: () =>
@@ -62,10 +65,8 @@ export const orderService = {
 
   getActiveDetailed: () =>
     apiFetch(
-      '/orders?filters[orderStatus][$in][0]=confirmado' +
-      '&filters[orderStatus][$in][1]=atribuido' +
-      '&filters[orderStatus][$in][2]=em_recolha' +
-      '&filters[orderStatus][$in][3]=em_transito' +
+      '/orders?filters[orderStatus][$in][0]=em_recolha' +
+      '&filters[orderStatus][$in][1]=em_transito' +
       '&populate[store]=true' +
       '&populate[deliveryAddress]=true' +
       '&populate[courier][populate][0]=user'
@@ -82,6 +83,12 @@ export const orderService = {
     apiFetch(`/orders/${documentId}`, {
       method: 'PUT',
       body: JSON.stringify({ data: { orderStatus } })
+    }),
+
+  assignCourier: (orderDocumentId, courierDocumentId) =>
+    apiFetch(`/orders/${orderDocumentId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ data: { orderStatus: 'atribuido', courier: courierDocumentId } })
     })
 }
 
