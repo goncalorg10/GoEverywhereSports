@@ -54,7 +54,7 @@ export default factories.createCoreController('api::order.order' as any, ({ stra
     // Cliente — só as suas próprias encomendas
     const entries = await strapi.documents('api::order.order').findMany({
       filters: { user: { id: { $eq: user.id } } },
-      populate: { store: true, deliveryAddress: true, items: { populate: { product: true } } },
+      populate: { store: true, deliveryAddress: true, items: { populate: { product: true } }, courier: { populate: { user: true } } },
       sort: 'createdAt:desc'
     })
 
@@ -101,13 +101,31 @@ export default factories.createCoreController('api::order.order' as any, ({ stra
       if (entry.courier?.user?.id !== user.id) return ctx.forbidden()
 
       const { orderStatus } = ctx.request.body?.data || {}
+
+      // Rejeição: atribuido → confirmado (remove courier)
+      if (orderStatus === 'confirmado' && entry.orderStatus === 'atribuido') {
+        const updated = await strapi.documents('api::order.order').update({
+          documentId: id,
+          data: { orderStatus: 'confirmado', courier: null }
+        })
+        return { data: updated }
+      }
+
       if (!orderStatus || COURIER_STATUS_TRANSITIONS[entry.orderStatus] !== orderStatus) {
         return ctx.badRequest('Transição de estado inválida.')
       }
 
+      const updateData: any = { orderStatus }
+      // Ao aceitar (atribuido → em_recolha), guarda ETA e distância total calculados no PWA
+      const { etaMinutes, totalDistanceKm } = ctx.request.body?.data || {}
+      if (orderStatus === 'em_recolha') {
+        if (etaMinutes != null) updateData.etaMinutes = Math.round(etaMinutes)
+        if (totalDistanceKm != null) updateData.totalDistanceKm = parseFloat(parseFloat(totalDistanceKm).toFixed(1))
+      }
+
       const updated = await strapi.documents('api::order.order').update({
         documentId: id,
-        data: { orderStatus }
+        data: updateData
       })
       return { data: updated }
     }

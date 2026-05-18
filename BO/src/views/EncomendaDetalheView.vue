@@ -185,6 +185,7 @@
 import { onMounted, onUnmounted, computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { orderService } from '../services/api'
+import { getCourierLocation } from '../utils/courierLocations'
 
 const route  = useRoute()
 const order  = ref(null)
@@ -212,9 +213,10 @@ const destAddress    = computed(() => {
   if (!a) return '—'
   return [a.address, a.city, a.postalCode].filter(Boolean).join(', ')
 })
-const displayDistanceKm = computed(() =>
-  order.value?.distanceKm != null ? `${order.value.distanceKm} km` : '—'
-)
+const displayDistanceKm = computed(() => {
+  const km = order.value?.totalDistanceKm ?? order.value?.distanceKm
+  return km != null ? `${km} km` : '—'
+})
 const displayEta = computed(() =>
   order.value?.etaMinutes != null ? `${order.value.etaMinutes} min` : '—'
 )
@@ -271,9 +273,9 @@ onMounted(async () => {
 
   const storeCoords   = o.store          ? await getCoords(o.store)          : null
   const destCoords    = o.deliveryAddress ? await getCoords(o.deliveryAddress) : null
-  const courierCoords = o.courier?.latitude && o.courier?.longitude
-    ? { lat: o.courier.latitude, lng: o.courier.longitude }
-    : null
+  const courierCoords = o.courier?.user
+    ? getCourierLocation(o.courier.user)
+    : (o.courier?.latitude && o.courier?.longitude ? { lat: o.courier.latitude, lng: o.courier.longitude } : null)
 
   if (!storeCoords && !destCoords) return
 

@@ -39,6 +39,12 @@
         "distanceKm": {
             "type": "decimal"
         },
+        "distanceMin": {
+            "type": "integer"
+        },
+        "totalDistanceKm": {
+            "type": "decimal"
+        },
         "etaMinutes": {
             "type": "integer"
         },

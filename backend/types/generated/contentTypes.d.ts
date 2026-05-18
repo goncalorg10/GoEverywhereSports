@@ -648,6 +648,7 @@ export interface ApiOrderOrder extends Struct.CollectionTypeSchema {
     >;
     deliveryCost: Schema.Attribute.Decimal;
     distanceKm: Schema.Attribute.Decimal;
+    distanceMin: Schema.Attribute.Integer;
     etaMinutes: Schema.Attribute.Integer;
     items: Schema.Attribute.Relation<'oneToMany', 'api::order-item.order-item'>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
@@ -678,6 +679,7 @@ export interface ApiOrderOrder extends Struct.CollectionTypeSchema {
     store: Schema.Attribute.Relation<'manyToOne', 'api::store.store'>;
     subtotal: Schema.Attribute.Decimal;
     total: Schema.Attribute.Decimal;
+    totalDistanceKm: Schema.Attribute.Decimal;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

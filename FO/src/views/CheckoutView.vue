@@ -84,22 +84,6 @@ const currentPriority = computed(() => priorities.find(p => p.id === selectedPri
 const deliveryCost = computed(() => currentPriority.value.fixed + currentPriority.value.perKm * distanceKm.value)
 const totalCost = computed(() => cartSubtotal.value + deliveryCost.value)
 
-// Estimated delivery time based on priority + preparation
-const estimatedDeliveryMin = computed(() => {
-  if (!routeFound.value) return 0
-  const prepTime = 5 // minutes for order processing
-  // Actual driving time scaled by priority speed factor
-  const baseTime = routeDurationMin.value
-  return Math.ceil(baseTime + prepTime)
-})
-
-// Estimated arrival time
-const estimatedArrivalTime = computed(() => {
-  if (!routeFound.value) return '--:--'
-  const now = new Date()
-  now.setMinutes(now.getMinutes() + estimatedDeliveryMin.value)
-  return now.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
-})
 
 const payment = ref('card')
 const submitting = ref(false)
@@ -125,7 +109,8 @@ async function confirmOrder() {
       deliveryCost: parseFloat(deliveryCost.value.toFixed(2)),
       total: parseFloat(totalCost.value.toFixed(2)),
       distanceKm: distanceKm.value,
-      etaMinutes: routeFound.value ? estimatedDeliveryMin.value : null,
+      distanceMin: routeFound.value ? routeDurationMin.value : null,
+      etaMinutes: null,
       ...(storeDocumentId.value ? { store: storeDocumentId.value } : {}),
       ...(selectedSavedAddress.value ? { deliveryAddress: selectedSavedAddress.value } : {})
     }
@@ -329,24 +314,6 @@ async function updateRoute() {
                 <span class="route-stat-value">{{ routeDurationMin }} min</span>
               </div>
             </div>
-            <div class="route-stat-item">
-              <div class="route-stat-icon-wrap">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              </div>
-              <div>
-                <span class="route-stat-label">ENTREGA ESTIMADA</span>
-                <span class="route-stat-value accent">~{{ estimatedDeliveryMin }} min</span>
-              </div>
-            </div>
-            <div class="route-stat-item">
-              <div class="route-stat-icon-wrap">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              </div>
-              <div>
-                <span class="route-stat-label">CHEGADA ÀS</span>
-                <span class="route-stat-value accent">{{ estimatedArrivalTime }}</span>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -442,10 +409,6 @@ async function updateRoute() {
             <div class="s-row tiny" v-if="routeFound">
               <span>Tempo de condução:</span>
               <span>{{ routeDurationMin }} min</span>
-            </div>
-            <div class="s-row tiny" v-if="routeFound">
-              <span>Entrega estimada:</span>
-              <span class="bold">~{{ estimatedDeliveryMin }} min ({{ estimatedArrivalTime }})</span>
             </div>
             <div class="s-row-separator"></div>
             <div class="s-row tiny">
@@ -700,7 +663,7 @@ async function updateRoute() {
 /* Route Stats */
 .route-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.75rem;
   margin-top: 1rem;
 }

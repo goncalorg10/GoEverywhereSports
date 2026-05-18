@@ -89,7 +89,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
-import { mediaUrl } from '../services/api'
+import { mediaUrl, courierService } from '../services/api'
 
 const router = useRouter()
 
@@ -130,7 +130,17 @@ onMounted(() => {
   } catch {}
 })
 
-function doLogout() {
+async function doLogout() {
+  try {
+    const raw = localStorage.getItem('pwa_courier_profile')
+    if (raw) {
+      const p = JSON.parse(raw)
+      if (p.documentId) {
+        await courierService.updateStatus(p.documentId, 'offline')
+        await courierService.updateLocation(p.documentId, null, null)
+      }
+    }
+  } catch {}
   localStorage.removeItem('pwa_jwt')
   localStorage.removeItem('pwa_courier_profile')
   router.push('/')

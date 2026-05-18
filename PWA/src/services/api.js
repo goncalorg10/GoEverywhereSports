@@ -20,7 +20,6 @@ async function apiFetch(endpoint, options = {}) {
   const res = await fetch(`${API_URL}${endpoint}`, { ...options, headers })
   if (!res.ok) {
     const error = await res.json().catch(() => ({}))
-    console.error('[apiFetch] erro', res.status, endpoint, error)
     throw new Error(error?.error?.message || `Erro ${res.status}`)
   }
   return res.json()
@@ -37,7 +36,6 @@ export const authService = {
     })
     if (!res.ok) {
       const error = await res.json().catch(() => ({}))
-      console.error('[login] erro', res.status, error)
       throw new Error(error?.error?.message || `Erro ${res.status}`)
     }
     return res.json()
@@ -89,9 +87,15 @@ export const orderService = {
   getOne: (documentId) =>
     apiFetch(`/orders/${documentId}`),
 
-  updateStatus: (documentId, orderStatus) =>
+  updateStatus: (documentId, orderStatus, extra = {}) =>
     apiFetch(`/orders/${documentId}`, {
       method: 'PUT',
-      body: JSON.stringify({ data: { orderStatus } })
+      body: JSON.stringify({ data: { orderStatus, ...extra } })
+    }),
+
+  rejectOrder: (documentId) =>
+    apiFetch(`/orders/${documentId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ data: { orderStatus: 'confirmado' } })
     })
 }

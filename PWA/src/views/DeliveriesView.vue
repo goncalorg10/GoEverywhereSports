@@ -8,7 +8,7 @@
           <h1 class="user-name">{{ courierName }}</h1>
         </div>
         <button class="notif-btn" @click="router.push('/notifications')">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A1208" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
           </svg>
@@ -20,17 +20,33 @@
 
       <!-- Stats -->
       <div class="stats-row">
-        <div class="stat-card">
-          <span class="stat-label">Total</span>
+        <div class="stat-card stat-card--dark">
+          <div class="stat-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            </svg>
+          </div>
           <span class="stat-value">{{ String(orders.length).padStart(2,'0') }}</span>
+          <span class="stat-label">Total</span>
         </div>
-        <div class="stat-card stat-card--accent">
+        <div class="stat-card stat-card--amber">
+          <div class="stat-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
+              <path d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/>
+            </svg>
+          </div>
+          <span class="stat-value">{{ String(inProgress.length).padStart(2,'0') }}</span>
           <span class="stat-label">Em Curso</span>
-          <span class="stat-value stat-value--light">{{ String(inProgress.length).padStart(2,'0') }}</span>
         </div>
-        <div class="stat-card">
+        <div class="stat-card stat-card--green">
+          <div class="stat-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+          </div>
+          <span class="stat-value">{{ String(assigned.length).padStart(2,'0') }}</span>
           <span class="stat-label">Atribuídas</span>
-          <span class="stat-value stat-value--muted">{{ String(assigned.length).padStart(2,'0') }}</span>
         </div>
       </div>
 
@@ -68,9 +84,7 @@
             <div class="card-meta">
               <div class="meta-item">
                 <span class="meta-label">Prioridade</span>
-                <div class="priority-bar">
-                  <span v-for="n in 7" :key="n" class="seg" :class="{ 'seg--on': n <= PRIORITY_SEGMENTS[o.priority] }"></span>
-                </div>
+                <span class="priority-badge" :class="`priority-badge--${o.priority}`">{{ PRIORITY_LABELS[o.priority] ?? o.priority }}</span>
               </div>
               <div class="meta-item meta-item--right">
                 <span class="meta-label">Cliente</span>
@@ -78,9 +92,9 @@
               </div>
             </div>
             <div class="card-actions">
-              <button class="btn-primary-card" @click="router.push(`/deliveries/${o.documentId}`)">Continuar Entrega</button>
-              <button class="btn-map-card" @click="navigateToStore(o)">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <button class="btn-primary-card btn-primary-card--active" @click="router.push(`/deliveries/${o.documentId}`)">
+                <span>Continuar Entrega</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
               </button>
             </div>
           </div>
@@ -106,9 +120,7 @@
             <div class="card-meta">
               <div class="meta-item">
                 <span class="meta-label">Prioridade</span>
-                <div class="priority-bar">
-                  <span v-for="n in 7" :key="n" class="seg" :class="{ 'seg--on': n <= PRIORITY_SEGMENTS[o.priority] }"></span>
-                </div>
+                <span class="priority-badge" :class="`priority-badge--${o.priority}`">{{ PRIORITY_LABELS[o.priority] ?? o.priority }}</span>
               </div>
               <div class="meta-item meta-item--right">
                 <span class="meta-label">Valor</span>
@@ -116,9 +128,9 @@
               </div>
             </div>
             <div class="card-actions">
-              <button class="btn-primary-card" @click="router.push(`/deliveries/${o.documentId}`)">Ver Detalhes</button>
-              <button class="btn-map-card" @click="navigateToStore(o)">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <button class="btn-primary-card" @click="router.push(`/deliveries/${o.documentId}`)">
+                <span>Ver Detalhes</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
               </button>
             </div>
           </div>
@@ -145,9 +157,14 @@ const STATUS_LABELS = {
   em_transito: 'Em Trânsito'
 }
 
-const PRIORITY_SEGMENTS = {
-  economica: 1, standard: 3, express: 5, flash: 6, ultra: 7
+const PRIORITY_LABELS = {
+  economica: 'Económica',
+  standard:  'Standard',
+  express:   'Express',
+  flash:     'Flash',
+  ultra:     'Ultra'
 }
+
 
 const orders  = ref([])
 const loading = ref(true)
@@ -162,29 +179,18 @@ const courierName = computed(() => {
   } catch { return 'Estafeta' }
 })
 
+const ACTIVE_STATUSES = ['atribuido', 'em_recolha', 'em_transito']
+
 async function fetchOrders() {
   loading.value = true
   try {
     const res = await orderService.getActive()
-    orders.value = res.data ?? []
+    orders.value = (res.data ?? []).filter(o => ACTIVE_STATUSES.includes(o.orderStatus))
   } catch (e) {
     console.error('Erro ao carregar entregas:', e)
   } finally {
     loading.value = false
   }
-}
-
-function navigateToStore(o) {
-  router.push({
-    name: 'navigate-store',
-    query: {
-      storeName: o.store?.name,
-      storeAddress: o.store?.address,
-      storeLat: o.store?.latitude,
-      storeLng: o.store?.longitude,
-      deliveryId: o.documentId
-    }
-  })
 }
 
 onMounted(fetchOrders)
@@ -231,13 +237,13 @@ onMounted(fetchOrders)
 .notif-btn {
   width: 44px;
   height: 44px;
+  padding: 0;
   background: #fff;
   border: none;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--cor-texto-principal);
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
   flex-shrink: 0;
@@ -255,38 +261,64 @@ onMounted(fetchOrders)
 
 .stat-card {
   flex: 1;
-  background: #fff;
-  border-radius: 16px;
-  padding: 16px 10px;
+  border-radius: 22px;
+  padding: 18px 10px 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  gap: 8px;
 }
 
-.stat-card--accent {
-  background: var(--cor-primaria);
+.stat-card--dark {
+  background: linear-gradient(145deg, #1a0d06 0%, #2C1A0E 60%, #3d2514 100%);
+  box-shadow: 0 6px 24px rgba(44,26,14,0.30);
 }
 
-.stat-label {
-  font-size: 9px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: var(--cor-texto-secundario);
+.stat-card--amber {
+  background: linear-gradient(145deg, #B45309 0%, #D97706 55%, #F59E0B 100%);
+  box-shadow: 0 6px 24px rgba(217,119,6,0.32);
 }
 
-.stat-card--accent .stat-label { color: rgba(234,207,168,0.6); }
+.stat-card--green {
+  background: linear-gradient(145deg, #047857 0%, #059669 55%, #10B981 100%);
+  box-shadow: 0 6px 24px rgba(5,150,105,0.30);
+}
+
+.stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.95);
+  backdrop-filter: blur(4px);
+}
+
+.stat-card--dark .stat-icon {
+  background: rgba(234,207,168,0.15);
+  color: #EACFA8;
+}
 
 .stat-value {
   font-size: 28px;
   font-weight: 900;
-  color: var(--cor-texto-principal);
+  color: #fff;
+  line-height: 1;
 }
 
-.stat-value--light { color: #EACFA8; }
-.stat-value--muted { color: var(--cor-texto-secundario); }
+.stat-card--dark .stat-value { color: #EACFA8; }
+
+.stat-label {
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: rgba(255,255,255,0.65);
+}
+
+.stat-card--dark .stat-label { color: rgba(234,207,168,0.55); }
 
 /* ── Empty ──────────────────────────────────────────────── */
 .empty-state {
@@ -430,49 +462,62 @@ onMounted(fetchOrders)
   color: var(--cor-texto-principal);
 }
 
-.priority-bar { display: flex; gap: 4px; }
-
-.seg {
-  width: 14px;
-  height: 5px;
-  border-radius: 3px;
-  background: #E2DDD5;
+.priority-badge {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
-.seg--on { background: var(--cor-primaria); }
+.priority-badge--economica { background: #F0EDE8; color: #8C7B6B; }
+.priority-badge--standard  { background: #E0F2FE; color: #0369A1; }
+.priority-badge--express   { background: #FEF3C7; color: #B45309; }
+.priority-badge--flash     { background: #FEE2E2; color: #B91C1C; }
+.priority-badge--ultra     { background: #2C1A0E; color: #EACFA8; }
 
-.card-actions { display: flex; gap: 10px; }
+
+.card-actions { display: flex; gap: 10px; align-items: stretch; }
 
 .btn-primary-card {
   flex: 1;
-  background: var(--cor-primaria);
-  color: #EACFA8;
+  background: #F0EDE8;
+  color: #2C1A0E;
   border: none;
-  border-radius: 50px;
+  border-radius: 16px;
   font-size: 14px;
   font-weight: 800;
-  padding: 15px;
+  padding: 16px 20px;
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.2s;
-}
-
-.btn-primary-card:hover { background: #1a0f08; }
-
-.btn-map-card {
-  width: 50px;
-  height: 50px;
-  background: #F0EDE8;
-  border: none;
-  border-radius: 14px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--cor-primaria);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.2s;
+  justify-content: space-between;
+  gap: 8px;
+  letter-spacing: 0.1px;
+  transition: transform 0.17s, box-shadow 0.17s, background 0.17s;
+  box-shadow: 0 2px 8px rgba(44,26,14,0.06);
 }
 
-.btn-map-card:hover { background: #E2DDD5; }
+.btn-primary-card:hover {
+  background: #E2DDD5;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(44,26,14,0.1);
+}
+
+.btn-primary-card:active { transform: translateY(0); box-shadow: none; }
+
+.btn-primary-card--active {
+  background: linear-gradient(135deg, #2C1A0E 0%, #3d2514 100%);
+  color: #EACFA8;
+  box-shadow: 0 4px 16px rgba(44,26,14,0.28);
+}
+
+.btn-primary-card--active:hover {
+  background: linear-gradient(135deg, #1a0f08 0%, #2C1A0E 100%);
+  box-shadow: 0 8px 24px rgba(44,26,14,0.38);
+}
+
 </style>

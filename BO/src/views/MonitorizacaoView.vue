@@ -87,6 +87,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref, reactive } from 'vue'
 import { orderService, courierService } from '../services/api'
+import { getCourierLocation } from '../utils/courierLocations'
 
 const FILTERS = ['Todos', 'Em Trânsito', 'Em Recolha']
 let map = null
@@ -182,10 +183,11 @@ onMounted(async () => {
     iconSize: [38, 38], iconAnchor: [19, 19]
   })
   allCouriers
-    .filter(c => c.courierStatus === 'disponivel' && c.latitude && c.longitude && !busyIds.has(c.documentId))
+    .filter(c => c.courierStatus === 'disponivel' && (c.user || (c.latitude && c.longitude)) && !busyIds.has(c.documentId))
     .forEach(c => {
       const name = c.user?.username ?? c.user?.email ?? 'Estafeta'
-      window.L.marker([c.latitude, c.longitude], { icon: availIcon }).addTo(map)
+      const cAvailPos = c.user ? getCourierLocation(c.user) : { lat: c.latitude, lng: c.longitude }
+      window.L.marker([cAvailPos.lat, cAvailPos.lng], { icon: availIcon }).addTo(map)
         .bindTooltip(
           `<div style="background:#EBE5DB;color:#1C1510;border-radius:10px;padding:6px 11px;font-size:10px;font-weight:700;white-space:nowrap;border:1px solid #1C1510;">${name} · <span style="color:#9C7F59;">Disponível</span></div>`,
           { permanent: true, direction: 'top', offset: [0, -22], className: 'leaflet-tooltip-clean' }
@@ -215,9 +217,9 @@ onMounted(async () => {
     const name   = displayName(o)
     const sLabel = statusLabel(o)
 
-    const cPos = o.courier?.latitude && o.courier?.longitude
-      ? { lat: o.courier.latitude, lng: o.courier.longitude }
-      : null
+    const cPos = o.courier?.user
+      ? getCourierLocation(o.courier.user)
+      : (o.courier?.latitude && o.courier?.longitude ? { lat: o.courier.latitude, lng: o.courier.longitude } : null)
 
     // Courier marker — only if GPS is available
     if (cPos) {

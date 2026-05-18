@@ -414,8 +414,9 @@ async function renderMap(order) {
     .bindTooltip(tooltip('Destino'), { permanent: true, direction: 'top', offset: [0, -18], className: 'leaflet-tooltip-clean' })
 
   // Valores do Strapi têm prioridade
-  if (order.distanceKm) pendingDistanceKm.value = order.distanceKm
+  if (order.totalDistanceKm ?? order.distanceKm) pendingDistanceKm.value = order.totalDistanceKm ?? order.distanceKm
   if (order.etaMinutes) pendingEta.value = `${order.etaMinutes} min`
+  else if (order.distanceMin) pendingEta.value = `${order.distanceMin} min`
 
   map.fitBounds([storeLatLng, homeLatLng], { padding: [30, 30] })
 
@@ -429,7 +430,7 @@ async function renderMap(order) {
     window.L.polyline(coords, { color: '#1C1510', weight: 3, opacity: 0.8 }).addTo(map)
     // Só usa valores OSRM se o Strapi não tiver
     if (!order.distanceKm) pendingDistanceKm.value = parseFloat((route.distance / 1000).toFixed(1))
-    if (!order.etaMinutes) pendingEta.value = `${Math.ceil(route.duration / 60)} min`
+    if (!order.etaMinutes && !order.distanceMin) pendingEta.value = `${Math.ceil(route.duration / 60)} min`
   } catch {
     window.L.polyline([storeLatLng, homeLatLng], { color: '#1C1510', weight: 3, dashArray: '6 6', opacity: 0.8 }).addTo(map)
   }

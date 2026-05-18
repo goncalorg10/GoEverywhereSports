@@ -2,9 +2,9 @@
   <div class="detail-view">
 
     <header class="detail-header">
-      <button class="btn-back" @click="router.go(-1)">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/>
+      <button class="btn-back" @click="router.push('/deliveries')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2C1A0E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path d="M9 22V12h6v10"/>
         </svg>
       </button>
       <h1 class="header-title">Detalhes da Entrega</h1>
@@ -84,11 +84,22 @@
 
         <!-- Map -->
         <div class="map-area">
-          <div id="map-detail" style="width:100%;height:100%;"></div>
-          <div class="eta-pill" v-if="order.etaMinutes || order.distanceKm">
-            <span v-if="order.distanceKm">{{ order.distanceKm }} km</span>
-            <span v-if="order.distanceKm && order.etaMinutes"> · </span>
-            <span v-if="order.etaMinutes">{{ order.etaMinutes }} min</span>
+          <div id="map-detail"></div>
+          <div class="map-info-bar">
+            <div class="map-info-item" v-if="courierToStoreKm">
+              <span class="map-info-label">Estafeta → Loja</span>
+              <span class="map-info-val">{{ courierToStoreKm }} km · {{ courierToStoreMin }} min</span>
+            </div>
+            <div class="map-info-divider" v-if="courierToStoreKm && order.distanceKm"></div>
+            <div class="map-info-item" v-if="order.distanceKm">
+              <span class="map-info-label">Loja → Entrega</span>
+              <span class="map-info-val">{{ order.distanceKm }} km · {{ order.distanceMin ?? storeToDeliveryMin ?? '?' }} min</span>
+            </div>
+            <div class="map-info-divider" v-if="order.etaMinutes"></div>
+            <div class="map-info-item" v-if="order.etaMinutes">
+              <span class="map-info-label">ETA Total</span>
+              <span class="map-info-val">{{ order.etaMinutes }} min</span>
+            </div>
           </div>
         </div>
 
@@ -97,15 +108,14 @@
 
     <!-- Action bar -->
     <div class="action-bar" v-if="order && !loading">
+      <button v-if="order.orderStatus === 'atribuido'" class="btn-reject" :disabled="actionLoading" @click="doReject">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        Rejeitar
+      </button>
       <button class="btn-primary" :disabled="actionLoading" @click="doAction">
         {{ actionLoading ? 'A processar…' : actionLabel }}
         <svg v-if="!actionLoading" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-        </svg>
-      </button>
-      <button class="btn-nav" @click="openNavigation" title="Navegar">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
         </svg>
       </button>
     </div>
@@ -119,6 +129,14 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
 import { orderService } from '../services/api'
+
+function getCourierCoords() {
+  try {
+    const p = JSON.parse(localStorage.getItem('pwa_courier_profile') || '{}')
+    if (p.latitude && p.longitude) return { lat: p.latitude, lng: p.longitude }
+  } catch {}
+  return null
+}
 
 const route  = useRoute()
 const router = useRouter()
@@ -136,9 +154,12 @@ const STATUS_TRANSITIONS = {
   em_transito: 'entregue'
 }
 
-const order        = ref(null)
-const loading      = ref(true)
-const actionLoading = ref(false)
+const order          = ref(null)
+const loading        = ref(true)
+const actionLoading  = ref(false)
+const courierToStoreKm  = ref(null)
+const courierToStoreMin = ref(null)
+const storeToDeliveryMin = ref(null)
 let map = null
 
 const destAddress = computed(() => {
@@ -162,7 +183,16 @@ async function doAction() {
 
   actionLoading.value = true
   try {
-    await orderService.updateStatus(order.value.documentId, nextStatus)
+    const extra = {}
+    // Ao aceitar, calcula ETA real: estafeta→loja + 2 min recolha + loja→entrega
+    if (nextStatus === 'em_recolha') {
+      const storeToDelivery = order.value.distanceMin ?? storeToDeliveryMin.value ?? 0
+      extra.etaMinutes = (courierToStoreMin.value || 0) + 2 + storeToDelivery
+      if (courierToStoreKm.value != null && order.value.distanceKm != null) {
+        extra.totalDistanceKm = parseFloat((parseFloat(courierToStoreKm.value) + order.value.distanceKm).toFixed(1))
+      }
+    }
+    await orderService.updateStatus(order.value.documentId, nextStatus, extra)
     order.value = { ...order.value, orderStatus: nextStatus }
 
     if (nextStatus === 'em_recolha') {
@@ -195,28 +225,17 @@ async function doAction() {
   }
 }
 
-function openNavigation() {
-  const s = order.value?.orderStatus
-  if (s === 'atribuido' || s === 'em_recolha') {
-    router.push({ name: 'navigate-store', query: {
-      storeName:    order.value.store?.name,
-      storeAddress: order.value.store?.address,
-      storeLat:     order.value.store?.latitude,
-      storeLng:     order.value.store?.longitude,
-      deliveryId:   order.value.documentId,
-      clientName:   order.value.user?.username ?? order.value.user?.email,
-      destAddress:  destAddress.value,
-      destLat:      order.value.deliveryAddress?.latitude,
-      destLng:      order.value.deliveryAddress?.longitude
-    }})
-  } else if (s === 'em_transito') {
-    router.push({ path: '/navigate-client', query: {
-      clientName:  order.value.user?.username ?? order.value.user?.email,
-      destAddress: destAddress.value,
-      destLat:     order.value.deliveryAddress?.latitude,
-      destLng:     order.value.deliveryAddress?.longitude,
-      deliveryId:  order.value.documentId
-    }})
+
+async function doReject() {
+  if (!order.value || order.value.orderStatus !== 'atribuido') return
+  actionLoading.value = true
+  try {
+    await orderService.rejectOrder(order.value.documentId)
+    router.push('/deliveries')
+  } catch (e) {
+    console.error('Erro ao rejeitar:', e)
+  } finally {
+    actionLoading.value = false
   }
 }
 
@@ -224,8 +243,13 @@ async function fetchRoute(from, to) {
   try {
     const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
     const data = await res.json()
-    return data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng])
-  } catch { return [[from.lat, from.lng], [to.lat, to.lng]] }
+    const route = data.routes[0]
+    return {
+      coords: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
+      distanceKm: (route.distance / 1000).toFixed(1),
+      durationMin: Math.ceil(route.duration / 60)
+    }
+  } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distanceKm: null, durationMin: null } }
 }
 
 const _geocodeCache = {}
@@ -263,19 +287,35 @@ onMounted(async () => {
   if (!order.value || !window.L) return
   const o = order.value
 
-  const storeCoords = o.store          ? await getCoords(o.store)          : null
-  const destCoords  = o.deliveryAddress ? await getCoords(o.deliveryAddress) : null
+  const courierCoords = getCourierCoords()
+  const storeCoords   = o.store           ? await getCoords(o.store)           : null
+  const destCoords    = o.deliveryAddress  ? await getCoords(o.deliveryAddress)  : null
 
   if (!storeCoords && !destCoords) return
 
-  const center = storeCoords ?? destCoords
+  const center = courierCoords ?? storeCoords ?? destCoords
   map = window.L.map('map-detail', {
-    zoomControl: false, dragging: false, touchZoom: false,
-    scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, tap: false
-  }).setView([center.lat, center.lng], 14)
+    zoomControl: true, dragging: true, touchZoom: true,
+    scrollWheelZoom: false, doubleClickZoom: true, tap: true
+  }).setView([center.lat, center.lng], 13)
 
   window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
 
+  // Marcador do estafeta
+  if (courierCoords) {
+    window.L.marker([courierCoords.lat, courierCoords.lng], {
+      icon: window.L.divIcon({
+        className: '',
+        html: `<div style="width:36px;height:36px;background:#059669;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.5);border:3px solid #fff;"><svg width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>`,
+        iconSize: [36, 36], iconAnchor: [18, 18]
+      })
+    }).addTo(map).bindTooltip(
+      `<div style="background:#059669;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;white-space:nowrap;">A tua posição</div>`,
+      { permanent: true, direction: 'top', offset: [0, -14], className: 'leaflet-tooltip-clean' }
+    )
+  }
+
+  // Marcador da loja
   if (storeCoords) {
     window.L.marker([storeCoords.lat, storeCoords.lng], {
       icon: window.L.divIcon({
@@ -289,11 +329,12 @@ onMounted(async () => {
     )
   }
 
+  // Marcador do destino
   if (destCoords) {
     window.L.marker([destCoords.lat, destCoords.lng], {
       icon: window.L.divIcon({
         className: '',
-        html: `<div style="width:34px;height:34px;background:#2C1A0E;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.3);border:2.5px solid #fff;"><svg width="14" height="14" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>`,
+        html: `<div style="width:34px;height:34px;background:#2C1A0E;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.3);border:2.5px solid #fff;"><svg width="14" height="14" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
         iconSize: [34, 34], iconAnchor: [17, 17]
       })
     }).addTo(map).bindTooltip(
@@ -302,13 +343,32 @@ onMounted(async () => {
     )
   }
 
+  const allPolylines = []
+
+  // Rota estafeta → loja (verde tracejada)
+  if (courierCoords && storeCoords) {
+    const r = await fetchRoute(courierCoords, storeCoords)
+    courierToStoreKm.value  = r.distanceKm
+    courierToStoreMin.value = r.durationMin
+    const pl = window.L.polyline(r.coords, { color: '#059669', weight: 4, opacity: 0.8, dashArray: '8 6' }).addTo(map)
+    allPolylines.push(pl)
+  }
+
+  // Rota loja → destino (escura sólida)
   if (storeCoords && destCoords) {
-    const routeCoords = await fetchRoute(storeCoords, destCoords)
-    window.L.polyline(routeCoords, { color: '#2C1A0E', weight: 4, opacity: 0.75 }).addTo(map)
-    try { map.fitBounds(window.L.polyline(routeCoords).getBounds(), { padding: [44, 44] }) } catch {}
+    const r = await fetchRoute(storeCoords, destCoords)
+    storeToDeliveryMin.value = r.durationMin
+    const pl = window.L.polyline(r.coords, { color: '#2C1A0E', weight: 4, opacity: 0.75 }).addTo(map)
+    allPolylines.push(pl)
+  }
+
+  // Ajustar bounds para mostrar tudo
+  if (allPolylines.length > 0) {
+    const group = window.L.featureGroup(allPolylines)
+    try { map.fitBounds(group.getBounds(), { padding: [50, 50] }) } catch {}
   } else {
-    const single = storeCoords ?? destCoords
-    map.setView([single.lat, single.lng], 15)
+    const single = courierCoords ?? storeCoords ?? destCoords
+    map.setView([single.lat, single.lng], 14)
   }
 })
 
@@ -339,6 +399,7 @@ onBeforeUnmount(() => { if (map) { map.remove(); map = null } })
 .btn-back {
   width: 44px;
   height: 44px;
+  padding: 0;
   background: #fff;
   border: none;
   border-radius: 50%;
@@ -539,7 +600,6 @@ onBeforeUnmount(() => { if (map) { map.remove(); map = null } })
 /* ── Map ────────────────────────────────────────────────── */
 .map-area {
   position: relative;
-  height: 200px;
   border-radius: 20px;
   overflow: hidden;
   background: #C8D8E4;
@@ -548,18 +608,43 @@ onBeforeUnmount(() => { if (map) { map.remove(); map = null } })
   margin-bottom: 16px;
 }
 
-.eta-pill {
-  position: absolute;
-  bottom: 12px;
-  right: 12px;
+#map-detail { height: 240px; width: 100%; }
+
+.map-info-bar {
+  display: flex;
+  align-items: stretch;
   background: #fff;
-  color: var(--cor-texto-principal);
+  border-top: 1px solid rgba(26,18,8,0.06);
+  padding: 12px 16px;
+  gap: 0;
+}
+
+.map-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.map-info-label {
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #A39B91;
+}
+
+.map-info-val {
   font-size: 12px;
   font-weight: 800;
-  padding: 7px 14px;
-  border-radius: 99px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  z-index: 2;
+  color: var(--cor-texto-principal);
+}
+
+.map-info-divider {
+  width: 1px;
+  background: rgba(26,18,8,0.08);
+  margin: 0 14px;
+  flex-shrink: 0;
 }
 
 /* ── Action bar ─────────────────────────────────────────── */
@@ -606,20 +691,24 @@ onBeforeUnmount(() => { if (map) { map.remove(); map = null } })
 .btn-primary:hover:not(:disabled) { background: #1a0f08; }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.btn-nav {
-  width: 52px;
-  height: 52px;
-  background: #F0EDE8;
-  border: none;
-  border-radius: 16px;
+.btn-reject {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--cor-primaria);
+  gap: 6px;
+  background: #FEE2E2;
+  color: #B91C1C;
+  border: none;
+  border-radius: 50px;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 16px 20px;
   cursor: pointer;
+  font-family: inherit;
   flex-shrink: 0;
-  transition: background 0.2s;
+  transition: background 0.18s;
 }
 
-.btn-nav:hover { background: #E2DDD5; }
+.btn-reject:hover:not(:disabled) { background: #FECACA; }
+.btn-reject:disabled { opacity: 0.5; cursor: not-allowed; }
+
 </style>

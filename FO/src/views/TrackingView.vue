@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, computed, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { orderService } from '@/services/api'
 import { isLoggedIn } from '@/stores/auth'
+import { getCourierLocation } from '@/utils/courierLocations'
 
 const route = useRoute()
 const router = useRouter()
@@ -85,13 +86,23 @@ watch(activeOrder, async (order) => {
   initMap(order)
 })
 
-async function initMap(order) {
-  let storeCoords = [38.7236, -9.1393]
-  let deliveryCoords = null
+async function fetchRoute(from, to) {
+  try {
+    const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`)
+    const data = await res.json()
+    return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]])
+  } catch { return [from, to] }
+}
 
-  if (order.store?.latitude && order.store?.longitude) {
+async function initMap(order) {
+  if (!mapContainer.value || !window.L) return
+
+  let storeCoords = null
+  let deliveryCoords = null
+  let courierCoords = null
+
+  if (order.store?.latitude && order.store?.longitude)
     storeCoords = [parseFloat(order.store.latitude), parseFloat(order.store.longitude)]
-  }
 
   if (order.deliveryAddress) {
     const addr = order.deliveryAddress
@@ -107,46 +118,73 @@ async function initMap(order) {
     }
   }
 
-  if (!deliveryCoords) {
-    deliveryCoords = [storeCoords[0] + 0.008, storeCoords[1] - 0.007]
+  if (order.courier?.user) {
+    const pos = getCourierLocation(order.courier.user)
+    courierCoords = [pos.lat, pos.lng]
   }
 
-  if (!mapContainer.value) return
+  if (!storeCoords) storeCoords = [38.7236, -9.1393]
+  if (!deliveryCoords) deliveryCoords = [storeCoords[0] + 0.008, storeCoords[1] - 0.007]
 
+  const center = courierCoords ?? storeCoords
   mapInstance = window.L.map(mapContainer.value, { zoomControl: false, attributionControl: false })
-    .setView(storeCoords, 13)
+    .setView(center, 13)
 
   window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(mapInstance)
 
-  const storeIcon = window.L.divIcon({
+  const mkIcon = (bg, border, svgHtml) => window.L.divIcon({
     className: '',
-    html: `<div style="width:40px;height:40px;background:#1a1614;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(0,0,0,0.35);">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-    </div>`,
+    html: `<div style="width:40px;height:40px;background:${bg};border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px rgba(0,0,0,0.3);border:2.5px solid ${border};">${svgHtml}</div>`,
     iconSize: [40, 40], iconAnchor: [20, 20]
   })
-  window.L.marker(storeCoords, { icon: storeIcon }).addTo(mapInstance)
 
-  const deliveryIcon = window.L.divIcon({
-    className: '',
-    html: `<div style="width:40px;height:40px;background:white;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,0.18);border:2.5px solid #1a1614;">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="#1a1614" stroke="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
-    </div>`,
-    iconSize: [40, 40], iconAnchor: [20, 20]
-  })
-  window.L.marker(deliveryCoords, { icon: deliveryIcon }).addTo(mapInstance)
+  // Courier marker
+  if (courierCoords) {
+    const courierName = order.courier.user?.username ?? 'Estafeta'
+    window.L.marker(courierCoords, {
+      icon: mkIcon('#059669', '#fff', `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`)
+    }).addTo(mapInstance)
+      .bindTooltip(`<div style="background:#059669;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;white-space:nowrap;">${courierName}</div>`,
+        { permanent: true, direction: 'top', offset: [0, -22], className: 'leaflet-tooltip-clean' })
+  }
 
-  // Route
-  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${storeCoords[1]},${storeCoords[0]};${deliveryCoords[1]},${deliveryCoords[0]}?overview=full&geometries=geojson`
-  fetch(osrmUrl)
-    .then(r => r.json())
-    .then(data => {
-      if (!data.routes?.length) return
-      const latLngs = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]])
-      window.L.polyline(latLngs, { color: '#1a1614', weight: 4, lineCap: 'round', opacity: 0.85 }).addTo(mapInstance)
-      mapInstance.fitBounds(window.L.latLngBounds(latLngs), { padding: [60, 60] })
-    })
-    .catch(() => {})
+  // Store marker
+  window.L.marker(storeCoords, {
+    icon: mkIcon('#1a1614', '#fff', `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`)
+  }).addTo(mapInstance)
+    .bindTooltip(`<div style="background:#1a1614;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;white-space:nowrap;">${order.store?.name ?? 'Loja'}</div>`,
+      { permanent: true, direction: 'bottom', offset: [0, 12], className: 'leaflet-tooltip-clean' })
+
+  // Delivery marker
+  window.L.marker(deliveryCoords, {
+    icon: mkIcon('#fff', '#1a1614', `<svg width="17" height="17" viewBox="0 0 24 24" fill="#1a1614" stroke="none"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>`)
+  }).addTo(mapInstance)
+    .bindTooltip(`<div style="background:#1a1614;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;white-space:nowrap;">Destino</div>`,
+      { permanent: true, direction: 'top', offset: [0, -12], className: 'leaflet-tooltip-clean' })
+
+  const status = order.orderStatus
+  const allPolylines = []
+
+  if (courierCoords && (status === 'atribuido' || status === 'em_recolha')) {
+    // Rota courier → loja (verde tracejada)
+    const coords = await fetchRoute(courierCoords, storeCoords)
+    allPolylines.push(window.L.polyline(coords, { color: '#059669', weight: 4, opacity: 0.8, dashArray: '8 6' }).addTo(mapInstance))
+    // Rota loja → entrega (escura, mais clara)
+    const coords2 = await fetchRoute(storeCoords, deliveryCoords)
+    allPolylines.push(window.L.polyline(coords2, { color: '#1a1614', weight: 4, opacity: 0.35 }).addTo(mapInstance))
+  } else if (courierCoords && status === 'em_transito') {
+    // Rota courier → entrega (sólida)
+    const coords = await fetchRoute(courierCoords, deliveryCoords)
+    allPolylines.push(window.L.polyline(coords, { color: '#1a1614', weight: 4, opacity: 0.9 }).addTo(mapInstance))
+  } else {
+    // Sem courier — apenas loja → entrega
+    const coords = await fetchRoute(storeCoords, deliveryCoords)
+    allPolylines.push(window.L.polyline(coords, { color: '#1a1614', weight: 4, opacity: 0.8 }).addTo(mapInstance))
+  }
+
+  if (allPolylines.length) {
+    try { mapInstance.fitBounds(window.L.featureGroup(allPolylines).getBounds(), { padding: [60, 60] }) } catch {}
+  }
 }
 
 onUnmounted(() => { if (mapInstance) mapInstance.remove() })
@@ -217,7 +255,7 @@ onUnmounted(() => { if (mapInstance) mapInstance.remove() })
       <div class="metric-strip">
         <div class="metric">
           <span class="metric-label">Distância</span>
-          <span class="metric-value">{{ activeOrder.distanceKm?.toFixed(1) || '—' }}<small>km</small></span>
+          <span class="metric-value">{{ (activeOrder.totalDistanceKm ?? activeOrder.distanceKm)?.toFixed(1) || '—' }}<small>km</small></span>
         </div>
         <div class="metric-sep"></div>
         <div class="metric highlight">
