@@ -12,114 +12,140 @@
     </header>
 
     <main class="main-content">
-      <!-- Indicador de Estado -->
-      <div class="state-indicator">
-        <span class="dot"></span>
-        <span class="state-text">CHEGADA AO DESTINO</span>
-      </div>
+      <div v-if="loading" style="padding:40px;text-align:center;color:#8C867E;font-size:14px;font-weight:600;">A carregar…</div>
 
-      <!-- Card do Cliente -->
-      <div class="client-card">
-        <div class="card-top">
-          <div class="info-block">
-            <span class="label-text">CLIENTE</span>
-            <h2 class="name-text">{{ clientName }}</h2>
-            <p class="address-text">{{ clientAddress }}</p>
+      <template v-else>
+        <!-- Indicador de Estado -->
+        <div class="state-indicator">
+          <span class="dot"></span>
+          <span class="state-text">CHEGADA AO DESTINO</span>
+        </div>
+
+        <!-- Card do Cliente -->
+        <div class="client-card">
+          <div class="card-top">
+            <div class="info-block">
+              <span class="label-text">CLIENTE</span>
+              <h2 class="name-text">{{ clientName }}</h2>
+              <p class="address-text">{{ clientAddress }}</p>
+            </div>
+            <div class="icon-circle">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+            </div>
           </div>
-          <div class="icon-circle">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
-              <circle cx="12" cy="10" r="3"/>
+
+          <div class="divider"></div>
+
+          <div class="card-bottom">
+            <span class="label-text">LOCALIZAÇÃO CONFIRMADA</span>
+            <svg class="check-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
             </svg>
           </div>
         </div>
-        
-        <div class="divider"></div>
-        
-        <div class="card-bottom">
-          <span class="label-text">LOCALIZAÇÃO CONFIRMADA</span>
-          <svg class="check-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-            <polyline points="22 4 12 14.01 9 11.01"/>
-          </svg>
-        </div>
-      </div>
 
-      <!-- Card do Item -->
-      <div class="item-card">
-        <div class="item-image-wrapper">
-          <img v-if="productImage" :src="productImage" alt="Produto" class="item-image" />
-          <div v-else class="image-placeholder"></div>
-        </div>
-        <div class="item-info">
-          <span class="label-text">ITEM DA ENTREGA</span>
-          <h3 class="product-name">{{ productName }}</h3>
-          <div class="pills-row">
-            <span class="pill">TAM {{ productSize }}</span>
-            <span class="pill">Cor: {{ productColor }}</span>
+        <!-- Card do Item -->
+        <div class="item-card">
+          <div class="item-image-wrapper">
+            <div class="image-placeholder"></div>
+          </div>
+          <div class="item-info">
+            <span class="label-text">ITEM DA ENTREGA</span>
+            <h3 class="product-name">{{ productName }}</h3>
+            <div class="pills-row" v-if="productSize">
+              <span class="pill">TAM {{ productSize }}</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <h2 class="confirmation-title">O produto serviu ao cliente?</h2>
+        <h2 class="confirmation-title">O produto serviu ao cliente?</h2>
 
-      <div class="actions-wrapper">
-        <button class="btn-primary" @click="handleConfirm">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-            <polyline points="22 4 12 14.01 9 11.01"/>
-          </svg>
-          CONCLUIR ENTREGA
-        </button>
-        <button class="btn-secondary" @click="handleSwap">
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 3h5v5"/>
-            <path d="M8 3H3v5"/>
-            <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/>
-            <path d="m15 9 6-6"/>
-          </svg>
-          TROCAR TAMANHO
-        </button>
-      </div>
+        <div class="actions-wrapper">
+          <button class="btn-primary" :disabled="confirmLoading" @click="handleConfirm">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            {{ confirmLoading ? 'A processar…' : 'CONCLUIR ENTREGA' }}
+          </button>
+          <button class="btn-secondary" @click="handleSwap">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 3h5v5"/>
+              <path d="M8 3H3v5"/>
+              <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/>
+              <path d="m15 9 6-6"/>
+            </svg>
+            TROCAR TAMANHO
+          </button>
+        </div>
 
-      <p class="footer-note">*Ao confirmar a entrega, o pagamento será processado automaticamente.</p>
+        <p class="footer-note">*Ao confirmar a entrega, o pagamento será processado automaticamente.</p>
+      </template>
     </main>
 
-    <BottomNav active="entregas" @navigate="(tab) => $emit('navigate-tab', tab)" />
+    <BottomNav active="entregas" />
   </div>
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
+import { orderService } from '../services/api'
 
+const route  = useRoute()
 const router = useRouter()
 
-defineProps({
-  clientName: { type: String, default: 'João Costa' },
-  clientAddress: { type: String, default: 'Av. Liberdade 190, 1250-147 Lisboa, Portugal' },
-  productName: { type: String, default: 'Sapatilhas Running Pro X' },
-  productSize: { type: String, default: '42' },
-  productColor: { type: String, default: 'Preto' },
-  productImage: { type: String, default: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80' } // Placeholder de sapatilhas para não ficar vazio
+const order          = ref(null)
+const loading        = ref(true)
+const confirmLoading = ref(false)
+
+const clientName = computed(() => {
+  const u = order.value?.user
+  return u?.username ?? u?.email ?? 'Cliente'
 })
 
-const emit = defineEmits(['confirm-delivery', 'swap-size', 'go-back', 'navigate-tab'])
+const clientAddress = computed(() => {
+  const a = order.value?.deliveryAddress
+  if (!a) return '—'
+  return [a.address, a.city, a.postalCode].filter(Boolean).join(', ')
+})
 
-const handleGoBack = () => {
-  emit('go-back')
-  router.go(-1)
+const firstItem   = computed(() => order.value?.items?.[0] ?? null)
+const productName = computed(() => firstItem.value?.product?.name ?? '—')
+const productSize = computed(() => firstItem.value?.variant?.size ?? null)
+
+onMounted(async () => {
+  try {
+    const res = await orderService.getOne(route.params.id)
+    order.value = res.data ?? res ?? null
+  } catch (e) {
+    console.error('Erro ao carregar encomenda:', e)
+  } finally {
+    loading.value = false
+  }
+})
+
+const handleGoBack = () => router.push('/deliveries')
+
+const handleConfirm = async () => {
+  if (!order.value || confirmLoading.value) return
+  confirmLoading.value = true
+  try {
+    await orderService.updateStatus(order.value.documentId, 'entregue')
+    router.push('/delivery-success')
+  } catch (e) {
+    console.error('Erro ao confirmar entrega:', e)
+  } finally {
+    confirmLoading.value = false
+  }
 }
 
-const handleConfirm = () => {
-  emit('confirm-delivery')
-  router.push('/proof-delivery')
-}
-
-const handleSwap = () => {
-  emit('swap-size')
-  router.push('/exchange-size')
-}
+const handleSwap = () => router.push('/exchange-size')
 </script>
 
 <style scoped>

@@ -67,6 +67,7 @@ export const orderService = {
     apiFetch(
       '/orders?filters[orderStatus][$in][0]=em_recolha' +
       '&filters[orderStatus][$in][1]=em_transito' +
+      '&filters[orderStatus][$in][2]=no_destino' +
       '&populate[store]=true' +
       '&populate[deliveryAddress]=true' +
       '&populate[courier][populate][0]=user'

@@ -88,8 +88,13 @@ export const variantService = {
 
 // ── Orders ────────────────────────────────────────────────
 export const orderService = {
-  getMyOrders: () => apiFetch('/orders'),
-  getOne: (id) => apiFetch(`/orders/${id}?populate=store,deliveryAddress,items`),
+  getMyOrders: () => apiFetch(
+    '/orders?sort[0]=createdAt:desc' +
+    '&populate[store][fields][0]=name&populate[store][fields][1]=address&populate[store][fields][2]=latitude&populate[store][fields][3]=longitude' +
+    '&populate[deliveryAddress][fields][0]=address&populate[deliveryAddress][fields][1]=city&populate[deliveryAddress][fields][2]=postalCode&populate[deliveryAddress][fields][3]=latitude&populate[deliveryAddress][fields][4]=longitude' +
+    '&populate[courier][populate][0]=user'
+  ),
+  getOne: (id) => apiFetch(`/orders/${id}?populate[courier][populate][0]=user`),
   create: (data) => apiFetch('/orders', { method: 'POST', body: JSON.stringify({ data }) }),
   updateStatus: (id, orderStatus) =>
     apiFetch(`/orders/${id}`, { method: 'PUT', body: JSON.stringify({ data: { orderStatus } }) })

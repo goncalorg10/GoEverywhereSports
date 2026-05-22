@@ -65,7 +65,8 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
-import { orderService } from '../services/api'
+import { orderService, courierService } from '../services/api'
+import { getCourierLocation } from '../utils/courierLocations'
 
 const route  = useRoute()
 const router = useRouter()
@@ -77,12 +78,81 @@ const deliveryId   = computed(() => route.query.deliveryId)
 const etaDistance   = ref(null)
 const etaMinutes    = ref(null)
 const actionLoading = ref(false)
-let map = null
+
+let map             = null
+let courierMarker   = null
+let simInterval     = null
+let waypointIndex   = 0
+let waypoints       = []
+let totalDistance   = 0
+let totalDuration   = 0
+let courierDocumentId = null
+
+async function getCourierStartPosition() {
+  // Primary source: Strapi (same source as BO/FO)
+  try {
+    const res = await courierService.getMyProfile()
+    const profile = (res.data ?? [])[0]
+    if (profile) {
+      courierDocumentId = profile.documentId
+      if (profile.latitude && profile.longitude) {
+        return { lat: parseFloat(profile.latitude), lng: parseFloat(profile.longitude) }
+      }
+    }
+  } catch {}
+  // Fallback: localStorage
+  try {
+    const p = JSON.parse(localStorage.getItem('pwa_courier_profile') || '{}')
+    if (p.documentId) courierDocumentId = p.documentId
+    if (p.latitude && p.longitude) return { lat: parseFloat(p.latitude), lng: parseFloat(p.longitude) }
+    if (p.user) return getCourierLocation(p.user)
+  } catch {}
+  return null
+}
+
+function pushPositionToStrapi(lat, lng) {
+  if (!courierDocumentId) {
+    console.warn('[Sim] courierDocumentId null – skipping Strapi update')
+    return
+  }
+  console.log('[Sim] update Strapi →', courierDocumentId, lat, lng)
+  courierService.updateLocation(courierDocumentId, lat, lng)
+    .then(() => console.log('[Sim] Strapi OK'))
+    .catch(err => console.error('[Sim] Strapi FAILED:', err))
+}
+
+function startSimulation() {
+  if (!waypoints.length) return
+  simInterval = setInterval(() => {
+    waypointIndex = Math.min(waypointIndex + 3, waypoints.length - 1)
+    const [lat, lng] = waypoints[waypointIndex]
+
+    // Atualiza marcador localmente (imediato, sem lag)
+    if (courierMarker) courierMarker.setLatLng([lat, lng])
+
+    // ETA restante
+    const progress = waypointIndex / Math.max(waypoints.length - 1, 1)
+    etaDistance.value = ((totalDistance / 1000) * (1 - progress)).toFixed(1)
+    etaMinutes.value  = Math.max(0, Math.ceil((totalDuration / 60) * (1 - progress)))
+
+    // Envia para Strapi em todos os ticks (fire-and-forget)
+    pushPositionToStrapi(lat, lng)
+
+    if (waypointIndex >= waypoints.length - 1) {
+      clearInterval(simInterval); simInterval = null
+    }
+  }, 2000)
+}
 
 async function confirmPickup() {
   if (!deliveryId.value) { router.push('/deliveries'); return }
   actionLoading.value = true
   try {
+    // Força update final da posição antes de transitar para em_transito
+    if (waypoints.length) {
+      const [lat, lng] = waypoints[waypointIndex]
+      await courierService.updateLocation(courierDocumentId, lat, lng).catch(() => {})
+    }
     await orderService.updateStatus(deliveryId.value, 'em_transito')
     router.push({ path: '/navigate-client', query: {
       clientName:  route.query.clientName,
@@ -98,27 +168,12 @@ async function confirmPickup() {
   }
 }
 
-function getCurrentPosition() {
-  return new Promise((resolve) => {
-    if (!navigator.geolocation) { resolve(null); return }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => resolve(null),
-      { timeout: 5000 }
-    )
-  })
-}
-
 async function fetchRoute(from, to) {
   try {
     const res  = await fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`)
     const data = await res.json()
     const r    = data.routes[0]
-    return {
-      coords:   r.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
-      distance: r.distance,
-      duration: r.duration
-    }
+    return { coords: r.geometry.coordinates.map(([lng, lat]) => [lat, lng]), distance: r.distance, duration: r.duration }
   } catch { return { coords: [[from.lat, from.lng], [to.lat, to.lng]], distance: 0, duration: 0 } }
 }
 
@@ -142,21 +197,25 @@ onMounted(async () => {
     storeLL = await geocodeAddress(storeAddress.value)
   }
 
-  const courierLL = await getCurrentPosition()
-  const center    = storeLL ?? courierLL ?? { lat: 41.15, lng: -8.61 }
+  const courierLL = await getCourierStartPosition()
+  console.log('[Nav] courierLL:', courierLL, '| storeLL:', storeLL, '| documentId:', courierDocumentId)
 
-  map = window.L.map('map-navigate-store', { zoomControl: false }).setView([center.lat, center.lng], 14)
+  const center    = courierLL ?? storeLL ?? { lat: 38.7236, lng: -9.1393 }
+
+  map = window.L.map('map-navigate-store', {
+    zoomControl: false, dragging: true, touchZoom: true, scrollWheelZoom: false
+  }).setView([center.lat, center.lng], 14)
   window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
 
   if (courierLL) {
-    window.L.marker([courierLL.lat, courierLL.lng], {
+    courierMarker = window.L.marker([courierLL.lat, courierLL.lng], {
       icon: window.L.divIcon({
         className: '',
-        html: `<div style="width:44px;height:44px;background:#2C1A0E;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,0.4);border:3px solid #fff;"><svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5m-2-5.5V4m-5 7.5H5.5m9 0H18.5"/></svg></div>`,
+        html: `<div style="width:44px;height:44px;background:#059669;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(5,150,105,0.5);border:3px solid #fff;"><svg width="18" height="18" fill="none" stroke="#fff" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>`,
         iconSize: [44, 44], iconAnchor: [22, 22]
       })
     }).addTo(map).bindTooltip(
-      `<div style="background:#2C1A0E;color:#EACFA8;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;white-space:nowrap;">Estafeta</div>`,
+      `<div style="background:#059669;color:#fff;border-radius:10px;padding:8px 14px;font-size:11px;font-weight:700;white-space:nowrap;">A tua posição</div>`,
       { permanent: true, direction: 'top', offset: [0, -26], className: 'leaflet-tooltip-clean' }
     )
   }
@@ -176,16 +235,21 @@ onMounted(async () => {
 
   if (courierLL && storeLL) {
     const r = await fetchRoute(courierLL, storeLL)
-    window.L.polyline(r.coords, { color: '#2C1A0E', weight: 5, opacity: 0.85 }).addTo(map)
-    try { map.fitBounds(window.L.polyline(r.coords).getBounds(), { padding: [48, 48] }) } catch {}
+    waypoints = r.coords; totalDistance = r.distance; totalDuration = r.duration
     etaDistance.value = (r.distance / 1000).toFixed(1)
     etaMinutes.value  = Math.ceil(r.duration / 60)
+    const pl = window.L.polyline(waypoints, { color: '#059669', weight: 5, opacity: 0.85, lineCap: 'round' }).addTo(map)
+    try { map.fitBounds(pl.getBounds(), { padding: [48, 48] }) } catch {}
+    startSimulation()
   } else if (storeLL) {
     map.setView([storeLL.lat, storeLL.lng], 15)
   }
 })
 
-onBeforeUnmount(() => { if (map) { map.remove(); map = null } })
+onBeforeUnmount(() => {
+  if (simInterval) { clearInterval(simInterval); simInterval = null }
+  if (map) { map.remove(); map = null }
+})
 </script>
 
 <style scoped>

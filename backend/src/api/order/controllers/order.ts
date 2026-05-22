@@ -19,7 +19,8 @@ const COURIER_ORDER_POPULATE = {
 const COURIER_STATUS_TRANSITIONS: Record<string, string> = {
   atribuido: 'em_recolha',
   em_recolha: 'em_transito',
-  em_transito: 'entregue'
+  em_transito: 'no_destino',
+  no_destino: 'entregue'
 }
 
 export default factories.createCoreController('api::order.order' as any, ({ strapi }: any) => ({
@@ -70,7 +71,7 @@ export default factories.createCoreController('api::order.order' as any, ({ stra
     const { id } = ctx.params
     const entry = await strapi.documents('api::order.order').findOne({
       documentId: id,
-      populate: { store: true, deliveryAddress: true, items: { populate: { product: true } }, user: true, courier: { populate: { user: true } } }
+      populate: { store: true, deliveryAddress: true, items: { populate: { product: true, variant: true } }, user: true, courier: { populate: { user: true } } }
     })
 
     if (!entry) return ctx.notFound()
@@ -100,7 +101,7 @@ export default factories.createCoreController('api::order.order' as any, ({ stra
       if (!entry) return ctx.notFound()
       if (entry.courier?.user?.id !== user.id) return ctx.forbidden()
 
-      const { orderStatus } = ctx.request.body?.data || {}
+      const { orderStatus, etaMinutes, totalDistanceKm, currentEta } = ctx.request.body?.data || {}
 
       // Rejeição: atribuido → confirmado (remove courier)
       if (orderStatus === 'confirmado' && entry.orderStatus === 'atribuido') {
@@ -111,13 +112,21 @@ export default factories.createCoreController('api::order.order' as any, ({ stra
         return { data: updated }
       }
 
+      // Actualização de ETA em curso sem mudança de estado
+      if (!orderStatus && currentEta != null) {
+        const updated = await strapi.documents('api::order.order').update({
+          documentId: id,
+          data: { currentEta: Math.round(currentEta) }
+        })
+        return { data: updated }
+      }
+
       if (!orderStatus || COURIER_STATUS_TRANSITIONS[entry.orderStatus] !== orderStatus) {
         return ctx.badRequest('Transição de estado inválida.')
       }
 
       const updateData: any = { orderStatus }
       // Ao aceitar (atribuido → em_recolha), guarda ETA e distância total calculados no PWA
-      const { etaMinutes, totalDistanceKm } = ctx.request.body?.data || {}
       if (orderStatus === 'em_recolha') {
         if (etaMinutes != null) updateData.etaMinutes = Math.round(etaMinutes)
         if (totalDistanceKm != null) updateData.totalDistanceKm = parseFloat(parseFloat(totalDistanceKm).toFixed(1))

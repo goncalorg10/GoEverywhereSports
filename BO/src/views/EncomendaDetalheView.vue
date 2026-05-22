@@ -29,12 +29,16 @@
           <div id="map-detalhe" class="map-el"></div>
           <div class="stats-overlay">
             <div class="stat-row">
-              <span class="stat-label">Distância</span>
+              <span class="stat-label">Tempo Inicial Estimado</span>
+              <span class="stat-val">{{ order.etaMinutes != null ? `${order.etaMinutes} min` : '—' }}</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Distância Total</span>
               <span class="stat-val">{{ displayDistanceKm }}</span>
             </div>
             <div class="stat-row">
-              <span class="stat-label">Tempo Estimado</span>
-              <span class="stat-val">{{ displayEta }}</span>
+              <span class="stat-label">Tempo Restante Estimado</span>
+              <span class="stat-val">{{ order.currentEta != null ? `${order.currentEta} min` : '—' }}</span>
             </div>
             <div class="stat-live">
               <div class="live-dot"></div>
@@ -190,10 +194,80 @@ import { getCourierLocation } from '../utils/courierLocations'
 const route  = useRoute()
 const order  = ref(null)
 const loading = ref(true)
-let map = null
+let map              = null
+let courierMarkerRef = null
+let pollingInterval  = null
+let routeWaypoints   = []
+let currentIdx       = 0
+let targetIdx        = 0
+let foregroundPoly   = null
+let bgPoly           = null
+let staticPoly       = null
+let animInterval     = null
+let savedStoreCoords = null
+let savedDestCoords  = null
+
+function nearestForwardWaypoint(fromIdx, lat, lng) {
+  let best = fromIdx, bestDist = Infinity
+  for (let i = fromIdx; i < routeWaypoints.length; i++) {
+    const d = (routeWaypoints[i][0] - lat) ** 2 + (routeWaypoints[i][1] - lng) ** 2
+    if (d < bestDist) { bestDist = d; best = i }
+  }
+  return best
+}
+
+function startRouteAnimation() {
+  if (animInterval) return
+  animInterval = setInterval(() => {
+    if (currentIdx >= targetIdx || currentIdx >= routeWaypoints.length - 1) {
+      clearInterval(animInterval); animInterval = null; return
+    }
+    currentIdx++
+    const [lat, lng] = routeWaypoints[currentIdx]
+    courierMarkerRef?.setLatLng([lat, lng])
+    if (foregroundPoly) {
+      const rem = routeWaypoints.slice(currentIdx)
+      if (rem.length >= 2) foregroundPoly.setLatLngs(rem)
+      else { foregroundPoly.remove(); foregroundPoly = null }
+    }
+  }, 150)
+}
+
+function initRouteAnim(waypoints) {
+  routeWaypoints = waypoints; currentIdx = 0; targetIdx = 0
+  bgPoly = window.L.polyline(waypoints, { color: '#1C1510', weight: 4, opacity: 0.18 }).addTo(map)
+  foregroundPoly = window.L.polyline(waypoints, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
+}
+
+async function reinitForStatus(updated) {
+  if (animInterval) { clearInterval(animInterval); animInterval = null }
+  routeWaypoints = []; currentIdx = 0; targetIdx = 0
+  ;[bgPoly, foregroundPoly, staticPoly].forEach(l => { if (l) try { map.removeLayer(l) } catch {} })
+  bgPoly = null; foregroundPoly = null; staticPoly = null
+  order.value = { ...order.value, orderStatus: updated.orderStatus,
+    ...(updated.currentEta != null ? { currentEta: updated.currentEta } : {}) }
+  const cPos = courierMarkerRef?.getLatLng()
+  if (!cPos || !savedStoreCoords || !savedDestCoords) return
+  const cc = { lat: cPos.lat, lng: cPos.lng }
+  if (updated.orderStatus === 'em_transito') {
+    const [c1, c2] = await Promise.all([fetchRoute(savedStoreCoords, cc), fetchRoute(cc, savedDestCoords)])
+    if (c2.length > 0) c2[c2.length - 1] = [parseFloat(savedDestCoords.lat), parseFloat(savedDestCoords.lng)]
+    staticPoly = window.L.polyline(c1, { color: '#9C7F59', weight: 4, opacity: 0.45 }).addTo(map)
+    initRouteAnim(c2)
+  } else if (updated.orderStatus === 'em_recolha') {
+    const [c1, c2] = await Promise.all([fetchRoute(cc, savedStoreCoords), fetchRoute(savedStoreCoords, savedDestCoords)])
+    if (c1.length > 0) c1[c1.length - 1] = [parseFloat(savedStoreCoords.lat), parseFloat(savedStoreCoords.lng)]
+    staticPoly = window.L.polyline(c2, { color: '#9C7F59', weight: 4, opacity: 0.45 }).addTo(map)
+    initRouteAnim(c1)
+  } else if (updated.orderStatus === 'no_destino' || updated.orderStatus === 'entregue') {
+    if (courierMarkerRef && savedDestCoords) {
+      courierMarkerRef.setLatLng([parseFloat(savedDestCoords.lat), parseFloat(savedDestCoords.lng)])
+    }
+  }
+}
 
 const PRIORITY_LABELS = { economica: 'Económica', standard: 'Standard', express: 'Express', flash: 'Flash', ultra: 'Ultra' }
-const STATUS_LABELS   = { pendente: 'Pendente', confirmado: 'Confirmado', atribuido: 'Atribuído', em_recolha: 'Em Recolha', em_transito: 'Em Trânsito', entregue: 'Entregue', cancelado: 'Cancelado', rejeitado: 'Rejeitado' }
+const STATUS_LABELS   = { pendente: 'Pendente', confirmado: 'Confirmado', atribuido: 'Atribuído', em_recolha: 'Em Recolha', em_transito: 'Em Trânsito', no_destino: 'No Destino', entregue: 'Entregue', cancelado: 'Cancelado', rejeitado: 'Rejeitado' }
 
 const statusLabel = computed(() => STATUS_LABELS[order.value?.orderStatus] ?? order.value?.orderStatus ?? '—')
 
@@ -202,6 +276,7 @@ const orderStep = computed(() => {
   if (s === 'confirmado' || s === 'atribuido' || s === 'pendente') return 1
   if (s === 'em_recolha') return 2
   if (s === 'em_transito') return 3
+  if (s === 'no_destino') return 3
   if (s === 'entregue') return 4
   return 0
 })
@@ -217,9 +292,10 @@ const displayDistanceKm = computed(() => {
   const km = order.value?.totalDistanceKm ?? order.value?.distanceKm
   return km != null ? `${km} km` : '—'
 })
-const displayEta = computed(() =>
-  order.value?.etaMinutes != null ? `${order.value.etaMinutes} min` : '—'
-)
+const displayEta = computed(() => {
+  const v = order.value?.currentEta ?? order.value?.etaMinutes
+  return v != null ? `${v} min` : '—'
+})
 
 const storeIcon = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg>`
 const bikeIcon  = `<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg>`
@@ -253,7 +329,7 @@ async function geocode(addr) {
 }
 
 async function getCoords(entity) {
-  if (entity?.latitude && entity?.longitude) return { lat: entity.latitude, lng: entity.longitude }
+  if (entity?.latitude && entity?.longitude) return { lat: parseFloat(entity.latitude), lng: parseFloat(entity.longitude) }
   const addr = [entity?.address, entity?.city, entity?.postalCode].filter(Boolean).join(', ')
   return addr ? await geocode(addr) : null
 }
@@ -273,11 +349,13 @@ onMounted(async () => {
 
   const storeCoords   = o.store          ? await getCoords(o.store)          : null
   const destCoords    = o.deliveryAddress ? await getCoords(o.deliveryAddress) : null
-  const courierCoords = o.courier?.user
-    ? getCourierLocation(o.courier.user)
-    : (o.courier?.latitude && o.courier?.longitude ? { lat: o.courier.latitude, lng: o.courier.longitude } : null)
+  const courierCoords = (o.courier?.latitude && o.courier?.longitude)
+    ? { lat: parseFloat(o.courier.latitude), lng: parseFloat(o.courier.longitude) }
+    : (o.courier?.user ? getCourierLocation(o.courier.user) : null)
 
   if (!storeCoords && !destCoords) return
+  savedStoreCoords = storeCoords
+  savedDestCoords  = destCoords
 
   const center = storeCoords && destCoords
     ? [(storeCoords.lat + destCoords.lat) / 2, (storeCoords.lng + destCoords.lng) / 2]
@@ -300,7 +378,7 @@ onMounted(async () => {
   }
 
   if (courierCoords) {
-    window.L.marker([courierCoords.lat, courierCoords.lng], { icon: mkIcon('#1C1510', 44, `<svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg>`) })
+    courierMarkerRef = window.L.marker([courierCoords.lat, courierCoords.lng], { icon: mkIcon('#1C1510', 44, `<svg width="18" height="18" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg>`) })
       .addTo(map)
       .bindTooltip(`<div style="background:#1C1510;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;">${courierName.value} · ${statusLabel.value}</div>`,
         { permanent: true, direction: 'top', offset: [0, -26], className: 'leaflet-tooltip-clean' })
@@ -316,20 +394,52 @@ onMounted(async () => {
   if (storeCoords && destCoords && courierCoords) {
     if (o.orderStatus === 'em_transito') {
       const [c1, c2] = await Promise.all([fetchRoute(storeCoords, courierCoords), fetchRoute(courierCoords, destCoords)])
-      window.L.polyline(c1, { color: '#9C7F59', weight: 4, opacity: 0.6 }).addTo(map)
-      window.L.polyline(c2, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
+      if (c2.length > 0) c2[c2.length - 1] = [destCoords.lat, destCoords.lng]
+      staticPoly = window.L.polyline(c1, { color: '#9C7F59', weight: 4, opacity: 0.45 }).addTo(map)
+      if (courierMarkerRef) initRouteAnim(c2)
     } else if (o.orderStatus === 'em_recolha') {
       const [c1, c2] = await Promise.all([fetchRoute(courierCoords, storeCoords), fetchRoute(storeCoords, destCoords)])
-      window.L.polyline(c1, { color: '#1C1510', weight: 4, opacity: 0.9 }).addTo(map)
-      window.L.polyline(c2, { color: '#9C7F59', weight: 4, opacity: 0.6 }).addTo(map)
+      if (c1.length > 0) c1[c1.length - 1] = [storeCoords.lat, storeCoords.lng]
+      staticPoly = window.L.polyline(c2, { color: '#9C7F59', weight: 4, opacity: 0.45 }).addTo(map)
+      if (courierMarkerRef) initRouteAnim(c1)
     } else {
       window.L.polyline(await fetchRoute(storeCoords, destCoords), { color: '#1C1510', weight: 4, opacity: 0.7 }).addTo(map)
     }
   } else if (storeCoords && destCoords) {
     window.L.polyline(await fetchRoute(storeCoords, destCoords), { color: '#1C1510', weight: 4, opacity: 0.7 }).addTo(map)
   }
+
+  // Poll every 2s — forward-only snap, smooth on-route animation
+  if (['atribuido', 'em_recolha', 'em_transito', 'no_destino'].includes(o.orderStatus)) {
+    pollingInterval = setInterval(async () => {
+      try {
+        const res = await orderService.getOneDetailed(route.params.id)
+        const updated = res.data ?? res
+        if (updated.orderStatus && updated.orderStatus !== order.value?.orderStatus) {
+          await reinitForStatus(updated)
+          return
+        }
+        if (updated.currentEta != null) {
+          order.value = { ...order.value, currentEta: updated.currentEta }
+        }
+        const lat = parseFloat(updated?.courier?.latitude)
+        const lng = parseFloat(updated?.courier?.longitude)
+        if (!lat || !lng) return
+        if (routeWaypoints.length) {
+          const newTarget = nearestForwardWaypoint(currentIdx, lat, lng)
+          if (newTarget > targetIdx) { targetIdx = newTarget; startRouteAnimation() }
+        } else if (courierMarkerRef) {
+          courierMarkerRef.setLatLng([lat, lng])
+        }
+      } catch {}
+    }, 2000)
+  }
 })
-onUnmounted(() => { if (map) { map.remove(); map = null } })
+onUnmounted(() => {
+  if (animInterval) clearInterval(animInterval)
+  if (pollingInterval) clearInterval(pollingInterval)
+  if (map) { map.remove(); map = null }
+})
 </script>
 
 <style scoped>

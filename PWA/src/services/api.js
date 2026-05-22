@@ -69,7 +69,7 @@ export const courierService = {
 }
 
 // ── Orders ────────────────────────────────────────────────
-const ORDER_ACTIVE_STATUSES = ['atribuido', 'em_recolha', 'em_transito']
+const ORDER_ACTIVE_STATUSES = ['atribuido', 'em_recolha', 'em_transito', 'no_destino']
 
 export const orderService = {
   getActive: () =>
@@ -85,12 +85,24 @@ export const orderService = {
     ),
 
   getOne: (documentId) =>
-    apiFetch(`/orders/${documentId}`),
+    apiFetch(
+      `/orders/${documentId}` +
+      '?populate[store][fields][0]=name&populate[store][fields][1]=address&populate[store][fields][2]=latitude&populate[store][fields][3]=longitude' +
+      '&populate[deliveryAddress][fields][0]=address&populate[deliveryAddress][fields][1]=city&populate[deliveryAddress][fields][2]=postalCode&populate[deliveryAddress][fields][3]=latitude&populate[deliveryAddress][fields][4]=longitude' +
+      '&populate[items][populate][product][fields][0]=name&populate[items][populate][variant][fields][0]=size' +
+      '&populate[user][fields][0]=username&populate[user][fields][1]=email'
+    ),
 
   updateStatus: (documentId, orderStatus, extra = {}) =>
     apiFetch(`/orders/${documentId}`, {
       method: 'PUT',
       body: JSON.stringify({ data: { orderStatus, ...extra } })
+    }),
+
+  updateCurrentEta: (documentId, currentEta) =>
+    apiFetch(`/orders/${documentId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ data: { currentEta } })
     }),
 
   rejectOrder: (documentId) =>

@@ -40,15 +40,15 @@
         <div class="detail-stats">
           <div>
             <span class="stat-label">Distância Total</span>
-            <span class="stat-value">{{ deliveryStats[selected.documentId]?.distanceKm ?? '...' }} km</span>
+            <span class="stat-value">{{ deliveryStats[selected.documentId]?.totalDistanceKm ?? '...' }}</span>
           </div>
           <div>
-            <span class="stat-label">Restante</span>
-            <span class="stat-value">{{ deliveryStats[selected.documentId]?.remaining ?? '...' }} km</span>
+            <span class="stat-label">Tempo Inicial</span>
+            <span class="stat-value">{{ deliveryStats[selected.documentId]?.etaMinutes ?? '...' }}</span>
           </div>
           <div>
-            <span class="stat-label stat-label--gold">ETA Estimado</span>
-            <span class="stat-value">{{ deliveryStats[selected.documentId]?.eta ?? '...' }}</span>
+            <span class="stat-label stat-label--gold">Tempo Restante</span>
+            <span class="stat-value">{{ deliveryStats[selected.documentId]?.currentEta ?? '...' }}</span>
           </div>
           <div>
             <span class="stat-label">Loja</span>
@@ -90,13 +90,44 @@ import { orderService, courierService } from '../services/api'
 import { getCourierLocation } from '../utils/courierLocations'
 
 const FILTERS = ['Todos', 'Em Trânsito', 'Em Recolha']
-let map = null
+let map             = null
+let pollingInterval = null
 const deliveries     = ref([])
 const selected       = ref(null)
 const activeFilter   = ref('Todos')
 const searchQuery    = ref('')
 const deliveryLayers = {}
+const busyMarkers    = {} // documentId → Leaflet marker
 const deliveryStats  = reactive({})
+// docId → { waypoints, currentIdx, targetIdx, foregroundPoly, animInterval, marker }
+const simState = {}
+
+function nearestForwardWaypoint(waypoints, fromIdx, lat, lng) {
+  let best = fromIdx, bestDist = Infinity
+  for (let i = fromIdx; i < waypoints.length; i++) {
+    const d = (waypoints[i][0] - lat) ** 2 + (waypoints[i][1] - lng) ** 2
+    if (d < bestDist) { bestDist = d; best = i }
+  }
+  return best
+}
+
+function startRouteAnimation(docId) {
+  const s = simState[docId]
+  if (!s || s.animInterval) return
+  s.animInterval = setInterval(() => {
+    if (s.currentIdx >= s.targetIdx || s.currentIdx >= s.waypoints.length - 1) {
+      clearInterval(s.animInterval); s.animInterval = null; return
+    }
+    s.currentIdx++
+    const [lat, lng] = s.waypoints[s.currentIdx]
+    s.marker.setLatLng([lat, lng])
+    if (s.foregroundPoly) {
+      const rem = s.waypoints.slice(s.currentIdx)
+      if (rem.length >= 2) s.foregroundPoly.setLatLngs(rem)
+      else { s.foregroundPoly.remove(); s.foregroundPoly = null }
+    }
+  }, 150)
+}
 
 const displayName = (o) => o.courier?.user?.username ?? o.courier?.user?.email ?? 'Sem estafeta'
 const initials    = (o) => {
@@ -105,7 +136,7 @@ const initials    = (o) => {
   return n.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase()
 }
 const statusLabel = (o) => {
-  const map = { em_transito: 'Em Trânsito', em_recolha: 'Em Recolha', atribuido: 'Atribuído', confirmado: 'Confirmado' }
+  const map = { em_transito: 'Em Trânsito', em_recolha: 'Em Recolha', atribuido: 'Atribuído', confirmado: 'Confirmado', no_destino: 'No Destino' }
   return map[o.orderStatus] ?? o.orderStatus
 }
 
@@ -132,7 +163,7 @@ async function geocode(addr) {
 }
 
 async function getCoords(entity) {
-  if (entity?.latitude && entity?.longitude) return { lat: entity.latitude, lng: entity.longitude }
+  if (entity?.latitude && entity?.longitude) return { lat: parseFloat(entity.latitude), lng: parseFloat(entity.longitude) }
   const addr = [entity?.address, entity?.city, entity?.postalCode].filter(Boolean).join(', ')
   return addr ? await geocode(addr) : null
 }
@@ -186,7 +217,10 @@ onMounted(async () => {
     .filter(c => c.courierStatus === 'disponivel' && (c.user || (c.latitude && c.longitude)) && !busyIds.has(c.documentId))
     .forEach(c => {
       const name = c.user?.username ?? c.user?.email ?? 'Estafeta'
-      const cAvailPos = c.user ? getCourierLocation(c.user) : { lat: c.latitude, lng: c.longitude }
+      const cAvailPos = (c.latitude && c.longitude)
+        ? { lat: parseFloat(c.latitude), lng: parseFloat(c.longitude) }
+        : (c.user ? getCourierLocation(c.user) : null)
+      if (!cAvailPos) return
       window.L.marker([cAvailPos.lat, cAvailPos.lng], { icon: availIcon }).addTo(map)
         .bindTooltip(
           `<div style="background:#EBE5DB;color:#1C1510;border-radius:10px;padding:6px 11px;font-size:10px;font-weight:700;white-space:nowrap;border:1px solid #1C1510;">${name} · <span style="color:#9C7F59;">Disponível</span></div>`,
@@ -217,13 +251,13 @@ onMounted(async () => {
     const name   = displayName(o)
     const sLabel = statusLabel(o)
 
-    const cPos = o.courier?.user
-      ? getCourierLocation(o.courier.user)
-      : (o.courier?.latitude && o.courier?.longitude ? { lat: o.courier.latitude, lng: o.courier.longitude } : null)
+    const cPos = (o.courier?.latitude && o.courier?.longitude)
+      ? { lat: parseFloat(o.courier.latitude), lng: parseFloat(o.courier.longitude) }
+      : (o.courier?.user ? getCourierLocation(o.courier.user) : null)
 
     // Courier marker — only if GPS is available
     if (cPos) {
-      const courierMarker = window.L.marker([cPos.lat, cPos.lng], { icon: busyIcon })
+      const courierMarker = busyMarkers[o.documentId] = window.L.marker([cPos.lat, cPos.lng], { icon: busyIcon })
         .addTo(map)
         .on('click', selectOrder)
         .bindTooltip(
@@ -259,33 +293,113 @@ onMounted(async () => {
 
     // Stats always from Strapi
     deliveryStats[o.documentId] = {
-      distanceKm: o.distanceKm ?? '—',
-      remaining:  o.distanceKm ?? '—',
-      eta:        o.etaMinutes != null ? `${o.etaMinutes} min` : '—'
+      distanceKm:      o.distanceKm ?? '—',
+      remaining:       o.distanceKm ?? '—',
+      eta:             o.currentEta != null ? `${o.currentEta} min` : (o.etaMinutes != null ? `${o.etaMinutes} min` : '—'),
+      etaMinutes:      o.etaMinutes != null ? `${o.etaMinutes} min` : '—',
+      totalDistanceKm: o.totalDistanceKm != null ? `${o.totalDistanceKm} km` : (o.distanceKm != null ? `${o.distanceKm} km` : '—'),
+      currentEta:      o.currentEta != null ? `${o.currentEta} min` : '—'
     }
 
     if (storeCoords && destCoords) {
-      let poly1, poly2
+      let activeWaypoints = null
+      let staticPoly = null
       if (cPos && o.orderStatus === 'em_transito') {
         const [c1, c2] = await Promise.all([fetchRoute(storeCoords, cPos), fetchRoute(cPos, destCoords)])
-        poly1 = window.L.polyline(c1, { color: '#9C7F59', weight: 3, opacity: 0.45 }).addTo(map)
-        poly2 = window.L.polyline(c2, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
+        if (c2.length > 0) c2[c2.length - 1] = [destCoords.lat, destCoords.lng]
+        staticPoly = window.L.polyline(c1, { color: '#9C7F59', weight: 3, opacity: 0.35 }).addTo(map)
+        deliveryLayers[o.documentId].push(staticPoly)
+        activeWaypoints = c2
       } else if (cPos && o.orderStatus === 'em_recolha') {
         const [c1, c2] = await Promise.all([fetchRoute(cPos, storeCoords), fetchRoute(storeCoords, destCoords)])
-        poly1 = window.L.polyline(c1, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
-        poly2 = window.L.polyline(c2, { color: '#9C7F59', weight: 3, opacity: 0.45 }).addTo(map)
+        if (c1.length > 0) c1[c1.length - 1] = [storeCoords.lat, storeCoords.lng]
+        staticPoly = window.L.polyline(c2, { color: '#9C7F59', weight: 3, opacity: 0.35 }).addTo(map)
+        deliveryLayers[o.documentId].push(staticPoly)
+        activeWaypoints = c1
       } else {
-        poly1 = window.L.polyline(await fetchRoute(storeCoords, destCoords), { color: '#1C1510', weight: 3, opacity: 0.6 }).addTo(map)
+        activeWaypoints = await fetchRoute(storeCoords, destCoords)
       }
-      if (poly1) deliveryLayers[o.documentId].push(poly1)
-      if (poly2) deliveryLayers[o.documentId].push(poly2)
+      if (activeWaypoints) {
+        const marker = busyMarkers[o.documentId]
+        const bg = window.L.polyline(activeWaypoints, { color: '#1C1510', weight: 3, opacity: 0.18 }).addTo(map)
+        const fg = window.L.polyline(activeWaypoints, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
+        deliveryLayers[o.documentId].push(bg, fg)
+        simState[o.documentId] = {
+          waypoints: activeWaypoints, currentIdx: 0, targetIdx: 0,
+          foregroundPoly: fg, bgPoly: bg, staticPoly,
+          animInterval: null, marker,
+          storeCoords, destCoords, status: o.orderStatus
+        }
+      }
     }
   }
 
   selected.value = deliveries.value[0] ?? null
+
+  // Polling every 2s (same as PWA push rate) — forward-only snap, smooth animation
+  pollingInterval = setInterval(async () => {
+    try {
+      const res = await orderService.getActiveDetailed()
+      for (const o of res.data ?? []) {
+        if (deliveryStats[o.documentId] && (o.currentEta != null || o.etaMinutes != null)) {
+          deliveryStats[o.documentId].eta = o.currentEta != null ? `${o.currentEta} min` : `${o.etaMinutes} min`
+          if (o.currentEta != null) deliveryStats[o.documentId].currentEta = `${o.currentEta} min`
+        }
+        const s = simState[o.documentId]
+        if (!s) continue
+
+        if (s.status !== o.orderStatus) {
+          s.status = o.orderStatus
+          if (s.animInterval) { clearInterval(s.animInterval); s.animInterval = null }
+          ;[s.bgPoly, s.foregroundPoly, s.staticPoly].forEach(l => { if (l) try { map.removeLayer(l) } catch {} })
+          s.bgPoly = null; s.foregroundPoly = null; s.staticPoly = null
+          s.waypoints = []; s.currentIdx = 0; s.targetIdx = 0
+          const cPos = s.marker?.getLatLng()
+          if (cPos && s.storeCoords && s.destCoords) {
+            const cc = { lat: cPos.lat, lng: cPos.lng }
+            if (o.orderStatus === 'em_transito') {
+              const [c1, c2] = await Promise.all([fetchRoute(s.storeCoords, cc), fetchRoute(cc, s.destCoords)])
+              if (c2.length > 0) c2[c2.length - 1] = [s.destCoords.lat, s.destCoords.lng]
+              s.staticPoly = window.L.polyline(c1, { color: '#9C7F59', weight: 3, opacity: 0.35 }).addTo(map)
+              s.bgPoly = window.L.polyline(c2, { color: '#1C1510', weight: 3, opacity: 0.18 }).addTo(map)
+              s.foregroundPoly = window.L.polyline(c2, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
+              s.waypoints = c2
+            } else if (o.orderStatus === 'em_recolha') {
+              const [c1, c2] = await Promise.all([fetchRoute(cc, s.storeCoords), fetchRoute(s.storeCoords, s.destCoords)])
+              if (c1.length > 0) c1[c1.length - 1] = [s.storeCoords.lat, s.storeCoords.lng]
+              s.staticPoly = window.L.polyline(c2, { color: '#9C7F59', weight: 3, opacity: 0.35 }).addTo(map)
+              s.bgPoly = window.L.polyline(c1, { color: '#1C1510', weight: 3, opacity: 0.18 }).addTo(map)
+              s.foregroundPoly = window.L.polyline(c1, { color: '#1C1510', weight: 3, opacity: 0.9 }).addTo(map)
+              s.waypoints = c1
+            } else if (o.orderStatus === 'no_destino' || o.orderStatus === 'entregue') {
+              if (s.destCoords && s.marker) {
+                s.marker.setLatLng([s.destCoords.lat, s.destCoords.lng])
+              }
+            }
+          }
+          if (selected.value?.documentId === o.documentId)
+            selected.value = { ...selected.value, orderStatus: o.orderStatus }
+          continue
+        }
+
+        const lat = parseFloat(o.courier?.latitude)
+        const lng = parseFloat(o.courier?.longitude)
+        if (!lat || !lng) continue
+        const newTarget = nearestForwardWaypoint(s.waypoints, s.currentIdx, lat, lng)
+        if (newTarget > s.targetIdx) {
+          s.targetIdx = newTarget
+          startRouteAnimation(o.documentId)
+        }
+      }
+    } catch {}
+  }, 2000)
 })
 
-onUnmounted(() => { if (map) { map.remove(); map = null } })
+onUnmounted(() => {
+  if (pollingInterval) clearInterval(pollingInterval)
+  Object.values(simState).forEach(s => { if (s?.animInterval) clearInterval(s.animInterval) })
+  if (map) { map.remove(); map = null }
+})
 </script>
 
 <style scoped>

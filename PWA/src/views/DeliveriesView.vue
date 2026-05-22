@@ -92,8 +92,8 @@
               </div>
             </div>
             <div class="card-actions">
-              <button class="btn-primary-card btn-primary-card--active" @click="router.push(`/deliveries/${o.documentId}`)">
-                <span>Continuar Entrega</span>
+              <button class="btn-primary-card btn-primary-card--active" @click="o.orderStatus === 'no_destino' ? router.push(`/confirm-delivery/${o.documentId}`) : router.push(`/deliveries/${o.documentId}`)">
+                <span>{{ o.orderStatus === 'no_destino' ? 'Confirmar Entrega' : 'Continuar Entrega' }}</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
               </button>
             </div>
@@ -152,9 +152,10 @@ import { orderService } from '../services/api'
 const router = useRouter()
 
 const STATUS_LABELS = {
-  atribuido: 'Atribuída',
-  em_recolha: 'Em Recolha',
-  em_transito: 'Em Trânsito'
+  atribuido:   'Atribuída',
+  em_recolha:  'Em Recolha',
+  em_transito: 'Em Trânsito',
+  no_destino:  'No Destino'
 }
 
 const PRIORITY_LABELS = {
@@ -169,7 +170,7 @@ const PRIORITY_LABELS = {
 const orders  = ref([])
 const loading = ref(true)
 
-const inProgress = computed(() => orders.value.filter(o => o.orderStatus === 'em_recolha' || o.orderStatus === 'em_transito'))
+const inProgress = computed(() => orders.value.filter(o => ['em_recolha', 'em_transito', 'no_destino'].includes(o.orderStatus)))
 const assigned   = computed(() => orders.value.filter(o => o.orderStatus === 'atribuido'))
 
 const courierName = computed(() => {
@@ -179,7 +180,7 @@ const courierName = computed(() => {
   } catch { return 'Estafeta' }
 })
 
-const ACTIVE_STATUSES = ['atribuido', 'em_recolha', 'em_transito']
+const ACTIVE_STATUSES = ['atribuido', 'em_recolha', 'em_transito', 'no_destino']
 
 async function fetchOrders() {
   loading.value = true

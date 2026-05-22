@@ -23,19 +23,20 @@ const STATUS_LABELS = {
   atribuido: 'ESTAFETA ATRIBUÍDO',
   em_recolha: 'RECOLHA NA LOJA',
   em_transito: 'EM TRÂNSITO',
+  no_destino: 'NO DESTINO',
   entregue: 'ENTREGUE',
   cancelado: 'CANCELADO',
   rejeitado: 'REJEITADO'
 }
 
-const ACTIVE_STATUSES = ['pendente', 'confirmado', 'atribuido', 'em_recolha', 'em_transito']
+const ACTIVE_STATUSES = ['pendente', 'confirmado', 'atribuido', 'em_recolha', 'em_transito', 'no_destino']
 
 const currentStatusLabel = computed(() =>
   STATUS_LABELS[activeOrder.value?.orderStatus] || activeOrder.value?.orderStatus || '—'
 )
 
 const tlStep = computed(() => {
-  const map = { pendente: 0, confirmado: 0, atribuido: 1, em_recolha: 1, em_transito: 2, entregue: 3, cancelado: -1, rejeitado: -1 }
+  const map = { pendente: 0, confirmado: 0, atribuido: 1, em_recolha: 1, em_transito: 2, no_destino: 2, entregue: 3, cancelado: -1, rejeitado: -1 }
   return map[activeOrder.value?.orderStatus] ?? 0
 })
 
@@ -76,14 +77,94 @@ function backToPicker() {
 }
 
 // ── Map ───────────────────────────────────────────────────
-let mapInstance = null
+let mapInstance     = null
+let courierMarker   = null
+let pollingInterval = null
+let routeWaypoints  = []
+let currentIdx      = 0
+let targetIdx       = 0
+let foregroundPoly  = null
+let animInterval    = null
 
-watch(activeOrder, async (order) => {
+function nearestForwardWaypoint(fromIdx, lat, lng) {
+  let best = fromIdx, bestDist = Infinity
+  for (let i = fromIdx; i < routeWaypoints.length; i++) {
+    const d = (routeWaypoints[i][0] - lat) ** 2 + (routeWaypoints[i][1] - lng) ** 2
+    if (d < bestDist) { bestDist = d; best = i }
+  }
+  return best
+}
+
+function startRouteAnimation() {
+  if (animInterval) return
+  animInterval = setInterval(() => {
+    if (currentIdx >= targetIdx || currentIdx >= routeWaypoints.length - 1) {
+      clearInterval(animInterval); animInterval = null; return
+    }
+    currentIdx++
+    const [lat, lng] = routeWaypoints[currentIdx]
+    courierMarker?.setLatLng([lat, lng])
+    if (foregroundPoly) {
+      const rem = routeWaypoints.slice(currentIdx)
+      if (rem.length >= 2) foregroundPoly.setLatLngs(rem)
+      else { foregroundPoly.remove(); foregroundPoly = null }
+    }
+  }, 150)
+}
+
+function initRouteAnim(waypoints, map) {
+  routeWaypoints = waypoints; currentIdx = 0; targetIdx = 0
+  window.L.polyline(waypoints, { color: '#1a1614', weight: 4, opacity: 0.18 }).addTo(map)
+  foregroundPoly = window.L.polyline(waypoints, { color: '#1a1614', weight: 4, opacity: 0.9 }).addTo(map)
+}
+
+function updateCourierMarker(order) {
+  const lat = parseFloat(order?.courier?.latitude)
+  const lng = parseFloat(order?.courier?.longitude)
+  if (!lat || !lng) return
+  if (routeWaypoints.length) {
+    const newTarget = nearestForwardWaypoint(currentIdx, lat, lng)
+    if (newTarget > targetIdx) { targetIdx = newTarget; startRouteAnimation() }
+  } else if (courierMarker) {
+    courierMarker.setLatLng([lat, lng])
+  }
+}
+
+watch(activeOrder, async (order, prev) => {
+  if (pollingInterval) { clearInterval(pollingInterval); pollingInterval = null }
+  if (animInterval) { clearInterval(animInterval); animInterval = null }
+  routeWaypoints = []; currentIdx = 0; targetIdx = 0; foregroundPoly = null
+  courierMarker = null
   if (!order) return
-  await new Promise(r => setTimeout(r, 50)) // wait for DOM
+  await new Promise(r => setTimeout(r, 50))
   if (!mapContainer.value || !window.L) return
   if (mapInstance) { mapInstance.remove(); mapInstance = null }
-  initMap(order)
+  await initMap(order)
+  // Polling para sincronizar posição do courier e detectar mudanças de estado
+  if (['confirmado', 'atribuido', 'em_recolha', 'em_transito', 'no_destino'].includes(order.orderStatus)) {
+    pollingInterval = setInterval(async () => {
+      try {
+        const res = await orderService.getOne(activeOrder.value?.documentId)
+        const updated = res.data ?? res
+        if (updated.orderStatus && updated.orderStatus !== activeOrder.value?.orderStatus) {
+          // Substituir para disparar o watch e reinicializar o mapa com a nova rota
+          activeOrder.value = {
+            ...activeOrder.value,
+            orderStatus:     updated.orderStatus,
+            courier:         updated.courier         ?? activeOrder.value.courier,
+            currentEta:      updated.currentEta      ?? activeOrder.value.currentEta,
+            etaMinutes:      updated.etaMinutes      ?? activeOrder.value.etaMinutes,
+            totalDistanceKm: updated.totalDistanceKm ?? activeOrder.value.totalDistanceKm,
+          }
+          return
+        }
+        updateCourierMarker(updated)
+        if (updated.currentEta != null) {
+          activeOrder.value.currentEta = updated.currentEta
+        }
+      } catch {}
+    }, 2000)
+  }
 })
 
 async function fetchRoute(from, to) {
@@ -118,9 +199,13 @@ async function initMap(order) {
     }
   }
 
-  if (order.courier?.user) {
-    const pos = getCourierLocation(order.courier.user)
-    courierCoords = [pos.lat, pos.lng]
+  if (order.courier) {
+    if (order.courier.latitude && order.courier.longitude) {
+      courierCoords = [parseFloat(order.courier.latitude), parseFloat(order.courier.longitude)]
+    } else if (order.courier.user) {
+      const pos = getCourierLocation(order.courier.user)
+      courierCoords = [pos.lat, pos.lng]
+    }
   }
 
   if (!storeCoords) storeCoords = [38.7236, -9.1393]
@@ -141,7 +226,7 @@ async function initMap(order) {
   // Courier marker
   if (courierCoords) {
     const courierName = order.courier.user?.username ?? 'Estafeta'
-    window.L.marker(courierCoords, {
+    courierMarker = window.L.marker(courierCoords, {
       icon: mkIcon('#059669', '#fff', `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>`)
     }).addTo(mapInstance)
       .bindTooltip(`<div style="background:#059669;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;white-space:nowrap;">${courierName}</div>`,
@@ -163,31 +248,35 @@ async function initMap(order) {
       { permanent: true, direction: 'top', offset: [0, -12], className: 'leaflet-tooltip-clean' })
 
   const status = order.orderStatus
-  const allPolylines = []
 
+
+  let fitCoords = []
   if (courierCoords && (status === 'atribuido' || status === 'em_recolha')) {
-    // Rota courier → loja (verde tracejada)
-    const coords = await fetchRoute(courierCoords, storeCoords)
-    allPolylines.push(window.L.polyline(coords, { color: '#059669', weight: 4, opacity: 0.8, dashArray: '8 6' }).addTo(mapInstance))
-    // Rota loja → entrega (escura, mais clara)
-    const coords2 = await fetchRoute(storeCoords, deliveryCoords)
-    allPolylines.push(window.L.polyline(coords2, { color: '#1a1614', weight: 4, opacity: 0.35 }).addTo(mapInstance))
+    const [coords, coords2] = await Promise.all([fetchRoute(courierCoords, storeCoords), fetchRoute(storeCoords, deliveryCoords)])
+    if (coords.length > 0) coords[coords.length - 1] = storeCoords
+    window.L.polyline(coords2, { color: '#1a1614', weight: 4, opacity: 0.35 }).addTo(mapInstance)
+    initRouteAnim(coords, mapInstance)
+    fitCoords = [...coords, ...coords2]
   } else if (courierCoords && status === 'em_transito') {
-    // Rota courier → entrega (sólida)
     const coords = await fetchRoute(courierCoords, deliveryCoords)
-    allPolylines.push(window.L.polyline(coords, { color: '#1a1614', weight: 4, opacity: 0.9 }).addTo(mapInstance))
+    if (coords.length > 0) coords[coords.length - 1] = deliveryCoords
+    initRouteAnim(coords, mapInstance)
+    fitCoords = coords
   } else {
-    // Sem courier — apenas loja → entrega
     const coords = await fetchRoute(storeCoords, deliveryCoords)
-    allPolylines.push(window.L.polyline(coords, { color: '#1a1614', weight: 4, opacity: 0.8 }).addTo(mapInstance))
+    window.L.polyline(coords, { color: '#1a1614', weight: 4, opacity: 0.8 }).addTo(mapInstance)
+    fitCoords = coords
   }
-
-  if (allPolylines.length) {
-    try { mapInstance.fitBounds(window.L.featureGroup(allPolylines).getBounds(), { padding: [60, 60] }) } catch {}
+  if (fitCoords.length >= 2) {
+    try { mapInstance.fitBounds(window.L.polyline(fitCoords).getBounds(), { padding: [60, 60] }) } catch {}
   }
 }
 
-onUnmounted(() => { if (mapInstance) mapInstance.remove() })
+onUnmounted(() => {
+  if (pollingInterval) clearInterval(pollingInterval)
+  if (animInterval) clearInterval(animInterval)
+  if (mapInstance) mapInstance.remove()
+})
 </script>
 
 <template>
@@ -254,13 +343,18 @@ onUnmounted(() => { if (mapInstance) mapInstance.remove() })
       <!-- Metrics -->
       <div class="metric-strip">
         <div class="metric">
-          <span class="metric-label">Distância</span>
-          <span class="metric-value">{{ (activeOrder.totalDistanceKm ?? activeOrder.distanceKm)?.toFixed(1) || '—' }}<small>km</small></span>
+          <span class="metric-label">Tempo Inicial</span>
+          <span class="metric-value">{{ activeOrder.etaMinutes || '—' }}<small v-if="activeOrder.etaMinutes">min</small></span>
+        </div>
+        <div class="metric-sep"></div>
+        <div class="metric">
+          <span class="metric-label">Distância Total</span>
+          <span class="metric-value">{{ (activeOrder.totalDistanceKm ?? activeOrder.distanceKm)?.toFixed(1) || '—' }}<small v-if="activeOrder.totalDistanceKm ?? activeOrder.distanceKm">km</small></span>
         </div>
         <div class="metric-sep"></div>
         <div class="metric highlight">
-          <span class="metric-label">ETA</span>
-          <span class="metric-value">{{ activeOrder.etaMinutes || '—' }}<small v-if="activeOrder.etaMinutes">min</small></span>
+          <span class="metric-label">Tempo Restante</span>
+          <span class="metric-value">{{ (activeOrder.currentEta ?? activeOrder.etaMinutes) || '—' }}<small v-if="activeOrder.currentEta ?? activeOrder.etaMinutes">min</small></span>
         </div>
         <div class="metric-sep"></div>
         <div class="metric">
@@ -278,9 +372,9 @@ onUnmounted(() => { if (mapInstance) mapInstance.remove() })
       <div class="map-card">
         <div class="map-wrapper">
           <div ref="mapContainer" class="map-canvas"></div>
-          <div class="floating-eta" v-if="activeOrder.etaMinutes">
+          <div class="floating-eta" v-if="activeOrder.currentEta ?? activeOrder.etaMinutes">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            <span class="eta-number">{{ activeOrder.etaMinutes }}</span>
+            <span class="eta-number">{{ activeOrder.currentEta ?? activeOrder.etaMinutes }}</span>
             <span class="eta-unit">min</span>
           </div>
         </div>
@@ -317,7 +411,7 @@ onUnmounted(() => { if (mapInstance) mapInstance.remove() })
                 <svg v-if="tlStep >= 3" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>3</span>
               </div>
-              <div class="tl-content"><p class="tl-title">Em trânsito</p><p class="tl-time">{{ tlStep === 2 ? activeOrder.etaMinutes + ' min' : '—' }}</p></div>
+              <div class="tl-content"><p class="tl-title">Em trânsito</p><p class="tl-time">{{ tlStep === 2 ? ((activeOrder.currentEta ?? activeOrder.etaMinutes) + ' min') : '—' }}</p></div>
             </div>
 
             <div class="tl-line" :class="{ done: tlStep >= 3 }"></div>

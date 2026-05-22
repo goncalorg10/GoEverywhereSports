@@ -642,6 +642,7 @@ export interface ApiOrderOrder extends Struct.CollectionTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    currentEta: Schema.Attribute.Integer;
     deliveryAddress: Schema.Attribute.Relation<
       'manyToOne',
       'api::address.address'
@@ -663,6 +664,7 @@ export interface ApiOrderOrder extends Struct.CollectionTypeSchema {
         'atribuido',
         'em_recolha',
         'em_transito',
+        'no_destino',
         'entregue',
         'cancelado',
         'rejeitado',

@@ -17,7 +17,7 @@
         },
         "orderStatus": {
             "type": "enumeration",
-            "enum": ["pendente", "confirmado", "atribuido", "em_recolha", "em_transito", "entregue", "cancelado", "rejeitado"],
+            "enum": ["pendente", "confirmado", "atribuido", "em_recolha", "em_transito", "no_destino", "entregue", "cancelado", "rejeitado"],
             "default": "pendente",
             "required": true
         },
@@ -46,6 +46,9 @@
             "type": "decimal"
         },
         "etaMinutes": {
+            "type": "integer"
+        },
+        "currentEta": {
             "type": "integer"
         },
         "notes": {
