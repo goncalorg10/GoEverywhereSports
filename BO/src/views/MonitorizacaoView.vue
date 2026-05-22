@@ -136,7 +136,7 @@ const initials    = (o) => {
   return n.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase()
 }
 const statusLabel = (o) => {
-  const map = { em_transito: 'Em Trânsito', em_recolha: 'Em Recolha', atribuido: 'Atribuído', confirmado: 'Confirmado', no_destino: 'No Destino' }
+  const map = { em_transito: 'Em Trânsito', em_recolha: 'Em Recolha', atribuido: 'Atribuído', confirmado: 'Confirmado', no_destino: 'No Destino', trocado: 'Trocado' }
   return map[o.orderStatus] ?? o.orderStatus
 }
 

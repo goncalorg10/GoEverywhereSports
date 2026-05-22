@@ -123,6 +123,7 @@ async function confirmOrder() {
         orderItemService.create({
           order: orderDocumentId,
           product: item.productId,
+          ...(item.variantId ? { variant: item.variantId } : {}),
           quantity: item.quantity,
           unitPrice: item.price
         })

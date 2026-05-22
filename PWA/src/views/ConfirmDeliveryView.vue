@@ -137,7 +137,7 @@ const handleConfirm = async () => {
   confirmLoading.value = true
   try {
     await orderService.updateStatus(order.value.documentId, 'entregue')
-    router.push('/delivery-success')
+    router.push(`/delivery-success?order=${order.value.documentId}`)
   } catch (e) {
     console.error('Erro ao confirmar entrega:', e)
   } finally {
@@ -145,7 +145,7 @@ const handleConfirm = async () => {
   }
 }
 
-const handleSwap = () => router.push('/exchange-size')
+const handleSwap = () => router.push(`/exchange-size?order=${route.params.id}`)
 </script>
 
 <style scoped>

@@ -651,6 +651,7 @@ export interface ApiOrderOrder extends Struct.CollectionTypeSchema {
     distanceKm: Schema.Attribute.Decimal;
     distanceMin: Schema.Attribute.Integer;
     etaMinutes: Schema.Attribute.Integer;
+    isExchange: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     items: Schema.Attribute.Relation<'oneToMany', 'api::order-item.order-item'>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::order.order'> &
@@ -666,6 +667,7 @@ export interface ApiOrderOrder extends Struct.CollectionTypeSchema {
         'em_transito',
         'no_destino',
         'entregue',
+        'trocado',
         'cancelado',
         'rejeitado',
       ]

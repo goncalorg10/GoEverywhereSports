@@ -1,74 +1,81 @@
 <template>
   <div class="exchange-success-view">
     <main class="main-content">
-      <!-- Área de sucesso -->
       <div class="success-area">
         <div class="success-icon-wrapper">
           <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12"/>
           </svg>
         </div>
-        <h1 class="success-title">Novo tamanho disponível</h1>
+        <h1 class="success-title">Troca criada com sucesso</h1>
         <p class="success-subtitle">Nova recolha criada automaticamente.</p>
       </div>
 
-      <!-- Card do produto -->
-      <div class="product-card">
-        <div class="product-image-container">
-          <img v-if="productImage" :src="productImage" alt="Produto" class="product-image" />
-          <div v-else class="image-placeholder"></div>
-          <span class="badge">CONFIRMADO</span>
-        </div>
-        
-        <div class="product-info">
-          <span class="card-label">PRODUTO</span>
-          <h2 class="product-name">{{ productName }}</h2>
-          <div class="size-row">
-            <svg class="size-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="7" width="20" height="10" rx="2" ry="2"/>
-              <path d="M6 7v4"/>
-              <path d="M10 7v4"/>
-              <path d="M14 7v4"/>
-              <path d="M18 7v4"/>
-            </svg>
-            <span class="size-text">Novo tamanho: <strong>{{ newSize }}</strong></span>
+      <div v-if="loading" class="state-msg">A carregar detalhes…</div>
+
+      <template v-else-if="order">
+        <div class="product-card">
+          <div class="product-image-container">
+            <div class="image-placeholder"></div>
+            <span class="badge">TROCA</span>
+          </div>
+
+          <div class="product-info">
+            <span class="card-label">PRODUTO</span>
+            <h2 class="product-name">{{ productName }}</h2>
+            <div v-if="newSize" class="size-row">
+              <span class="size-text">Novo tamanho: <strong>{{ newSize }}</strong></span>
+            </div>
           </div>
         </div>
-      </div>
+      </template>
 
-      <!-- Texto informativo -->
       <p class="info-text">
-        O estafeta deverá dirigir-se à loja para recolher o novo item.
+        Dirija-se à loja para recolher o novo artigo e entregue ao cliente.
       </p>
 
-      <!-- CTA -->
       <button class="btn-primary-action" @click="handleStartNewPickup">
         Iniciar Nova Recolha
       </button>
     </main>
 
-    <BottomNav active="entregas" @navigate="(tab) => $emit('navigate-tab', tab)" />
+    <BottomNav active="entregas" />
   </div>
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import BottomNav from '../components/BottomNav.vue'
+import { orderService } from '../services/api'
 
+const route  = useRoute()
 const router = useRouter()
 
-defineProps({
-  productName: { type: String, default: 'Sapatilhas Running Pro X' },
-  productImage: { type: String, default: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80' },
-  newSize: { type: Number, default: 43 }
+const loading = ref(true)
+const order   = ref(null)
+
+const firstItem   = computed(() => order.value?.items?.[0] ?? null)
+const productName = computed(() => firstItem.value?.product?.name ?? '—')
+const newSize     = computed(() => firstItem.value?.variant?.size ?? null)
+
+onMounted(async () => {
+  const newOrderId = route.query.newOrder
+  if (!newOrderId) { router.push('/deliveries'); return }
+  try {
+    const res = await orderService.getOne(newOrderId)
+    order.value = res.data ?? res ?? null
+  } catch (e) {
+    console.error('Erro ao carregar nova encomenda:', e)
+  } finally {
+    loading.value = false
+  }
 })
 
-const emit = defineEmits(['start-new-pickup', 'navigate-tab'])
-
 const handleStartNewPickup = () => {
-  emit('start-new-pickup')
-  // Avança para a loja novamente para recolher a nova sapatilha
-  router.push('/navigate-store')
+  const newOrderId = route.query.newOrder
+  if (newOrderId) router.push(`/deliveries/${newOrderId}`)
+  else router.push('/deliveries')
 }
 </script>
 
@@ -76,7 +83,7 @@ const handleStartNewPickup = () => {
 .exchange-success-view {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--cor-fundo);
 }
 
@@ -122,6 +129,14 @@ const handleStartNewPickup = () => {
   text-align: center;
 }
 
+.state-msg {
+  text-align: center;
+  color: var(--cor-texto-secundario);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 20px 0;
+}
+
 .product-card {
   background-color: #E0DDD6;
   border-radius: 16px;
@@ -132,17 +147,11 @@ const handleStartNewPickup = () => {
 .product-image-container {
   position: relative;
   width: 100%;
-  height: 180px;
+  height: 160px;
   border-radius: 12px;
   overflow: hidden;
   margin-bottom: 16px;
   background-color: #FFFFFF;
-}
-
-.product-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .image-placeholder {
@@ -191,10 +200,6 @@ const handleStartNewPickup = () => {
   color: #5C5852;
 }
 
-.size-icon {
-  flex-shrink: 0;
-}
-
 .size-text {
   font-size: 14px;
 }
@@ -225,6 +230,7 @@ const handleStartNewPickup = () => {
   cursor: pointer;
   transition: background-color 0.2s;
   margin-top: auto;
+  font-family: inherit;
 }
 
 .btn-primary-action:hover {

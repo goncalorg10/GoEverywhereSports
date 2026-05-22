@@ -25,6 +25,7 @@ const STATUS_LABELS = {
   em_transito: 'EM TRÂNSITO',
   no_destino: 'NO DESTINO',
   entregue: 'ENTREGUE',
+  trocado: 'TROCADO',
   cancelado: 'CANCELADO',
   rejeitado: 'REJEITADO'
 }

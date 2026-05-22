@@ -59,6 +59,7 @@ function handleAddToCart() {
     image: imageUrl.value,
     price: product.value.price,
     size: selectedVariant.value?.size ?? null,
+    variantId: selectedVariant.value?.documentId ?? null,
     quantity: quantity.value
   })
   added.value = true

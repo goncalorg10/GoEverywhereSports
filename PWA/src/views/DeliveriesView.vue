@@ -77,6 +77,7 @@
                 <p class="store-addr">{{ o.store?.address ?? '—' }}</p>
               </div>
               <div class="card-top-right">
+                <span v-if="o.isExchange" class="exchange-badge">TROCA</span>
                 <span class="status-pill status-pill--active">{{ STATUS_LABELS[o.orderStatus] }}</span>
                 <span v-if="o.etaMinutes" class="eta-badge">{{ o.etaMinutes }} min</span>
               </div>
@@ -114,6 +115,7 @@
                 <p class="store-addr">{{ o.store?.address ?? '—' }}</p>
               </div>
               <div class="card-top-right">
+                <span v-if="o.isExchange" class="exchange-badge">TROCA</span>
                 <span class="status-pill">Atribuída</span>
               </div>
             </div>
@@ -155,7 +157,8 @@ const STATUS_LABELS = {
   atribuido:   'Atribuída',
   em_recolha:  'Em Recolha',
   em_transito: 'Em Trânsito',
-  no_destino:  'No Destino'
+  no_destino:  'No Destino',
+  trocado:     'Trocado'
 }
 
 const PRIORITY_LABELS = {
@@ -479,6 +482,16 @@ onMounted(fetchOrders)
 .priority-badge--flash     { background: #FEE2E2; color: #B91C1C; }
 .priority-badge--ultra     { background: #2C1A0E; color: #EACFA8; }
 
+.exchange-badge {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #7C3AED;
+  color: #fff;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
 
 .card-actions { display: flex; gap: 10px; align-items: stretch; }
 

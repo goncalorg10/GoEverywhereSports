@@ -118,7 +118,10 @@
               <td colspan="8" class="empty-row">Nenhuma entrega em curso.</td>
             </tr>
             <tr v-for="o in activeOrders" :key="o.id">
-              <td class="text-center td-bold">#{{ o.orderNumber }}</td>
+              <td class="text-center td-bold">
+                #{{ o.orderNumber }}
+                <span v-if="o.isExchange" class="badge-exchange">TROCA</span>
+              </td>
               <td class="td-semi">{{ o.user?.username ?? '—' }}</td>
               <td class="td-muted">{{ o.store?.name ?? '—' }}</td>
               <td class="text-center">
@@ -249,11 +252,13 @@ const STATUS_LABELS = {
   confirmado: 'Confirmado',
   atribuido: 'Atribuído',
   em_recolha: 'Em Recolha',
-  em_transito: 'Em Trânsito'
+  em_transito: 'Em Trânsito',
+  no_destino: 'No Destino'
 }
 
 const HISTORY_LABELS = {
   entregue: 'Concluído',
+  trocado: 'Trocado',
   cancelado: 'Cancelado',
   rejeitado: 'Rejeitado'
 }
@@ -361,6 +366,7 @@ function formatDate(dateStr) {
 
 function historyBadgeClass(status) {
   if (status === 'cancelado' || status === 'rejeitado') return 'badge-cancelled'
+  if (status === 'trocado') return 'badge-trocado'
   return ''
 }
 
@@ -582,6 +588,8 @@ tbody td { padding: 1.25rem 1.5rem; }
 .history-right { display: flex; align-items: center; justify-content: flex-end; gap: 2.5rem; width: 50%; }
 .badge-done { background: #E4F4EC; color: #21895B; font-size: 0.5625rem; font-weight: 800; padding: 0.375rem 0.75rem; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; }
 .badge-cancelled { background: #FEE2E2; color: #dc2626; }
+.badge-trocado { background: #EDE9FE; color: #7C3AED; }
+.badge-exchange { display: inline-block; background: #7C3AED; color: #fff; font-size: 0.5rem; font-weight: 800; padding: 2px 6px; border-radius: 99px; letter-spacing: 0.05em; margin-left: 4px; vertical-align: middle; }
 
 /* Assign button */
 .btn-assign { background: #2D241C; color: #EACFA8; border: none; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.4rem 0.875rem; border-radius: 0.375rem; cursor: pointer; transition: all 0.15s; white-space: nowrap; box-shadow: 0 1px 4px rgba(45,36,28,0.25); }

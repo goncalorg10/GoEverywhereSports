@@ -17,7 +17,10 @@
       <!-- Top: Map + Stepper -->
       <section class="top-section">
         <div class="top-header">
-          <h2 class="top-title">Encomenda #{{ order.orderNumber }}</h2>
+          <h2 class="top-title">
+            Encomenda #{{ order.orderNumber }}
+            <span v-if="order.isExchange" class="exchange-badge">TROCA</span>
+          </h2>
           <div class="eta-badge">
             <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <span class="eta-text">Chegada Estimada<br><span class="eta-value">{{ displayEta }}</span></span>
@@ -267,7 +270,7 @@ async function reinitForStatus(updated) {
 }
 
 const PRIORITY_LABELS = { economica: 'Económica', standard: 'Standard', express: 'Express', flash: 'Flash', ultra: 'Ultra' }
-const STATUS_LABELS   = { pendente: 'Pendente', confirmado: 'Confirmado', atribuido: 'Atribuído', em_recolha: 'Em Recolha', em_transito: 'Em Trânsito', no_destino: 'No Destino', entregue: 'Entregue', cancelado: 'Cancelado', rejeitado: 'Rejeitado' }
+const STATUS_LABELS   = { pendente: 'Pendente', confirmado: 'Confirmado', atribuido: 'Atribuído', em_recolha: 'Em Recolha', em_transito: 'Em Trânsito', no_destino: 'No Destino', entregue: 'Entregue', trocado: 'Trocado', cancelado: 'Cancelado', rejeitado: 'Rejeitado' }
 
 const statusLabel = computed(() => STATUS_LABELS[order.value?.orderStatus] ?? order.value?.orderStatus ?? '—')
 
@@ -453,7 +456,8 @@ onUnmounted(() => {
 /* Top Section */
 .top-section { background:#D8D0C5; border-radius:1rem; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.1); }
 .top-header { padding:1.25rem 2rem; display:flex; align-items:center; justify-content:space-between; }
-.top-title  { font-size:1.25rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:#2D241C; }
+.top-title  { font-size:1.25rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:#2D241C; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; }
+.exchange-badge { display:inline-block; background:#7C3AED; color:#fff; font-size:0.5rem; font-weight:800; padding:2px 8px; border-radius:99px; letter-spacing:0.08em; vertical-align:middle; text-transform:uppercase; }
 .eta-badge  { background:#2D241C; color:#fff; padding:0.625rem 1.25rem; border-radius:9999px; display:flex; align-items:center; gap:0.5rem; box-shadow:0 2px 8px rgba(0,0,0,0.2); }
 .eta-text   { font-size:0.5625rem; font-weight:800; text-transform:uppercase; letter-spacing:0.1em; line-height:1.4; }
 .eta-value  { font-size:0.875rem; font-weight:700; text-transform:none; letter-spacing:0; }

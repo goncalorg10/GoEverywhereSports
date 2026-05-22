@@ -17,7 +17,7 @@
         },
         "orderStatus": {
             "type": "enumeration",
-            "enum": ["pendente", "confirmado", "atribuido", "em_recolha", "em_transito", "no_destino", "entregue", "cancelado", "rejeitado"],
+            "enum": ["pendente", "confirmado", "atribuido", "em_recolha", "em_transito", "no_destino", "entregue", "trocado", "cancelado", "rejeitado"],
             "default": "pendente",
             "required": true
         },
@@ -50,6 +50,10 @@
         },
         "currentEta": {
             "type": "integer"
+        },
+        "isExchange": {
+            "type": "boolean",
+            "default": false
         },
         "notes": {
             "type": "text"

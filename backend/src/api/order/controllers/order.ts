@@ -23,12 +23,83 @@ const COURIER_STATUS_TRANSITIONS: Record<string, string> = {
   no_destino: 'entregue'
 }
 
+function generateOrderNumber(): string {
+  return 'EX-' + Date.now().toString(36).toUpperCase()
+}
+
 export default factories.createCoreController('api::order.order' as any, ({ strapi }: any) => ({
   async create(ctx: any) {
     const user = ctx.state.user
     if (!user) return ctx.unauthorized()
 
     const rawData = ctx.request.body?.data || {}
+
+    // Troca de encomenda — criada pelo courier
+    if (rawData.isExchange && isCourierUser(user)) {
+      const { originalOrderId, items } = rawData
+
+      if (!originalOrderId || !Array.isArray(items) || items.length === 0)
+        return ctx.badRequest('Dados de troca inválidos.')
+
+      // Validar que o courier é dono da encomenda original
+      const originalOrder = await strapi.documents('api::order.order').findOne({
+        documentId: originalOrderId,
+        populate: { store: true, deliveryAddress: true, user: true, courier: { populate: { user: true } } }
+      })
+      if (!originalOrder) return ctx.notFound('Encomenda original não encontrada.')
+      if (originalOrder.courier?.user?.id !== user.id) return ctx.forbidden()
+
+      // Obter o courier profile do utilizador
+      const courierProfiles = await strapi.documents('api::courier-profile.courier-profile').findMany({
+        filters: { user: { id: { $eq: user.id } } }
+      })
+      const courierProfile = courierProfiles[0]
+      if (!courierProfile) return ctx.badRequest('Perfil de estafeta não encontrado.')
+
+      // Criar a nova encomenda de troca
+      const newOrder = await strapi.documents('api::order.order').create({
+        data: {
+          orderNumber: generateOrderNumber(),
+          orderStatus: 'em_recolha',
+          isExchange: true,
+          priority: originalOrder.priority || 'standard',
+          store: originalOrder.store?.documentId,
+          deliveryAddress: originalOrder.deliveryAddress?.documentId,
+          user: originalOrder.user?.documentId,
+          courier: courierProfile.documentId,
+          totalDistanceKm: rawData.totalDistanceKm != null ? parseFloat(parseFloat(rawData.totalDistanceKm).toFixed(1)) : null,
+          etaMinutes:      rawData.etaMinutes      != null ? Math.round(rawData.etaMinutes)                             : null,
+          distanceKm:      rawData.distanceKm      != null ? parseFloat(parseFloat(rawData.distanceKm).toFixed(1))      : originalOrder.distanceKm,
+          distanceMin:     rawData.distanceMin      != null ? Math.round(rawData.distanceMin)                            : originalOrder.distanceMin,
+          total: originalOrder.total,
+          subtotal: originalOrder.subtotal,
+          deliveryCost: originalOrder.deliveryCost,
+        }
+      })
+
+      // Criar os order-items da nova encomenda
+      for (const item of items) {
+        await strapi.documents('api::order-item.order-item').create({
+          data: {
+            order: newOrder.documentId,
+            product: item.productDocumentId,
+            variant: item.variantDocumentId,
+            quantity: item.quantity ?? 1,
+            unitPrice: item.unitPrice ?? 0,
+          }
+        })
+      }
+
+      // Marcar encomenda original como trocada
+      await strapi.documents('api::order.order').update({
+        documentId: originalOrderId,
+        data: { orderStatus: 'trocado' }
+      })
+
+      return { data: newOrder }
+    }
+
+    // Encomenda normal (cliente)
     const { status: _ignored, ...safeData } = rawData
     const entry = await strapi.documents('api::order.order').create({
       data: { ...safeData, user: user.id, orderStatus: 'pendente' }

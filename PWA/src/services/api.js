@@ -109,5 +109,17 @@ export const orderService = {
     apiFetch(`/orders/${documentId}`, {
       method: 'PUT',
       body: JSON.stringify({ data: { orderStatus: 'confirmado' } })
+    }),
+
+  createExchange: (originalOrderId, items, routeData = {}) =>
+    apiFetch('/orders', {
+      method: 'POST',
+      body: JSON.stringify({ data: { isExchange: true, originalOrderId, items, ...routeData } })
     })
+}
+
+// ── Product Variants ──────────────────────────────────────
+export const productService = {
+  getVariants: (productDocumentId) =>
+    apiFetch(`/product-variants/by-product/${productDocumentId}`)
 }

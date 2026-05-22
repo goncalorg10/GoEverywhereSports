@@ -48,6 +48,7 @@ export function addToCart(item) {
     image: item.image,
     price: item.price,
     size: item.size || null,
+    variantId: item.variantId || null,
     color: item.color || null,
     quantity: item.quantity || 1
   })
