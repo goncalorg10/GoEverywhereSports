@@ -145,14 +145,12 @@
       <button class="save-btn" @click="handleSave">Guardar Alterações</button>
     </main>
 
-    <BottomNav active="perfil" @navigate-tab="(tab) => $emit('navigate-tab', tab)" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import BottomNav from '../components/BottomNav.vue'
 import { mediaUrl } from '../services/api'
 
 const router = useRouter()

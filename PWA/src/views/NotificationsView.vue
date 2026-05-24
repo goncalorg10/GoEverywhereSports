@@ -76,14 +76,12 @@
       </template>
     </main>
 
-    <BottomNav active="entregas" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import BottomNav from '../components/BottomNav.vue'
 
 const router = useRouter()
 

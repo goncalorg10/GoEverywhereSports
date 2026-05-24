@@ -53,6 +53,12 @@
         <div class="kpi-watermark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
       </div>
 
+      <div class="kpi-card kpi-card--g8">
+        <h3 class="kpi-label kpi-label--light">Trocadas</h3>
+        <p class="kpi-value kpi-value--light">{{ kpi.exchanged }}</p>
+        <div class="kpi-watermark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg></div>
+      </div>
+
       <div class="kpi-card kpi-card--g7">
         <h3 class="kpi-label kpi-label--light">Canceladas / Rejeitadas</h3>
         <p class="kpi-value kpi-value--light">{{ kpi.cancelled }}</p>
@@ -81,6 +87,10 @@
             <div class="legend-item">
               <div class="legend-dot" style="background:#2D241C"></div>
               <span class="legend-label">Concluído</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#6B4B9A"></div>
+              <span class="legend-label legend-label--purple">Trocado</span>
             </div>
             <div class="legend-item">
               <div class="legend-dot" style="background:#EACFA8"></div>
@@ -165,7 +175,7 @@
               </td>
               <td>
                 <div class="status-row">
-                  <div class="status-dot-sm" :style="{ background: STATUS_DOT[o.orderStatus] ?? '#d1d5db' }"></div>
+                  <div class="status-dot-sm" :style="{ background: statusDotColor(o.orderStatus) }"></div>
                   <span>{{ STATUS_LABELS[o.orderStatus] ?? o.orderStatus ?? '—' }}</span>
                 </div>
               </td>
@@ -184,17 +194,15 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Bar, Doughnut } from 'vue-chartjs'
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, ArcElement } from 'chart.js'
 import { orderService, orderCount, storeService, courierService } from '../services/api'
+import { STATUS_LABELS, statusDotColor } from '../utils/orderStatus'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tooltip, Legend)
-
-const STATUS_LABELS  = { pendente: 'Pendente', confirmado: 'Confirmado', atribuido: 'Atribuído', em_recolha: 'Em Recolha', em_transito: 'Em Trânsito', entregue: 'Concluído', cancelado: 'Cancelado', rejeitado: 'Rejeitado' }
-const STATUS_DOT     = { pendente: '#d1d5db', confirmado: '#f97316', atribuido: '#f97316', em_recolha: '#f97316', em_transito: '#3b82f6', entregue: '#22c55e', cancelado: '#ef4444', rejeitado: '#ef4444' }
-const PRIORITY_BG    = { economica: '#6b7280', standard: '#3b82f6', express: '#f59e0b', flash: '#ef4444', ultra: '#111' }
+const PRIORITY_BG    = { economica: '#D4C4AE', standard: '#B89878', express: '#9B7250', flash: '#6B4226', ultra: '#2C1A0E' }
 const PRIORITY_LABELS = { economica: 'Económica', standard: 'Standard', express: 'Express', flash: 'Flash', ultra: 'Ultra' }
 const DAYS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB']
-const ACTIVE_FILTERS = 'filters[orderStatus][$in][0]=confirmado&filters[orderStatus][$in][1]=atribuido&filters[orderStatus][$in][2]=em_recolha&filters[orderStatus][$in][3]=em_transito'
+const ACTIVE_FILTERS = 'filters[orderStatus][$in][0]=confirmado&filters[orderStatus][$in][1]=atribuido&filters[orderStatus][$in][2]=em_recolha&filters[orderStatus][$in][3]=em_transito&filters[orderStatus][$in][4]=no_destino'
 
-const kpi = ref({ total: 0, pending: 0, active: 0, done: 0, stores: 0, cancelled: 0 })
+const kpi = ref({ total: 0, pending: 0, active: 0, done: 0, exchanged: 0, stores: 0, cancelled: 0 })
 const couriersData  = ref([])
 const recentOrders  = ref([])
 const priorities    = ref([
@@ -215,6 +223,10 @@ const donePct = computed(() => {
   if (!kpi.value.total) return 0
   return Math.round((kpi.value.done / kpi.value.total) * 100)
 })
+const exchangedPct = computed(() => {
+  if (!kpi.value.total) return 0
+  return Math.round((kpi.value.exchanged / kpi.value.total) * 100)
+})
 const cancelPct = computed(() => {
   if (!kpi.value.total) return 0
   return Math.round((kpi.value.cancelled / kpi.value.total) * 100)
@@ -223,11 +235,11 @@ const pendingPct = computed(() => {
   if (!kpi.value.total) return 0
   return Math.round((kpi.value.pending / kpi.value.total) * 100)
 })
-const activePct = computed(() => Math.max(0, 100 - donePct.value - cancelPct.value - pendingPct.value))
+const activePct = computed(() => Math.max(0, 100 - donePct.value - exchangedPct.value - cancelPct.value - pendingPct.value))
 
 const statusChartData = computed(() => ({
-  labels: ['Concluído', 'Em Curso', 'Pendente', 'Cancelado/Rejeitado'],
-  datasets: [{ backgroundColor: ['#2D241C', '#EACFA8', '#C4701F', '#7C2E2E'], borderWidth: 0, data: [donePct.value, activePct.value, pendingPct.value, cancelPct.value], cutout: '75%' }]
+  labels: ['Concluído', 'Trocado', 'Em Curso', 'Pendente', 'Cancelado/Rejeitado'],
+  datasets: [{ backgroundColor: ['#2D241C', '#6B4B9A', '#EACFA8', '#C4701F', '#7C2E2E'], borderWidth: 0, data: [donePct.value, exchangedPct.value, activePct.value, pendingPct.value, cancelPct.value], cutout: '75%' }]
 }))
 
 const volumeChartData = ref({
@@ -289,7 +301,7 @@ async function initMap(stores) {
   window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(dashMap)
 
   const storeIcon = (name) => window.L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14],
-    html: `<div style="width:28px;height:28px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="12" height="12" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`
+    html: `<div style="width:28px;height:28px;background:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.2);border:2px solid #1C1510;"><svg width="12" height="12" fill="none" stroke="#1C1510" stroke-width="2" viewBox="2 1.5 20 20"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 7H4l1-7z"/></svg></div>`
   })
   const courierIcon = (active) => window.L.divIcon({ className: '', iconSize: [32, 32], iconAnchor: [16, 16],
     html: `<div style="width:32px;height:32px;background:${active ? '#1C1510' : '#EBE5DB'};border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,0.3);border:2px solid ${active ? '#fff' : '#1C1510'};"><svg width="13" height="13" fill="none" stroke="${active ? '#EACFA8' : '#1C1510'}" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg></div>`
@@ -311,11 +323,12 @@ async function initMap(stores) {
 }
 
 async function fetchAll() {
-  const [total, pending, active, done, cancelled, couriersRes, storesRes, recentRes] = await Promise.all([
+  const [total, pending, active, done, exchanged, cancelled, couriersRes, storesRes, recentRes] = await Promise.all([
     orderCount(),
     orderCount('filters[orderStatus][$eq]=pendente'),
     orderCount(ACTIVE_FILTERS),
     orderCount('filters[orderStatus][$eq]=entregue'),
+    orderCount('filters[orderStatus][$eq]=trocado'),
     orderCount('filters[orderStatus][$in][0]=cancelado&filters[orderStatus][$in][1]=rejeitado'),
     courierService.getAll(),
     storeService.getAll(),
@@ -325,7 +338,7 @@ async function fetchAll() {
   couriersData.value = couriersRes.data ?? []
   recentOrders.value = recentRes.data ?? []
   const stores = storesRes.data ?? []
-  kpi.value = { total, pending, active, done, stores: stores.length, cancelled }
+  kpi.value = { total, pending, active, done, exchanged, stores: stores.length, cancelled }
 
   const pCounts = await Promise.all(
     priorities.value.map(p => orderCount(`filters[priority][$eq]=${p.key}`))
@@ -349,9 +362,9 @@ onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 .page-title  { font-size: 2rem; font-weight: 800; color: #111; letter-spacing: -0.02em; }
 .header-logo { height: 2.5rem; width: auto; object-fit: contain; }
 
-.kpi-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; }
-.kpi-card--g1, .kpi-card--g5, .kpi-card--g6 { grid-column: span 4; }
-.kpi-card--g2, .kpi-card--g3, .kpi-card--g4, .kpi-card--g7 { grid-column: span 3; }
+.kpi-grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 1rem; }
+.kpi-card--g1, .kpi-card--g5, .kpi-card--g6 { grid-column: span 5; }
+.kpi-card--g2, .kpi-card--g3, .kpi-card--g4, .kpi-card--g8, .kpi-card--g7 { grid-column: span 3; }
 .kpi-card { border-radius: 0.75rem; padding: 1.25rem; box-shadow: 0 2px 8px rgba(0,0,0,0.12); display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; min-height: 100px; }
 .kpi-card--g1 { background: linear-gradient(135deg, #2D241C, #4A3828); }
 .kpi-card--g2 { background: linear-gradient(135deg, #7C3D1A, #A0521F); }
@@ -360,6 +373,7 @@ onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 .kpi-card--g5 { background: linear-gradient(135deg, #9B8878, #7A6A5C); }
 .kpi-card--g6 { background: linear-gradient(135deg, #F0EBE3, #E2D9CE); }
 .kpi-card--g7 { background: linear-gradient(135deg, #5C1F1F, #7C2E2E); }
+.kpi-card--g8 { background: linear-gradient(135deg, #3B2A5C, #6B4B9A); }
 .kpi-watermark { position: absolute; bottom: -8px; right: -8px; width: 68px; height: 68px; opacity: 0.1; pointer-events: none; }
 .kpi-watermark svg { width: 100%; height: 100%; }
 .kpi-label { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem; }
@@ -391,6 +405,7 @@ onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 .legend-label--muted { color: #9C7F59; }
 .legend-label--orange { color: #C4701F; }
 .legend-label--red   { color: #7C2E2E; }
+.legend-label--purple { color: #6B4B9A; }
 .priority-list { display: flex; flex-direction: column; gap: 0.875rem; flex: 1; justify-content: center; }
 .priority-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0.25rem; }
 .priority-name { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #2D241C; }
@@ -416,9 +431,12 @@ onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 .table-title { font-size: 1.25rem; font-weight: 700; color: #111; }
 .link-action { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #2D241C; text-decoration: none; }
 .link-action:hover { text-decoration: underline; }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; overflow-y: auto; max-height: 20rem; }
+.table-wrap::-webkit-scrollbar { width: 4px; }
+.table-wrap::-webkit-scrollbar-track { background: transparent; }
+.table-wrap::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 99px; }
 table { width: 100%; font-size: 0.875rem; text-align: left; border-collapse: collapse; }
-thead { background: #FDFCFB; border-bottom: 1px solid #f3f4f6; }
+thead { background: #FDFCFB; border-bottom: 1px solid #f3f4f6; position: sticky; top: 0; z-index: 1; }
 thead th { padding: 1rem 1.5rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #6b7280; }
 .text-center { text-align: center; }
 .text-right { text-align: right; }

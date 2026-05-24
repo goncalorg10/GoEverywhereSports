@@ -1,12 +1,16 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { statsService } from '@/services/api'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const heroBg = ref(null)
 let ctx
+
+const deliveryCount = ref(0)
+const storeCount = ref(0)
 
 // --- Reusable utilities from Sobre Nos ---
 function applyTilt(selector, rotMax = 20, perspective = 700) {
@@ -40,7 +44,18 @@ function scramble(el, finalText, delay = 0) {
   }, delay)
 }
 
-onMounted(() => {
+onMounted(async () => {
+  try {
+    const [dRes, sRes] = await Promise.all([
+      statsService.deliveryCount(),
+      statsService.storeCount()
+    ])
+    deliveryCount.value = dRes.meta?.pagination?.total ?? 0
+    storeCount.value = sRes.meta?.pagination?.total ?? 0
+  } catch {}
+
+  await nextTick()
+
   ctx = gsap.context(() => {
   // --- Hero parallax ---
   gsap.to(heroBg.value, {
@@ -237,13 +252,13 @@ onUnmounted(() => ctx?.revert())
     <section class="stats-bar">
       <div class="container stats-inner">
         <div class="stat-col">
-          <h3 class="stat-number">12.000+</h3>
+          <h3 class="stat-number">{{ deliveryCount > 0 ? deliveryCount.toLocaleString('pt-PT') : '—' }}</h3>
           <p class="stat-label">ENTREGAS EFETUADAS</p>
         </div>
         <div class="stat-divider"></div>
         <div class="stat-col">
-          <h3 class="stat-number">98%</h3>
-          <p class="stat-label">SATISFAÇÃO DE CLIENTES</p>
+          <h3 class="stat-number">{{ storeCount > 0 ? storeCount : '0' }}</h3>
+          <p class="stat-label">LOJAS PARCEIRAS</p>
         </div>
         <div class="stat-divider"></div>
         <div class="stat-col">
@@ -394,9 +409,6 @@ onUnmounted(() => ctx?.revert())
         <h2 class="section-title-text">ZONAS DE COBERTURA</h2>
         <div class="zonas-tags">
           <span class="zona-tag active">LISBOA</span>
-          <span class="zona-tag">PORTO</span>
-          <span class="zona-tag">BRAGA</span>
-          <span class="zona-tag">GUIMARÃES</span>
         </div>
         <p class="section-subtitle mt-sm">★ A expandir para novas cidades em 2026</p>
       </div>

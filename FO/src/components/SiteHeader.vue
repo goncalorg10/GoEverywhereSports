@@ -1,8 +1,11 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isLoggedIn, currentUser, logout } from '@/stores/auth'
 import { cartCount } from '@/stores/cart'
+import { statsService } from '@/services/api'
+
+const deliveryCount = ref(0)
 
 const showDropdown = ref(false)
 const showMobileMenu = ref(false)
@@ -27,7 +30,12 @@ function onClickOutside(e) {
   }
 }
 
-onMounted(() => document.addEventListener('click', onClickOutside))
+onMounted(() => {
+  document.addEventListener('click', onClickOutside)
+  statsService.deliveryCount().then(r => {
+    deliveryCount.value = r.meta?.pagination?.total ?? 0
+  }).catch(() => {})
+})
 onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
 </script>
 
@@ -126,7 +134,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
         <span class="ticker-sep">✦</span>
         <span class="ticker-item">ENTREGAS EM MENOS DE 1 HORA</span>
         <span class="ticker-sep">✦</span>
-        <span class="ticker-item">12.000+ ENTREGAS</span>
+        <span class="ticker-item">{{ deliveryCount > 0 ? deliveryCount.toLocaleString('pt-PT') : '12.000' }} ENTREGAS</span>
         <span class="ticker-sep">✦</span>
         <span class="ticker-item">DECATHLON</span>
         <span class="ticker-sep">✦</span>
@@ -136,7 +144,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
         <span class="ticker-sep">✦</span>
         <span class="ticker-item">ENTREGAS EM MENOS DE 1 HORA</span>
         <span class="ticker-sep">✦</span>
-        <span class="ticker-item">12.000+ ENTREGAS</span>
+        <span class="ticker-item">{{ deliveryCount > 0 ? deliveryCount.toLocaleString('pt-PT') : '12.000' }} ENTREGAS</span>
         <span class="ticker-sep">✦</span>
       </div>
     </div>

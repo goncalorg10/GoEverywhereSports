@@ -39,14 +39,8 @@
     <!-- Tarifário -->
     <section class="tariff-section">
       <div class="tariff-head">
-        <div>
-          <h2 class="section-title">Tabela de Tarifário</h2>
-          <span class="section-sub">Custos operacionais por tipo de serviço</span>
-        </div>
-        <button class="btn-edit">
-          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-          Editar Tarifário
-        </button>
+        <h2 class="section-title">Tabela de Tarifário</h2>
+        <span class="section-sub">Custos operacionais por tipo de serviço</span>
       </div>
       <div class="tariff-table-wrap">
         <table>
@@ -98,30 +92,58 @@
     <section class="flow-section">
       <div class="flow-head">
         <h2 class="section-title">Fluxo de Estados de Entrega</h2>
-        <span class="section-sub">Definição do ciclo de vida do pedido</span>
+        <span class="section-sub">Ciclo de vida de uma encomenda no sistema</span>
       </div>
-      <div class="flow-grid">
 
-        <!-- Fluxo Principal -->
-        <div class="flow-col">
-          <div v-for="step in mainSteps" :key="step.num" :class="['flow-item', step.dark ? 'flow-item--dark' : '']">
-            <div :class="['step-num', step.dark ? 'step-num--dark' : '']">{{ step.num }}</div>
-            <div class="step-body">
-              <h3 :class="['step-title', step.dark ? 'step-title--dark' : '']">{{ step.title }}</h3>
-              <p :class="['step-desc', step.dark ? 'step-desc--dark' : '']">{{ step.desc }}</p>
+      <!-- Step strip -->
+      <div class="steps-strip">
+        <template v-for="(step, i) in mainSteps" :key="step.code">
+          <div class="step-node" :class="step.success && 'step-node--success'">
+            <div class="step-num" :class="step.success && 'step-num--success'">
+              <svg v-if="step.success" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              <span v-else>{{ i + 1 }}</span>
+            </div>
+            <span class="step-chip" :style="statusChipStyle(step.statusKey)">{{ step.code }}</span>
+            <p class="step-title">{{ step.title }}</p>
+            <p class="step-desc">{{ step.desc }}</p>
+          </div>
+          <div v-if="i < mainSteps.length - 1" class="step-arrow">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </div>
+        </template>
+      </div>
+
+      <!-- Bottom: terminal states + exchange -->
+      <div class="flow-bottom">
+
+        <div class="flow-card">
+          <p class="flow-card-label">Estados Terminais</p>
+          <div class="terminal-list">
+            <div
+              v-for="s in exitStates" :key="s.code"
+              class="terminal-item"
+              :style="{ background: STATUS_LIGHT[s.statusKey]?.bg, borderLeftColor: STATUS_LIGHT[s.statusKey]?.dot }"
+            >
+              <span class="terminal-chip" :style="statusChipStyle(s.statusKey)">{{ s.code }}</span>
+              <div class="terminal-body">
+                <p class="terminal-title">{{ s.title }}</p>
+                <p class="terminal-desc">{{ s.desc }}</p>
+                <span v-if="s.returns" class="terminal-returns">↩ regressa a {{ s.returns }}</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Estados Especiais -->
-        <div class="flow-col">
-          <div v-for="s in specialStates" :key="s.code" :class="['special-item', s.error ? 'special-item--error' : '']">
-            <span :class="['special-code', s.error ? 'special-code--error' : '']">{{ s.code }}</span>
-            <div class="special-body">
-              <h3 :class="['special-title', s.error ? 'special-title--error' : '']">{{ s.title }}</h3>
-              <p :class="['special-desc', s.error ? 'special-desc--error' : '']">{{ s.desc }}</p>
-            </div>
+        <div class="flow-card">
+          <p class="flow-card-label">Fluxo de Troca de Tamanho</p>
+          <p class="exchange-intro">Desencadeado no estado <strong>No Destino</strong> quando o cliente recusa o tamanho.</p>
+          <div class="exchange-chain">
+            <template v-for="(step, i) in exchangeChain" :key="i">
+              <span class="exch-chip" :style="statusChipStyle(step.statusKey)">{{ step.label }}</span>
+              <svg v-if="i < exchangeChain.length - 1" class="exch-arrow" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </template>
           </div>
+          <p class="exchange-note">A encomenda original fica <strong>Trocada</strong>. A nova encomenda arranca em <strong>Em Recolha</strong> com o mesmo estafeta.</p>
         </div>
 
       </div>
@@ -131,22 +153,91 @@
 </template>
 
 <script setup>
+import { statusChipStyle, STATUS_LIGHT } from '../utils/orderStatus'
+
 const mainSteps = [
-  { num: '01', title: 'Pendente de Validação', desc: 'O pedido foi criado e está a aguardar validação pelo gestor.', dark: false },
-  { num: '02', title: 'Validado / Aguarda Atribuição', desc: 'O pedido foi validado e aguarda a atribuição de um estafeta.', dark: false },
-  { num: '03', title: 'Estafeta Atribuído', desc: 'O pedido foi atribuído ao estafeta disponível mais próximo.', dark: false },
-  { num: '04', title: 'Aceite pelo Estafeta', desc: 'O estafeta aceitou a missão de entrega.', dark: false },
-  { num: '05', title: 'Em Recolha', desc: 'O estafeta está a ir à loja para recolher o pedido.', dark: false },
-  { num: '06', title: 'Recolhido / Em Trânsito', desc: 'O pedido foi recolhido na loja e está a caminho do destino.', dark: false },
-  { num: '07', title: 'Entregue', desc: 'A entrega foi realizada com sucesso, confirmada por foto ou assinatura.', dark: true },
+  {
+    code: 'PENDENTE',
+    statusKey: 'pendente',
+    title: 'Pendente',
+    desc: 'Encomenda criada pelo cliente no FO; aguarda confirmação pelo gestor no BO.',
+    success: false
+  },
+  {
+    code: 'CONFIRMADO',
+    statusKey: 'confirmado',
+    title: 'Confirmado',
+    desc: 'Encomenda validada pelo gestor; aguarda atribuição a um estafeta disponível.',
+    success: false
+  },
+  {
+    code: 'ATRIBUÍDO',
+    statusKey: 'atribuido',
+    title: 'Atribuído',
+    desc: 'Gestor atribuiu a entrega a um estafeta. O estafeta pode aceitar ou rejeitar a missão.',
+    success: false
+  },
+  {
+    code: 'EM RECOLHA',
+    statusKey: 'em_recolha',
+    title: 'Em Recolha',
+    desc: 'Estafeta aceitou e está a dirigir-se à loja para recolher a encomenda.',
+    success: false
+  },
+  {
+    code: 'EM TRÂNSITO',
+    statusKey: 'em_transito',
+    title: 'Em Trânsito',
+    desc: 'Encomenda recolhida na loja; estafeta em deslocação para o endereço de entrega.',
+    success: false
+  },
+  {
+    code: 'NO DESTINO',
+    statusKey: 'no_destino',
+    title: 'No Destino',
+    desc: 'Estafeta chegou ao local de entrega; aguarda confirmação ou registo de troca.',
+    success: false
+  },
+  {
+    code: 'ENTREGUE',
+    statusKey: 'entregue',
+    title: 'Entregue',
+    desc: 'Entrega confirmada pelo estafeta. Estado final — estafeta fica disponível novamente.',
+    success: true
+  },
 ]
-const specialStates = [
-  { code: 'REV', title: 'Em Revisão',         desc: 'O pedido está em revisão, aguardando mais informações.', error: false },
-  { code: 'ESP', title: 'Em Espera',           desc: 'O pedido foi colocado em espera devido a alguma pendência.', error: false },
-  { code: 'TR1', title: 'Troca Solicitada',    desc: 'O cliente solicitou uma troca de produto no local de entrega.', error: false },
-  { code: 'TR2', title: 'Nova Recolha em Curso', desc: 'A recolha do item incorreto foi realizada para troca.', error: false },
-  { code: 'TR3', title: 'Troca Concluída',     desc: 'A troca foi concluída e o novo item foi entregue ao cliente.', error: false },
-  { code: 'ERR', title: 'Falha na Entrega',    desc: 'A entrega não foi concluída devido a falha (cliente não atendeu, endereço errado, etc.).', error: true },
+
+const exitStates = [
+  {
+    code: 'REJEITADO',
+    statusKey: 'rejeitado',
+    title: 'Rejeitado',
+    desc: 'O estafeta recusou a missão atribuída.',
+    returns: 'Confirmado'
+  },
+  {
+    code: 'CANCELADO',
+    statusKey: 'cancelado',
+    title: 'Cancelado',
+    desc: 'Encomenda cancelada pelo gestor. Estado terminal.',
+    returns: null
+  },
+  {
+    code: 'TROCADO',
+    statusKey: 'trocado',
+    title: 'Trocado',
+    desc: 'Troca de tamanho efetuada no local. Nova encomenda criada automaticamente.',
+    returns: null
+  },
+]
+
+const exchangeChain = [
+  { label: 'No Destino',  statusKey: 'no_destino'  },
+  { label: 'Troca',       statusKey: 'trocado'      },
+  { label: 'Em Recolha',  statusKey: 'em_recolha'   },
+  { label: 'Em Trânsito', statusKey: 'em_transito'  },
+  { label: 'No Destino',  statusKey: 'no_destino'   },
+  { label: 'Entregue',    statusKey: 'entregue'     },
 ]
 </script>
 
@@ -162,11 +253,11 @@ const specialStates = [
 .delivery-types { display: flex; gap: 1rem; flex-wrap: wrap; }
 .type-card { flex: 1; border-radius: 2rem; padding: 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.05); transition: box-shadow 0.2s; color: #fff; }
 .type-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-.type-card--economica { background: #D8D2CA; }
-.type-card--standard  { background: #B5AD9F; }
-.type-card--express   { background: #9B8C7E; }
-.type-card--flash     { background: #5A4B42; }
-.type-card--ultra     { background: #1C1510; border: 1px solid #3D352D; transform: scale(1.05); box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 10; }
+.type-card--economica { background: #D4C4AE; }
+.type-card--standard  { background: #B89878; }
+.type-card--express   { background: #9B7250; }
+.type-card--flash     { background: #6B4226; }
+.type-card--ultra     { background: #2C1A0E; border: 1px solid #4A2E18; transform: scale(1.05); box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 10; }
 .type-name { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.03em; }
 .type-sub  { font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.2em; opacity: 0.7; }
 .type-sub--gold { color: #EACFA8; opacity: 1; }
@@ -174,9 +265,7 @@ const specialStates = [
 
 /* Tariff */
 .tariff-section { margin-top: 1rem; }
-.tariff-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem; }
-.btn-edit { display: flex; align-items: center; gap: 0.5rem; background: #1C1510; color: #fff; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.875rem 1.5rem; border-radius: 0.75rem; transition: background 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer; border: none; }
-.btn-edit:hover { background: #2D241C; }
+.tariff-head { margin-bottom: 1.5rem; }
 .tariff-table-wrap { background: #fff; border-radius: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.04); border: 1px solid #f3f4f6; overflow: hidden; }
 table { width: 100%; text-align: center; border-collapse: collapse; }
 thead { background: #F8F7F3; border-bottom: 1px solid rgba(243,244,246,0.5); }
@@ -192,29 +281,180 @@ tbody td { padding: 1.25rem 1.5rem; }
 .td-bold    { font-weight: 900; color: #111; }
 .td-muted   { font-weight: 500; color: #6b7280; }
 
-/* Flow */
-.flow-section { margin-top: 2rem; }
-.flow-head  { margin-bottom: 1.5rem; }
-.flow-grid  { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
-.flow-col   { display: flex; flex-direction: column; gap: 1rem; }
-.flow-item  { background: #fff; padding: 1.5rem; border-radius: 1rem; box-shadow: 0 2px 10px rgba(0,0,0,0.04); border: 1px solid transparent; display: flex; align-items: center; gap: 1.5rem; transition: border-color 0.15s; }
-.flow-item:hover { border-color: #f3f4f6; }
-.flow-item--dark { background: #1C1510; box-shadow: 0 4px 15px rgba(0,0,0,0.2); border-color: #3D352D; }
-.step-num { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #EAE5DC; color: #2D241C; display: flex; flex-shrink: 0; align-items: center; justify-content: center; font-weight: 900; font-size: 0.875rem; }
-.step-num--dark { background: #3D352D; color: #fff; }
-.step-body  { display: flex; flex-direction: column; gap: 0.25rem; }
-.step-title { font-weight: 900; color: #111; font-size: 0.875rem; }
-.step-title--dark { color: #fff; }
-.step-desc  { font-size: 0.75rem; font-weight: 500; color: #6b7280; line-height: 1.5; }
-.step-desc--dark { color: #9ca3af; }
+/* ── Flow ──────────────────────────────────────────────────── */
+.flow-section { margin-top: 1rem; }
+.flow-head { margin-bottom: 1.75rem; }
 
-.special-item { background: #F8F5EF; padding: 1.25rem; border-radius: 1rem; border-left: 4px solid #C9A96E; display: flex; align-items: flex-start; gap: 1.25rem; }
-.special-item--error { background: #FAEBEB; border-left-color: #B02828; }
-.special-code { background: #fff; border: 1px solid #EAE4D7; color: #1f2937; font-size: 0.5625rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.5rem 0.75rem; border-radius: 0.5rem; flex-shrink: 0; }
-.special-code--error { border-color: #F3CDCD; color: #B02828; }
-.special-body   { display: flex; flex-direction: column; gap: 0.125rem; margin-top: 0.125rem; }
-.special-title  { font-weight: 900; color: #111; font-size: 0.875rem; }
-.special-title--error { color: #B02828; }
-.special-desc   { font-size: 0.75rem; font-weight: 500; color: #4b5563; line-height: 1.5; }
-.special-desc--error { color: rgba(153,27,27,0.8); }
+/* Step strip */
+.steps-strip {
+  display: flex;
+  align-items: flex-start;
+  background: #fff;
+  border-radius: 1.5rem;
+  padding: 2rem 1.75rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+  border: 1px solid #f0ece6;
+  overflow-x: auto;
+  margin-bottom: 1.5rem;
+  gap: 0;
+}
+
+.step-node {
+  flex: 1;
+  min-width: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+  padding: 0 0.5rem;
+}
+
+.step-node--success .step-title { color: #1C1510; }
+
+.step-num {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #EAE5DC;
+  color: #2D241C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.step-num--success {
+  background: #1C1510;
+  color: #EACFA8;
+}
+
+.step-chip {
+  font-size: 0.45rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.step-title {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: #374151;
+  line-height: 1.25;
+}
+
+.step-desc {
+  font-size: 0.5rem;
+  font-weight: 500;
+  color: #9ca3af;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.step-arrow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 0.6rem;
+  color: #D1C9BC;
+  margin: 0 2px;
+}
+
+/* Bottom grid */
+.flow-bottom {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 1.5rem;
+}
+
+.flow-card {
+  background: #fff;
+  border-radius: 1.25rem;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  border: 1px solid #f0ece6;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.flow-card-label {
+  font-size: 0.5rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #9ca3af;
+}
+
+/* Terminal states */
+.terminal-list { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.terminal-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.875rem 1.1rem;
+  border-radius: 0.875rem;
+  border-left: 3px solid transparent;
+}
+
+.terminal-chip {
+  font-size: 0.45rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.3rem 0.6rem;
+  border-radius: 99px;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  white-space: nowrap;
+}
+
+.terminal-body { display: flex; flex-direction: column; gap: 0.2rem; }
+.terminal-title { font-size: 0.8125rem; font-weight: 800; color: #111; }
+.terminal-desc  { font-size: 0.6875rem; font-weight: 500; color: #6b7280; line-height: 1.45; }
+.terminal-returns { font-size: 0.5625rem; font-weight: 800; color: #f59e0b; letter-spacing: 0.04em; }
+
+/* Exchange */
+.exchange-intro { font-size: 0.6875rem; color: #6b7280; line-height: 1.55; }
+.exchange-intro strong { color: #111; }
+
+.exchange-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  background: #F8F5EF;
+  border-radius: 0.875rem;
+  padding: 1rem 1.25rem;
+}
+
+.exch-chip {
+  font-size: 0.5rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.3rem 0.7rem;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.exch-arrow { color: #C9C3BB; flex-shrink: 0; }
+
+.exchange-note {
+  font-size: 0.6875rem;
+  color: #6b7280;
+  line-height: 1.55;
+  border-top: 1px solid #EAE4D7;
+  padding-top: 0.875rem;
+}
+.exchange-note strong { color: #111; }
 </style>

@@ -1,123 +1,136 @@
 <template>
   <div class="detail-view">
 
+    <!-- Header -->
     <header class="detail-header">
       <button class="btn-back" @click="router.push('/deliveries')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2C1A0E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path d="M9 22V12h6v10"/>
+          <polyline points="15 18 9 12 15 6"/>
         </svg>
       </button>
-      <h1 class="header-title">Detalhes da Entrega</h1>
+      <h1 class="header-title">DETALHES DA ENTREGA</h1>
       <div style="width:44px"></div>
     </header>
 
-    <main class="main-content">
+    <div v-if="loading" class="loading-state">
+      <div class="spinner"></div>
+    </div>
 
-      <div v-if="loading" class="empty-state"><p>A carregar…</p></div>
+    <template v-else-if="order">
 
-      <template v-else-if="order">
-
-        <!-- Top row: order num + status -->
-        <div class="top-row">
-          <span class="order-num">#{{ order.orderNumber }}</span>
-          <span class="status-pill" :class="`status-pill--${order.orderStatus}`">
-            <span class="status-dot"></span>
-            {{ STATUS_LABELS[order.orderStatus] ?? order.orderStatus }}
-          </span>
-        </div>
-
-        <!-- Phase stepper -->
-        <div class="phase-stepper">
-          <div class="phase-track">
-            <div class="phase-track-fill" :style="{ width: phaseProgress }"></div>
+      <!-- Hero card -->
+      <div class="hero-card">
+        <div class="hero-top">
+          <div>
+            <span class="hero-order-num">ENCOMENDA #{{ order.orderNumber }}</span>
+            <h2 class="hero-store">{{ order.store?.name ?? '—' }}</h2>
           </div>
-          <div v-for="(ph, i) in phases" :key="i" class="phase-step">
-            <div class="phase-dot" :class="{ 'phase-dot--done': phaseIndex > i, 'phase-dot--active': phaseIndex === i }">
-              <svg v-if="phaseIndex > i" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>
-            </div>
-            <span class="phase-label" :class="{ 'phase-label--active': phaseIndex >= i }">{{ ph }}</span>
+          <div class="hero-chips">
+            <span class="hero-status-chip" :style="{ background: STATUS_BG[order.orderStatus] ?? 'rgba(234,207,168,0.15)', color: STATUS_COLOR[order.orderStatus] ?? '#EACFA8' }">
+              <span class="hero-dot" :style="{ background: STATUS_DOT[order.orderStatus] ?? '#EACFA8' }"></span>
+              {{ STATUS_LABELS[order.orderStatus] ?? order.orderStatus }}
+            </span>
+            <span v-if="order.currentEta || order.etaMinutes" class="hero-eta-chip">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              {{ order.currentEta ?? order.etaMinutes }} min
+            </span>
           </div>
         </div>
 
-        <!-- Info card -->
-        <div class="info-card">
+      </div>
 
-          <!-- Store -->
-          <div class="info-row">
-            <div class="icon-wrap">
-              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/>
-              </svg>
-            </div>
-            <div class="row-text">
-              <span class="row-label">Loja</span>
-              <span class="row-val">{{ order.store?.name ?? '—' }}</span>
-              <span class="row-sub">{{ order.store?.address ?? '—' }}</span>
-            </div>
+      <!-- Phase stepper -->
+      <div class="stepper-card">
+        <p class="stepper-card-label">FLUXO DE ESTADOS</p>
+        <div class="hero-stepper">
+          <div class="stepper-track">
+            <div class="stepper-fill" :style="{ width: phaseProgress }"></div>
           </div>
-
-          <div class="divider"></div>
-
-          <!-- Destination -->
-          <div class="info-row">
-            <div class="icon-wrap icon-wrap--dest">
-              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 01-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0116 0"/>
-                <circle cx="12" cy="10" r="3"/>
-              </svg>
+          <div v-for="(ph, i) in phases" :key="i" class="stepper-step">
+            <div class="stepper-dot" :class="{ 'stepper-dot--done': phaseIndex > i, 'stepper-dot--active': phaseIndex === i }">
+              <svg v-if="phaseIndex > i" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
             </div>
-            <div class="row-text">
-              <span class="row-label">Destino</span>
-              <span class="row-val">{{ destAddress }}</span>
-              <span class="row-sub" v-if="order.user">{{ order.user.username ?? order.user.email }}</span>
-            </div>
+            <span class="stepper-label" :class="{ 'stepper-label--active': phaseIndex >= i }">{{ ph }}</span>
           </div>
+        </div>
+      </div>
 
-          <div class="divider"></div>
+      <!-- Map -->
+      <div class="map-card">
+        <div id="map-detail"></div>
+        <div class="map-info-bar">
+          <div class="map-stat" v-if="courierToStoreKm">
+            <span class="map-stat-label">Estafeta → Loja</span>
+            <span class="map-stat-val">{{ courierToStoreKm }} km · {{ courierToStoreMin }} min</span>
+          </div>
+          <div class="map-divider" v-if="courierToStoreKm && order.distanceKm"></div>
+          <div class="map-stat" v-if="order.distanceKm">
+            <span class="map-stat-label">Loja → Entrega</span>
+            <span class="map-stat-val">{{ order.distanceKm }} km · {{ order.distanceMin ?? storeToDeliveryMin ?? '?' }} min</span>
+          </div>
+          <div class="map-divider" v-if="order.currentEta ?? order.etaMinutes"></div>
+          <div class="map-stat" v-if="order.currentEta ?? order.etaMinutes">
+            <span class="map-stat-label">ETA {{ order.currentEta != null ? 'Atual' : 'Estimado' }}</span>
+            <span class="map-stat-val map-stat-val--eta">{{ order.currentEta ?? order.etaMinutes }} min</span>
+          </div>
+        </div>
+      </div>
 
-          <!-- Items -->
-          <div class="items-section">
-            <span class="row-label">Artigos</span>
-            <div class="items-list">
-              <div class="item-row" v-for="(item, i) in order.items" :key="i">
-                <span class="item-qty">{{ item.quantity }}×</span>
-                <span class="item-name">{{ item.product?.name ?? '—' }}</span>
-              </div>
-              <div v-if="!order.items?.length" class="item-row">
-                <span class="item-name item-name--empty">Sem artigos</span>
-              </div>
-            </div>
-            <div v-if="order.total != null" class="order-total">
-              <span class="total-label">Total</span>
-              <span class="total-val">€{{ order.total.toFixed(2) }}</span>
-            </div>
+      <!-- Route card -->
+      <div class="section-card">
+        <p class="section-label">ROTA</p>
+
+        <!-- Store row -->
+        <div class="route-row">
+          <div class="route-icon route-icon--store">
+            <svg width="14" height="14" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="2 1.5 20 20" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 7H4l1-7z"/>
+            </svg>
+          </div>
+          <div class="route-info">
+            <span class="route-label">RECOLHA</span>
+            <span class="route-val">{{ order.store?.name ?? '—' }}</span>
+            <span class="route-sub">{{ order.store?.address ?? '—' }}</span>
           </div>
         </div>
 
-        <!-- Map -->
-        <div class="map-area">
-          <div id="map-detail"></div>
-          <div class="map-info-bar">
-            <div class="map-info-item" v-if="courierToStoreKm">
-              <span class="map-info-label">Estafeta → Loja</span>
-              <span class="map-info-val">{{ courierToStoreKm }} km · {{ courierToStoreMin }} min</span>
-            </div>
-            <div class="map-info-divider" v-if="courierToStoreKm && order.distanceKm"></div>
-            <div class="map-info-item" v-if="order.distanceKm">
-              <span class="map-info-label">Loja → Entrega</span>
-              <span class="map-info-val">{{ order.distanceKm }} km · {{ order.distanceMin ?? storeToDeliveryMin ?? '?' }} min</span>
-            </div>
-            <div class="map-info-divider" v-if="order.currentEta ?? order.etaMinutes"></div>
-            <div class="map-info-item" v-if="order.currentEta ?? order.etaMinutes">
-              <span class="map-info-label">ETA {{ order.currentEta != null ? 'Atual' : 'Estimado' }}</span>
-              <span class="map-info-val">{{ order.currentEta ?? order.etaMinutes }} min</span>
-            </div>
-          </div>
+        <div class="route-connector">
+          <div class="connector-line"></div>
         </div>
 
-      </template>
-    </main>
+        <!-- Destination row -->
+        <div class="route-row">
+          <div class="route-icon route-icon--dest">
+            <svg width="14" height="14" fill="none" stroke="#2C1A0E" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+            </svg>
+          </div>
+          <div class="route-info">
+            <span class="route-label">ENTREGA</span>
+            <span class="route-val">{{ order.user?.username ?? order.user?.email ?? '—' }}</span>
+            <span class="route-sub">{{ destAddress }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Items card -->
+      <div class="section-card">
+        <div class="items-header">
+          <p class="section-label">ARTIGOS</p>
+          <span v-if="order.total != null" class="items-total">€{{ order.total.toFixed(2) }}</span>
+        </div>
+        <div class="items-list">
+          <div class="item-row" v-for="(item, i) in order.items" :key="i">
+            <span class="item-qty-badge">{{ item.quantity }}×</span>
+            <span class="item-name">{{ item.product?.name ?? '—' }}</span>
+          </div>
+          <div v-if="!order.items?.length" class="item-row">
+            <span class="item-name" style="opacity:0.4">Sem artigos</span>
+          </div>
+        </div>
+      </div>
+
+    </template>
 
     <!-- Action bar -->
     <div class="action-bar" v-if="order && !loading">
@@ -133,14 +146,12 @@
       </button>
     </div>
 
-    <BottomNav active="entregas" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import BottomNav from '../components/BottomNav.vue'
 import { orderService, courierService } from '../services/api'
 import { getCourierLocation } from '../utils/courierLocations'
 
@@ -153,6 +164,25 @@ const STATUS_LABELS = {
   em_transito: 'Em Trânsito',
   no_destino:  'No Destino',
   entregue:    'Entregue'
+}
+
+const STATUS_BG = {
+  atribuido:   'rgba(129,140,248,0.18)',
+  em_recolha:  'rgba(245,158,11,0.18)',
+  em_transito: 'rgba(249,115,22,0.18)',
+  no_destino:  'rgba(20,184,166,0.18)',
+}
+const STATUS_COLOR = {
+  atribuido:   '#c7d2fe',
+  em_recolha:  '#fde68a',
+  em_transito: '#fed7aa',
+  no_destino:  '#99f6e4',
+}
+const STATUS_DOT = {
+  atribuido:   '#818CF8',
+  em_recolha:  '#F59E0B',
+  em_transito: '#F97316',
+  no_destino:  '#14B8A6',
 }
 
 const STATUS_TRANSITIONS = {
@@ -201,6 +231,7 @@ const actionLabel = computed(() => {
   if (s === 'atribuido')   return 'Iniciar Recolha'
   if (s === 'em_recolha')  return 'Confirmar Recolha'
   if (s === 'em_transito') return 'Chegou ao Destino'
+  if (s === 'no_destino')  return 'Confirmar Entrega'
   return '—'
 })
 
@@ -247,6 +278,12 @@ async function startSimulation(from, to) {
 // ── Acções ────────────────────────────────────────────────
 async function doAction() {
   if (!order.value) return
+
+  if (order.value.orderStatus === 'no_destino') {
+    router.push(`/confirm-delivery/${order.value.documentId}`)
+    return
+  }
+
   const nextStatus = STATUS_TRANSITIONS[order.value.orderStatus]
   if (!nextStatus) return
 
@@ -263,6 +300,10 @@ async function doAction() {
     await orderService.updateStatus(order.value.documentId, nextStatus, extra)
     order.value = { ...order.value, orderStatus: nextStatus }
 
+    if (nextStatus === 'em_recolha' && courierDocumentId) {
+      courierService.updateStatus(courierDocumentId, 'ocupado').catch(e => console.error('[courier status]', e))
+    }
+
     if (nextStatus === 'em_recolha') {
       const currentPos = courierMarker
         ? { lat: courierMarker.getLatLng().lat, lng: courierMarker.getLatLng().lng }
@@ -275,7 +316,9 @@ async function doAction() {
     } else if (nextStatus === 'no_destino') {
       stopSimulation()
       stopEtaUpdater()
+      orderService.updateCurrentEta(order.value.documentId, 0).catch(() => {})
       router.push(`/confirm-delivery/${order.value.documentId}`)
+      return
     }
   } catch (e) {
     console.error('Erro ao atualizar estado:', e)
@@ -378,7 +421,7 @@ onMounted(async () => {
 
   map = window.L.map('map-detail', {
     zoomControl: true, dragging: true, touchZoom: true,
-    scrollWheelZoom: false, doubleClickZoom: true, tap: true
+    scrollWheelZoom: true, doubleClickZoom: true, tap: true
   }).setView([center.lat, center.lng], 13)
   window.L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', { attribution: '© CartoDB' }).addTo(map)
 
@@ -387,11 +430,11 @@ onMounted(async () => {
     courierMarker = window.L.marker([courierCoords.lat, courierCoords.lng], {
       icon: window.L.divIcon({
         className: '',
-        html: `<div style="width:36px;height:36px;background:#059669;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(5,150,105,0.5);border:3px solid #fff;"><svg width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>`,
+        html: `<div style="width:36px;height:36px;background:#2C1A0E;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(44,26,14,0.4);border:3px solid #fff;"><svg width="16" height="16" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 6h-5l-3 5.5m8-5.5l2 5.5"/></svg></div>`,
         iconSize: [36, 36], iconAnchor: [18, 18]
       })
     }).addTo(map).bindTooltip(
-      `<div style="background:#059669;color:#fff;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;white-space:nowrap;">A tua posição</div>`,
+      `<div style="background:#EACFA8;color:#2C1A0E;border-radius:8px;padding:4px 10px;font-size:10px;font-weight:700;white-space:nowrap;">A tua posição</div>`,
       { permanent: true, direction: 'top', offset: [0, -14], className: 'leaflet-tooltip-clean' }
     )
   }
@@ -400,7 +443,7 @@ onMounted(async () => {
     window.L.marker([storeCoords.lat, storeCoords.lng], {
       icon: window.L.divIcon({
         className: '',
-        html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2.5px solid #2C1A0E;"><svg width="14" height="14" fill="none" stroke="#2C1A0E" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
+        html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2.5px solid #2C1A0E;"><svg width="14" height="14" fill="none" stroke="#2C1A0E" stroke-width="2" viewBox="2 1.5 20 20"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 7H4l1-7z"/></svg></div>`,
         iconSize: [34, 34], iconAnchor: [17, 17]
       })
     }).addTo(map).bindTooltip(
@@ -413,7 +456,7 @@ onMounted(async () => {
     window.L.marker([destCoords.lat, destCoords.lng], {
       icon: window.L.divIcon({
         className: '',
-        html: `<div style="width:34px;height:34px;background:#2C1A0E;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.3);border:2.5px solid #fff;"><svg width="14" height="14" fill="none" stroke="#EACFA8" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
+        html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2.5px solid #2C1A0E;"><svg width="14" height="14" fill="none" stroke="#2C1A0E" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg></div>`,
         iconSize: [34, 34], iconAnchor: [17, 17]
       })
     }).addTo(map).bindTooltip(
@@ -427,7 +470,7 @@ onMounted(async () => {
     const r = await fetchRoute(courierCoords, storeCoords)
     courierToStoreKm.value  = r.distanceKm
     courierToStoreMin.value = r.durationMin
-    allPolylines.push(window.L.polyline(r.coords, { color: '#059669', weight: 4, opacity: 0.8, dashArray: '8 6' }).addTo(map))
+    allPolylines.push(window.L.polyline(r.coords, { color: '#2C1A0E', weight: 4, opacity: 0.5, dashArray: '8 6' }).addTo(map))
   }
   if (storeCoords && destCoords) {
     const r = await fetchRoute(storeCoords, destCoords)
@@ -492,173 +535,305 @@ onBeforeUnmount(() => {
 }
 
 .btn-back {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  background: #fff;
-  border: none;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--cor-texto-principal);
+  width: 44px; height: 44px; padding: 0;
+  background: #fff; border: none; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
   flex-shrink: 0;
 }
 
 .header-title {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--cor-texto-principal);
-}
-
-/* ── Main ───────────────────────────────────────────────── */
-.main-content { padding: 8px 24px 0; }
-
-/* ── Empty ──────────────────────────────────────────────── */
-.empty-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 24px;
-  color: var(--cor-texto-secundario);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-/* ── Top row ────────────────────────────────────────────── */
-.top-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.order-num {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--cor-texto-secundario);
   letter-spacing: 0.5px;
 }
 
-.status-pill {
+/* ── Loading ────────────────────────────────────────────── */
+.loading-state {
+  flex: 1;
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 6px 12px;
-  border-radius: 99px;
-  background: #F0EDE8;
-  color: var(--cor-texto-secundario);
+  justify-content: center;
+  padding: 60px;
 }
-
-.status-pill--em_recolha,
-.status-pill--em_transito {
-  background: var(--cor-primaria);
-  color: #EACFA8;
-}
-
-.status-dot {
-  width: 6px;
-  height: 6px;
+.spinner {
+  width: 28px; height: 28px;
+  border: 3px solid #E0DDD6;
+  border-top-color: #2C1A0E;
   border-radius: 50%;
-  background: currentColor;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Hero card ──────────────────────────────────────────── */
+.hero-card {
+  margin: 0 20px 16px;
+  background: #2C1A0E;
+  border-radius: 24px;
+  padding: 22px 22px 20px;
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.hero-order-num {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: rgba(234,207,168,0.4);
+  margin-bottom: 6px;
+}
+
+.hero-store {
+  font-size: 22px;
+  font-weight: 900;
+  color: #EACFA8;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+
+.hero-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
   flex-shrink: 0;
 }
 
-/* ── Info card ──────────────────────────────────────────── */
-.info-card {
-  background: #fff;
-  border-radius: 20px;
-  padding: 20px;
-  margin-bottom: 16px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+.hero-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
 }
 
-.info-row {
+.hero-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.hero-eta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(234,207,168,0.12);
+  color: #EACFA8;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid rgba(234,207,168,0.2);
+  white-space: nowrap;
+}
+
+/* ── Phase stepper card (light background) ──────────────── */
+.stepper-card {
+  margin: 0 20px 14px;
+  background: #fff;
+  border-radius: 22px;
+  padding: 18px 22px 22px;
+  box-shadow: 0 2px 14px rgba(0,0,0,0.04);
+}
+
+.stepper-card-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #A39B91;
+  margin-bottom: 18px;
+}
+
+.hero-stepper {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.stepper-track {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  height: 2px;
+  background: #EDE8E2;
+  border-radius: 99px;
+  z-index: -1;
+}
+
+.stepper-fill {
+  height: 100%;
+  background: #2C1A0E;
+  border-radius: 99px;
+  transition: width 0.5s ease;
+}
+
+.stepper-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 1;
+}
+
+.stepper-dot {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: #F5F2EE;
+  border: 1.5px solid #D8D2CB;
+  display: flex; align-items: center; justify-content: center;
+  color: #9ca3af;
+  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+  box-shadow: 0 0 0 4px #fff;
+}
+.stepper-dot--done {
+  background: #2C1A0E;
+  border-color: #2C1A0E;
+  color: #EACFA8;
+  box-shadow: 0 0 0 4px #fff;
+}
+.stepper-dot--active {
+  background: #2C1A0E;
+  border-color: #2C1A0E;
+  color: #EACFA8;
+  box-shadow: 0 0 0 4px rgba(44,26,14,0.12);
+}
+
+.stepper-label {
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #C0B9B0;
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.stepper-label--active { color: #2C1A0E; }
+
+/* ── Section cards ──────────────────────────────────────── */
+.section-card {
+  margin: 0 20px 14px;
+  background: #fff;
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 2px 14px rgba(0,0,0,0.04);
+}
+
+.section-label {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #A39B91;
+  margin-bottom: 14px;
+}
+
+/* ── Route rows ─────────────────────────────────────────── */
+.route-row {
   display: flex;
   align-items: flex-start;
   gap: 14px;
 }
 
-.icon-wrap {
-  width: 42px;
-  height: 42px;
-  background: #F0EDE8;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.route-icon {
+  width: 38px; height: 38px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
-  color: var(--cor-texto-principal);
 }
+.route-icon--store { background: #2C1A0E; }
+.route-icon--dest  { background: #F0EDE8; }
 
-.icon-wrap--dest {
-  background: var(--cor-primaria);
-  color: #EACFA8;
-}
-
-.row-text {
+.route-info {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-top: 2px;
 }
 
-.row-label {
+.route-label {
   font-size: 9px;
   font-weight: 800;
-  text-transform: uppercase;
   letter-spacing: 0.8px;
   color: #A39B91;
 }
 
-.row-val {
+.route-val {
   font-size: 14px;
   font-weight: 800;
   color: var(--cor-texto-principal);
   line-height: 1.3;
 }
 
-.row-sub {
+.route-sub {
   font-size: 12px;
-  color: var(--cor-texto-secundario);
+  color: #8C867E;
   line-height: 1.4;
 }
 
-.divider {
-  height: 1px;
-  background: rgba(26,18,8,0.06);
-  margin: 16px 0;
+.route-connector {
+  display: flex;
+  align-items: center;
+  padding: 6px 0 6px 18px;
+}
+.connector-line {
+  width: 2px;
+  height: 20px;
+  background: repeating-linear-gradient(180deg, #C8C3BB 0, #C8C3BB 4px, transparent 4px, transparent 8px);
+  border-radius: 99px;
+  margin-left: 18px;
 }
 
 /* ── Items ──────────────────────────────────────────────── */
-.items-section {
+.items-header {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.items-header .section-label { margin-bottom: 0; }
+
+.items-total {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--cor-texto-principal);
 }
 
 .items-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .item-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
-.item-qty {
-  font-size: 12px;
+.item-qty-badge {
+  background: #2C1A0E;
+  color: #EACFA8;
+  font-size: 10px;
   font-weight: 800;
-  color: var(--cor-texto-secundario);
-  min-width: 24px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .item-name {
@@ -667,61 +842,36 @@ onBeforeUnmount(() => {
   color: var(--cor-texto-principal);
 }
 
-.item-name--empty { color: var(--cor-texto-secundario); }
-
-.order-total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 4px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(26,18,8,0.06);
-}
-
-.total-label {
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  color: #A39B91;
-}
-
-.total-val {
-  font-size: 16px;
-  font-weight: 900;
-  color: var(--cor-texto-principal);
-}
-
 /* ── Map ────────────────────────────────────────────────── */
-.map-area {
-  position: relative;
-  border-radius: 20px;
+.map-card {
+  margin: 0 20px 14px;
+  border-radius: 22px;
   overflow: hidden;
+  box-shadow: 0 2px 14px rgba(0,0,0,0.06);
   background: #C8D8E4;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
   z-index: 1;
-  margin-bottom: 16px;
+  position: relative;
 }
 
-#map-detail { height: 240px; width: 100%; }
+#map-detail { height: 220px; width: 100%; }
 
 .map-info-bar {
   display: flex;
   align-items: stretch;
   background: #fff;
-  border-top: 1px solid rgba(26,18,8,0.06);
-  padding: 12px 16px;
+  padding: 14px 18px;
   gap: 0;
+  border-top: 1px solid #F0EDE8;
 }
 
-.map-info-item {
+.map-stat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   flex: 1;
 }
 
-.map-info-label {
+.map-stat-label {
   font-size: 8px;
   font-weight: 800;
   text-transform: uppercase;
@@ -729,15 +879,20 @@ onBeforeUnmount(() => {
   color: #A39B91;
 }
 
-.map-info-val {
+.map-stat-val {
   font-size: 12px;
   font-weight: 800;
-  color: var(--cor-texto-principal);
+  color: #2C1A0E;
 }
 
-.map-info-divider {
+.map-stat-val--eta {
+  color: #2C1A0E;
+  font-size: 14px;
+}
+
+.map-divider {
   width: 1px;
-  background: rgba(26,18,8,0.08);
+  background: #EDE8E2;
   margin: 0 14px;
   flex-shrink: 0;
 }
@@ -745,30 +900,24 @@ onBeforeUnmount(() => {
 /* ── Action bar ─────────────────────────────────────────── */
 .action-bar {
   position: fixed;
-  bottom: 82px;
-  left: 0;
-  width: 100%;
-  max-width: 430px;
+  bottom: 82px; left: 0;
+  width: 100%; max-width: 430px;
   background: #fff;
-  padding: 20px 24px;
+  padding: 16px 20px;
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
-  box-shadow: 0 -4px 24px rgba(0,0,0,0.06);
+  box-shadow: 0 -4px 24px rgba(0,0,0,0.07);
   display: flex;
-  gap: 12px;
+  gap: 10px;
   z-index: 90;
 }
-
 @media (min-width: 431px) {
-  .action-bar {
-    left: 50%;
-    transform: translateX(-50%);
-  }
+  .action-bar { left: 50%; transform: translateX(-50%); }
 }
 
 .btn-primary {
   flex: 1;
-  background: var(--cor-primaria);
+  background: #2C1A0E;
   color: #EACFA8;
   border: none;
   border-radius: 50px;
@@ -782,9 +931,8 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   transition: background 0.2s;
 }
-
 .btn-primary:hover:not(:disabled) { background: #1a0f08; }
-.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .btn-reject {
   display: flex;
@@ -796,72 +944,12 @@ onBeforeUnmount(() => {
   border-radius: 50px;
   font-size: 13px;
   font-weight: 800;
-  padding: 16px 20px;
+  padding: 16px 18px;
   cursor: pointer;
   font-family: inherit;
   flex-shrink: 0;
   transition: background 0.18s;
 }
-
 .btn-reject:hover:not(:disabled) { background: #FECACA; }
-.btn-reject:disabled { opacity: 0.5; cursor: not-allowed; }
-
-/* ── Phase stepper ──────────────────────────────────────── */
-.phase-stepper {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding: 20px 20px 16px;
-  background: #fff;
-  border-radius: 20px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
-  margin-bottom: 16px;
-}
-.phase-track {
-  position: absolute;
-  top: 36px;
-  left: calc(20px + 16px);
-  right: calc(20px + 16px);
-  height: 3px;
-  background: #F0EDE8;
-  border-radius: 99px;
-}
-.phase-track-fill {
-  height: 100%;
-  background: var(--cor-primaria);
-  border-radius: 99px;
-  transition: width 0.5s ease;
-}
-.phase-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  z-index: 1;
-}
-.phase-dot {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #F0EDE8;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  transition: background 0.3s, box-shadow 0.3s;
-}
-.phase-dot--done   { background: var(--cor-primaria); }
-.phase-dot--active { background: var(--cor-primaria); box-shadow: 0 0 0 5px rgba(44,26,14,0.15); }
-.phase-label {
-  font-size: 9px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: #C5BAB0;
-  white-space: nowrap;
-  transition: color 0.3s;
-}
-.phase-label--active { color: var(--cor-primaria); }
-
+.btn-reject:disabled { opacity: 0.45; cursor: not-allowed; }
 </style>

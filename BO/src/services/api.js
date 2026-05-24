@@ -16,7 +16,8 @@ async function apiFetch(endpoint, options = {}) {
     const error = await res.json().catch(() => ({}))
     throw new Error(error?.error?.message || `Erro ${res.status}`)
   }
-  return res.json()
+  const text = await res.text()
+  return text ? JSON.parse(text) : null
 }
 
 const ORDER_POPULATE = 'populate[0]=store&populate[1]=user&populate[2]=deliveryAddress&populate[3]=items'
@@ -35,6 +36,7 @@ export const orderService = {
     apiFetch(
       '/orders?filters[orderStatus][$in][0]=confirmado&filters[orderStatus][$in][1]=atribuido' +
       '&filters[orderStatus][$in][2]=em_recolha&filters[orderStatus][$in][3]=em_transito' +
+      '&filters[orderStatus][$in][4]=no_destino' +
       '&populate[store]=true&populate[user]=true' +
       '&populate[courier][populate][0]=user' +
       '&populate[courier][populate][1]=avatar' +
@@ -43,8 +45,9 @@ export const orderService = {
 
   getHistory: () =>
     apiFetch(
-      `/orders?filters[orderStatus][$in][0]=entregue&filters[orderStatus][$in][1]=cancelado` +
-      `&filters[orderStatus][$in][2]=rejeitado&${ORDER_POPULATE}&sort[0]=updatedAt:desc&pagination[limit]=20`
+      `/orders?filters[orderStatus][$in][0]=entregue&filters[orderStatus][$in][1]=trocado` +
+      `&filters[orderStatus][$in][2]=cancelado&filters[orderStatus][$in][3]=rejeitado` +
+      `&${ORDER_POPULATE}&sort[0]=updatedAt:desc&pagination[limit]=20`
     ),
 
   getOne: (documentId) =>
@@ -56,12 +59,12 @@ export const orderService = {
       '?populate[store]=true' +
       '&populate[user]=true' +
       '&populate[deliveryAddress]=true' +
-      '&populate[items]=true' +
+      '&populate[items][populate][product][populate][0]=image' +
       '&populate[courier][populate][0]=user'
     ),
 
   getRecent: () =>
-    apiFetch(`/orders?populate[0]=store&populate[1]=user&sort[0]=createdAt:desc&pagination[pageSize]=8`),
+    apiFetch(`/orders?populate[0]=store&populate[1]=user&sort[0]=createdAt:desc&pagination[pageSize]=100`),
 
   getActiveDetailed: () =>
     apiFetch(
@@ -122,5 +125,11 @@ export const courierService = {
     }),
   getRoles: () => apiFetch('/users-permissions/roles'),
   createUser: (data) => apiFetch('/users', { method: 'POST', body: JSON.stringify(data) }),
-  createProfile: (data) => apiFetch('/courier-profiles', { method: 'POST', body: JSON.stringify({ data }) })
+  createProfile: (data) => apiFetch('/courier-profiles', { method: 'POST', body: JSON.stringify({ data }) }),
+  updateProfile: (documentId, data) =>
+    apiFetch(`/courier-profiles/${documentId}`, { method: 'PUT', body: JSON.stringify({ data }) }),
+  updateUser: (userId, data) =>
+    apiFetch(`/users/${userId}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteProfile: (documentId) =>
+    apiFetch(`/courier-profiles/${documentId}`, { method: 'DELETE' })
 }

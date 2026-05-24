@@ -41,13 +41,19 @@ export const authService = {
     return res.json()
   },
 
-  me: () => apiFetch('/users/me?populate[role]=true')
+  me: () => apiFetch('/users/me?populate[role]=true'),
+  updateMe: (userId, data) => apiFetch(`/users/${userId}`, { method: 'PUT', body: JSON.stringify(data) })
 }
 
 // ── Courier Profile ────────────────────────────────────────
 export const courierService = {
   getMyProfile: () =>
-    apiFetch(`/courier-profiles?populate[user][fields][0]=id&populate[user][fields][1]=username&populate[user][fields][2]=email&populate[avatar][fields][0]=url&populate[avatar][fields][1]=formats`),
+    apiFetch(
+      '/courier-profiles?' +
+      'fields[0]=courierStatus&fields[1]=totalDeliveries&fields[2]=phone&fields[3]=vehicle&fields[4]=latitude&fields[5]=longitude' +
+      '&populate[user][fields][0]=id&populate[user][fields][1]=username&populate[user][fields][2]=email' +
+      '&populate[avatar][fields][0]=url&populate[avatar][fields][1]=formats'
+    ),
 
   updateProfile: (documentId, data) =>
     apiFetch(`/courier-profiles/${documentId}`, {
@@ -80,7 +86,7 @@ export const orderService = {
 
   getHistory: () =>
     apiFetch(
-      '/orders?filters[orderStatus][$in][0]=entregue' +
+      '/orders?filters[orderStatus][$in][0]=entregue&filters[orderStatus][$in][1]=trocado' +
       '&sort[0]=updatedAt:desc&pagination[pageSize]=30'
     ),
 
@@ -118,8 +124,11 @@ export const orderService = {
     })
 }
 
-// ── Product Variants ──────────────────────────────────────
+// ── Products ──────────────────────────────────────────────
 export const productService = {
+  getOne: (documentId) =>
+    apiFetch(`/products/${documentId}?populate[0]=image&populate[1]=variants`),
+
   getVariants: (productDocumentId) =>
     apiFetch(`/product-variants/by-product/${productDocumentId}`)
 }

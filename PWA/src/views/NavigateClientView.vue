@@ -57,14 +57,12 @@
       </button>
     </div>
 
-    <BottomNav active="entregas" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import BottomNav from '../components/BottomNav.vue'
 import { orderService } from '../services/api'
 
 const route  = useRoute()

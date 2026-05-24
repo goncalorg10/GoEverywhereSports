@@ -22,50 +22,55 @@
     <!-- Detalhe da Entrega -->
     <Transition name="panel-pop">
       <div v-if="selected" :key="selected.documentId" class="detail-panel">
+
         <div class="detail-top">
-          <div>
-            <span class="detail-id">#{{ selected.orderNumber }}</span>
+          <div class="detail-top-left">
+            <div class="detail-id-row">
+              <span class="detail-id">#{{ selected.orderNumber }}</span>
+              <span class="live-badge">
+                <span class="live-dot"></span>
+                AO VIVO
+              </span>
+            </div>
             <h2 class="detail-name">{{ displayName(selected) }}</h2>
           </div>
           <div class="detail-initials">{{ initials(selected) }}</div>
         </div>
 
-        <div class="detail-status">
-          <span :class="['status-chip', selected.orderStatus === 'em_transito' ? 'status-chip--blue' : selected.orderStatus === 'em_recolha' ? 'status-chip--orange' : 'status-chip--warm']">
+        <div class="detail-status-row">
+          <span class="status-chip" :style="statusChipStyleDark(selected.orderStatus)">
             <div class="status-chip-dot"></div>
             {{ statusLabel(selected) }}
+          </span>
+          <span class="detail-store-tag">
+            <svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" viewBox="2 1.5 20 20"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 7H4l1-7z"/></svg>
+            {{ selected.store?.name ?? '—' }}
           </span>
         </div>
 
         <div class="detail-stats">
-          <div>
-            <span class="stat-label">Distância Total</span>
-            <span class="stat-value">{{ deliveryStats[selected.documentId]?.totalDistanceKm ?? '...' }}</span>
+          <div class="stat-card-dark">
+            <span class="stat-label">Dist. Total</span>
+            <span class="stat-value">{{ deliveryStats[selected.documentId]?.totalDistanceKm ?? '…' }}</span>
           </div>
-          <div>
-            <span class="stat-label">Tempo Inicial</span>
-            <span class="stat-value">{{ deliveryStats[selected.documentId]?.etaMinutes ?? '...' }}</span>
+          <div class="stat-card-dark">
+            <span class="stat-label">ETA Inicial</span>
+            <span class="stat-value">{{ deliveryStats[selected.documentId]?.etaMinutes ?? '…' }}</span>
           </div>
-          <div>
-            <span class="stat-label stat-label--gold">Tempo Restante</span>
-            <span class="stat-value">{{ deliveryStats[selected.documentId]?.currentEta ?? '...' }}</span>
+          <div class="stat-card-dark stat-card-dark--gold">
+            <span class="stat-label stat-label--gold">Tempo Rest.</span>
+            <span class="stat-value stat-value--gold">{{ deliveryStats[selected.documentId]?.currentEta ?? '…' }}</span>
           </div>
-          <div>
-            <span class="stat-label">Loja</span>
-            <span class="stat-value truncate">{{ selected.store?.name?.split(' ')[0] ?? '—' }}</span>
+          <div class="stat-card-dark">
+            <span class="stat-label">Encomenda</span>
+            <span class="stat-value">#{{ selected.orderNumber }}</span>
           </div>
         </div>
 
-        <div class="detail-actions">
-          <button class="btn-contact">
-            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-            Contactar
-          </button>
-          <router-link :to="`/encomendas/${selected.documentId}`" class="btn-details">
-            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-            Detalhes
-          </router-link>
-        </div>
+        <router-link :to="`/encomendas/${selected.documentId}`" class="btn-details">
+          Ver Detalhes da Encomenda
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+        </router-link>
       </div>
     </Transition>
 
@@ -88,6 +93,7 @@
 import { onMounted, onUnmounted, ref, reactive } from 'vue'
 import { orderService, courierService } from '../services/api'
 import { getCourierLocation } from '../utils/courierLocations'
+import { STATUS_LABELS, statusChipStyleDark } from '../utils/orderStatus'
 
 const FILTERS = ['Todos', 'Em Trânsito', 'Em Recolha']
 let map             = null
@@ -135,10 +141,7 @@ const initials    = (o) => {
   if (n === 'Sem estafeta') return '?'
   return n.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase()
 }
-const statusLabel = (o) => {
-  const map = { em_transito: 'Em Trânsito', em_recolha: 'Em Recolha', atribuido: 'Atribuído', confirmado: 'Confirmado', no_destino: 'No Destino', trocado: 'Trocado' }
-  return map[o.orderStatus] ?? o.orderStatus
-}
+const statusLabel = (o) => STATUS_LABELS[o.orderStatus] ?? o.orderStatus
 
 async function fetchRoute(from, to) {
   try {
@@ -236,7 +239,7 @@ onMounted(async () => {
   })
   const makeStoreIcon = () => window.L.divIcon({
     className: '',
-    html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;cursor:pointer;"><svg width="14" height="14" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg></div>`,
+    html: `<div style="width:34px;height:34px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.2);border:2px solid #1C1510;cursor:pointer;"><svg width="14" height="14" fill="none" stroke="#1C1510" stroke-width="2" viewBox="2 1.5 20 20"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 7H4l1-7z"/></svg></div>`,
     iconSize: [34, 34], iconAnchor: [17, 17]
   })
   const destIcon = window.L.divIcon({
@@ -316,6 +319,12 @@ onMounted(async () => {
         staticPoly = window.L.polyline(c2, { color: '#9C7F59', weight: 3, opacity: 0.35 }).addTo(map)
         deliveryLayers[o.documentId].push(staticPoly)
         activeWaypoints = c1
+      } else if (o.orderStatus === 'no_destino' || o.orderStatus === 'entregue') {
+        // Estafeta já chegou — colocar marcador no destino e não criar animação
+        if (busyMarkers[o.documentId]) busyMarkers[o.documentId].setLatLng([destCoords.lat, destCoords.lng])
+        const faintRoute = await fetchRoute(storeCoords, destCoords)
+        const faintPoly = window.L.polyline(faintRoute, { color: '#1C1510', weight: 3, opacity: 0.1 }).addTo(map)
+        deliveryLayers[o.documentId].push(faintPoly)
       } else {
         activeWaypoints = await fetchRoute(storeCoords, destCoords)
       }
@@ -417,27 +426,34 @@ onUnmounted(() => {
 .filter-btn--active { background: #2D241C; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
 
 /* Detail Panel */
-.detail-panel { position: absolute; top: 7rem; left: 1.5rem; z-index: 40; width: 340px; background: #2D241C; border: 1px solid #3D352D; border-radius: 1.5rem; padding: 1.75rem; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
-.detail-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; }
-.detail-id { font-size: 0.5625rem; font-weight: 800; color: #EACFA8; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 0.25rem; }
-.detail-name { color: #fff; font-weight: 900; font-size: 1.25rem; letter-spacing: 0.02em; }
-.detail-initials { width: 3rem; height: 3rem; background: #3D352D; border-radius: 50%; border: 2px solid #EACFA8; display: flex; align-items: center; justify-content: center; color: #EACFA8; font-weight: 900; font-size: 0.875rem; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
-.detail-status { margin-bottom: 1.5rem; }
-.status-chip { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.375rem 0.75rem; border-radius: 9999px; }
-.status-chip--blue   { background: rgba(30,58,138,0.4); color: #93c5fd; }
-.status-chip--orange { background: rgba(124,45,18,0.4); color: #fdba74; }
-.status-chip--warm   { background: rgba(234,207,168,0.15); color: #EACFA8; }
+.detail-panel { position: absolute; top: 7rem; left: 1.5rem; z-index: 40; width: 360px; background: #2D241C; border: 1px solid rgba(255,255,255,0.06); border-radius: 1.5rem; padding: 1.5rem; box-shadow: 0 24px 60px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.04); }
+
+.detail-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+.detail-top-left { display: flex; flex-direction: column; gap: 0.25rem; }
+.detail-id-row { display: flex; align-items: center; gap: 0.625rem; }
+.detail-id { font-size: 0.5625rem; font-weight: 800; color: rgba(234,207,168,0.5); text-transform: uppercase; letter-spacing: 0.12em; }
+.live-badge { display: inline-flex; align-items: center; gap: 0.3rem; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.25); border-radius: 99px; padding: 0.2rem 0.5rem; font-size: 0.4375rem; font-weight: 900; letter-spacing: 0.1em; color: #4ADE80; }
+.live-dot { width: 5px; height: 5px; border-radius: 50%; background: #4ADE80; flex-shrink: 0; animation: livepulse 1.6s infinite; }
+@keyframes livepulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.75); } }
+.detail-name { color: #fff; font-weight: 900; font-size: 1.1875rem; letter-spacing: -0.01em; line-height: 1.2; }
+.detail-initials { width: 2.75rem; height: 2.75rem; background: rgba(255,255,255,0.08); border-radius: 50%; border: 1.5px solid rgba(234,207,168,0.3); display: flex; align-items: center; justify-content: center; color: #EACFA8; font-weight: 900; font-size: 0.8125rem; flex-shrink: 0; }
+
+.detail-status-row { display: flex; align-items: center; gap: 0.625rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.status-chip { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.5rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.35rem 0.75rem; border-radius: 9999px; }
 .status-chip-dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
-.detail-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 1rem; margin-bottom: 2rem; }
-.stat-label { font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #9ca3af; display: block; margin-bottom: 0.25rem; }
-.stat-label--gold { color: #EACFA8; }
-.stat-value { color: #fff; font-weight: 700; font-size: 0.875rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.detail-actions { display: flex; gap: 0.75rem; }
-.btn-contact { flex: 1; background: #EBE5DB; color: #2D241C; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: background 0.2s; border: 1px solid #F5F3EF; box-shadow: 0 4px 8px rgba(0,0,0,0.2); cursor: pointer; }
-.btn-contact:hover { background: #fff; }
-.btn-details { flex: 1; background: #3D352D; color: #fff; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: background 0.2s; border: 1px solid #4D453D; text-decoration: none; }
-.btn-details:hover { background: #4D453D; }
+.detail-store-tag { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.5rem; font-weight: 700; color: rgba(255,255,255,0.35); letter-spacing: 0.05em; }
+
+.detail-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; margin-bottom: 1.25rem; }
+.stat-card-dark { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.07); border-radius: 0.875rem; padding: 0.875rem 1rem; }
+.stat-card-dark--gold { background: rgba(234,207,168,0.07); border-color: rgba(234,207,168,0.14); }
+.stat-label { font-size: 0.4375rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(255,255,255,0.35); display: block; margin-bottom: 0.35rem; }
+.stat-label--gold { color: rgba(234,207,168,0.6); }
+.stat-value { color: #fff; font-weight: 800; font-size: 0.9375rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-value--gold { color: #EACFA8; }
+
+.btn-details { width: 100%; background: #EACFA8; color: #2D241C; font-size: 0.625rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.875rem 1.25rem; border-radius: 0.875rem; display: flex; align-items: center; justify-content: space-between; transition: background 0.2s; text-decoration: none; box-shadow: 0 4px 12px rgba(234,207,168,0.2); }
+.btn-details:hover { background: #fff; }
 
 /* Zoom Controls */
 .zoom-controls { position: absolute; bottom: 2.5rem; right: 2.5rem; z-index: 40; }

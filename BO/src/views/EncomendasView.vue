@@ -10,7 +10,10 @@
     <!-- Secção 1: Pendentes de Validação -->
     <section>
       <div class="section-title-row">
-        <h2 class="section-title">Encomendas Pendentes de Validação</h2>
+        <div>
+          <p class="section-eyebrow">VALIDAÇÃO MANUAL</p>
+          <h2 class="section-title">Pendentes de Validação</h2>
+        </div>
         <span v-if="pendingOrders.length > 1" class="pending-counter">
           {{ currentPendingIdx + 1 }} / {{ pendingOrders.length }}
           <button class="nav-btn" @click="currentPendingIdx = Math.max(0, currentPendingIdx - 1)" :disabled="currentPendingIdx === 0">‹</button>
@@ -20,72 +23,82 @@
 
       <!-- Sem pendentes -->
       <div v-if="pendingOrders.length === 0" class="empty-pending">
-        <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span>Nenhum pedido pendente de validação.</span>
+        <div class="empty-icon empty-icon--green">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <p class="empty-title">Tudo em ordem</p>
+          <p class="empty-sub">Nenhum pedido pendente de validação.</p>
+        </div>
       </div>
 
       <!-- Card pendente -->
       <div v-else class="pending-card">
-        <div class="pending-data">
-          <div class="pending-top">
-            <div class="pending-id-row">
-              <span class="order-id">ID: #{{ currentPending.orderNumber }}</span>
+        <!-- Esquerda: detalhes do pedido -->
+        <div class="pending-main">
+          <div class="pending-header-row">
+            <div class="pending-id-wrap">
+              <span class="order-id">#{{ currentPending.orderNumber }}</span>
               <span class="priority-badge" :style="{ background: priorityBg[currentPending.priority] ?? '#111' }">
                 {{ priorityLabel[currentPending.priority] ?? currentPending.priority }}
               </span>
             </div>
-            <div class="pending-stats">
-              <div class="stat-item">
-                <span class="stat-label">Distância</span>
-                <span class="stat-value">{{ pendingDistanceKm ?? '...' }} km</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-label">Tempo</span>
-                <span class="stat-value">{{ pendingEta ?? '...' }}</span>
-              </div>
+            <span class="pending-date-lbl">{{ formatDate(currentPending.createdAt) }}</span>
+          </div>
+
+          <div class="pending-stats-row">
+            <div class="stat-pill">
+              <span class="stat-label">Distância</span>
+              <span class="stat-value">{{ pendingDistanceKm != null ? pendingDistanceKm + ' km' : '…' }}</span>
             </div>
-            <div class="stat-item text-right">
-              <span class="stat-label">Data/Hora</span>
-              <span class="stat-value">{{ formatDate(currentPending.createdAt) }}</span>
+            <div class="stat-pill">
+              <span class="stat-label">Tempo Est.</span>
+              <span class="stat-value">{{ pendingEta ?? '…' }}</span>
+            </div>
+            <div class="stat-pill">
+              <span class="stat-label">Artigos</span>
+              <span class="stat-value">{{ currentPending.items?.length ?? '—' }}</span>
             </div>
           </div>
-          <div class="pending-addresses">
-            <div class="addr-col">
-              <div class="addr-item">
-                <span class="stat-label">Loja de Recolha</span>
-                <span class="stat-value">{{ currentPending.store?.name ?? '—' }}</span>
+
+          <div class="pending-route">
+            <div class="route-stop">
+              <div class="route-icon route-icon--store">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="2 1.5 20 20"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 7H4l1-7z"/></svg>
               </div>
-              <div class="addr-item">
-                <span class="stat-label">Cliente</span>
-                <span class="stat-value">{{ currentPending.user?.username ?? currentPending.user?.email ?? '—' }}</span>
-                <span class="addr-email" v-if="currentPending.user?.username && currentPending.user?.email">{{ currentPending.user.email }}</span>
+              <div class="route-stop-info">
+                <span class="route-stop-type">Recolha</span>
+                <span class="route-stop-name">{{ currentPending.store?.name ?? '—' }}</span>
+                <span class="route-stop-addr">{{ currentPending.store?.address ?? '—' }}</span>
               </div>
             </div>
-            <div class="addr-col">
-              <div class="addr-item">
-                <span class="stat-label">Endereço de Partida</span>
-                <span class="addr-text">{{ currentPending.store?.address ?? '—' }}</span>
+            <div class="route-divider"></div>
+            <div class="route-stop">
+              <div class="route-icon route-icon--home">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
               </div>
-              <div class="addr-item">
-                <span class="stat-label">Endereço de Chegada</span>
-                <span class="addr-text">
-                  {{ currentPending.deliveryAddress?.address ?? '—' }}
-                  <template v-if="currentPending.deliveryAddress?.city">, {{ currentPending.deliveryAddress.city }}</template>
+              <div class="route-stop-info">
+                <span class="route-stop-type">Entrega — {{ currentPending.user?.username ?? currentPending.user?.email ?? '—' }}</span>
+                <span class="route-stop-name">
+                  {{ currentPending.deliveryAddress?.address ?? '—' }}<template v-if="currentPending.deliveryAddress?.city">, {{ currentPending.deliveryAddress.city }}</template>
                 </span>
+                <span class="route-stop-addr" v-if="currentPending.deliveryAddress?.postalCode">{{ currentPending.deliveryAddress.postalCode }}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div id="map-encomenda" class="pending-map"></div>
-
-        <div class="pending-actions">
-          <button class="btn-accept" @click="acceptOrder" :disabled="loadingAction">
-            {{ loadingAction ? '...' : 'Aceitar' }}
-          </button>
-          <button class="btn-reject" @click="rejectOrder" :disabled="loadingAction">
-            {{ loadingAction ? '...' : 'Rejeitar' }}
-          </button>
+        <!-- Direita: mapa + ações -->
+        <div class="pending-side">
+          <div id="map-encomenda" class="pending-map"></div>
+          <div class="pending-actions">
+            <button class="btn-reject" @click="rejectOrder" :disabled="loadingAction">
+              {{ loadingAction ? '…' : 'Rejeitar' }}
+            </button>
+            <button class="btn-accept" @click="acceptOrder" :disabled="loadingAction">
+              {{ loadingAction ? '…' : 'Aceitar' }}
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -93,7 +106,10 @@
     <!-- Secção 2: Em Curso -->
     <section class="table-section">
       <div class="table-header">
-        <h2 class="section-title-sm">Entregas em Curso</h2>
+        <div>
+          <p class="section-eyebrow">EM ANDAMENTO</p>
+          <h2 class="section-title-sm">Entregas em Curso <span class="hdr-count">{{ activeOrders.length }}</span></h2>
+        </div>
         <router-link to="/monitorizacao" class="link-map">
           <span>Ver Mapa</span>
           <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
@@ -103,7 +119,7 @@
         <table>
           <thead>
             <tr>
-              <th class="text-center">ID do Pedido</th>
+              <th class="text-center">Pedido</th>
               <th>Cliente</th>
               <th>Loja</th>
               <th class="text-center">Prioridade</th>
@@ -115,7 +131,14 @@
           </thead>
           <tbody>
             <tr v-if="activeOrders.length === 0">
-              <td colspan="8" class="empty-row">Nenhuma entrega em curso.</td>
+              <td colspan="8" class="empty-table-cell">
+                <div class="empty-table-state">
+                  <div class="empty-icon empty-icon--muted">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                  </div>
+                  <span>Sem entregas em curso</span>
+                </div>
+              </td>
             </tr>
             <tr v-for="o in activeOrders" :key="o.id">
               <td class="text-center td-bold">
@@ -130,12 +153,10 @@
                 </span>
               </td>
               <td>
-                <div class="status-row">
-                  <div class="status-dot" :class="o.orderStatus === 'em_transito' ? 'status-dot--blue' : 'status-dot--orange'"></div>
-                  <span :class="o.orderStatus === 'em_transito' ? 'td-blue' : 'td-orange'">
-                    {{ STATUS_LABELS[o.orderStatus] ?? o.orderStatus }}
-                  </span>
-                </div>
+                <span class="status-chip-sm" :style="statusChipStyle(o.orderStatus)">
+                  <span class="chip-dot-sm" :style="{ background: statusDotColor(o.orderStatus) }"></span>
+                  {{ STATUS_LABELS[o.orderStatus] ?? o.orderStatus }}
+                </span>
               </td>
               <td class="td-bold">€{{ o.total?.toFixed(2) ?? '—' }}</td>
               <td>
@@ -165,38 +186,47 @@
     <!-- Secção 3: Histórico -->
     <section class="history-section">
       <div class="table-header">
-        <h2 class="section-title-sm">Histórico de Entregas</h2>
+        <div>
+          <p class="section-eyebrow">ÚLTIMAS 20</p>
+          <h2 class="section-title-sm">Histórico de Entregas <span class="hdr-count">{{ historyOrders.length }}</span></h2>
+        </div>
       </div>
       <div class="history-list">
-        <div v-if="historyOrders.length === 0" class="empty-pending">
+        <div v-if="historyOrders.length === 0" class="empty-history">
           Sem histórico disponível.
         </div>
-        <div
-          v-for="(o, i) in historyOrders"
-          :key="o.id"
-          class="history-row"
-          :class="{ 'history-row--last': i === historyOrders.length - 1 }"
-        >
-          <div class="history-left">
-            <span class="td-bold">#{{ o.orderNumber }}</span>
-            <div>
-              <span class="stat-label">Loja</span>
-              <span class="addr-text">{{ o.store?.name ?? '—' }}</span>
-            </div>
+        <template v-else>
+          <div class="history-col-hdr">
+            <span>Pedido</span>
+            <span>Loja</span>
+            <span>Cliente</span>
+            <span>Estado</span>
+            <span>Atualizado</span>
+            <span></span>
           </div>
-          <div class="history-right">
-            <div class="text-right">
-              <span class="stat-label">Atualizado em</span>
-              <span class="addr-text">{{ formatDate(o.updatedAt) }}</span>
-            </div>
-            <span class="badge-done" :class="historyBadgeClass(o.orderStatus)">
-              {{ HISTORY_LABELS[o.orderStatus] ?? o.orderStatus }}
+          <div
+            v-for="(o, i) in historyOrders"
+            :key="o.id"
+            class="history-row"
+            :class="{ 'history-row--last': i === historyOrders.length - 1 }"
+            :style="{ borderLeftColor: statusDotColor(o.orderStatus) }"
+          >
+            <span class="h-num">
+              #{{ o.orderNumber }}
+              <span v-if="o.isExchange" class="badge-exchange">TROCA</span>
             </span>
+            <span class="h-store">{{ o.store?.name ?? '—' }}</span>
+            <span class="h-client">{{ o.user?.username ?? o.user?.email ?? '—' }}</span>
+            <span class="status-chip-sm" :style="statusChipStyle(o.orderStatus)">
+              <span class="chip-dot-sm" :style="{ background: statusDotColor(o.orderStatus) }"></span>
+              {{ STATUS_LABELS[o.orderStatus] ?? o.orderStatus }}
+            </span>
+            <span class="h-date">{{ formatDate(o.updatedAt) }}</span>
             <router-link :to="`/encomendas/${o.documentId}`" class="link-arrow">
-              <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
             </router-link>
           </div>
-        </div>
+        </template>
       </div>
     </section>
 
@@ -246,29 +276,14 @@
 <script setup>
 import { onMounted, onBeforeUnmount, ref, computed, watch, nextTick } from 'vue'
 import { orderService, courierService } from '../services/api'
-
-// ── Constants ─────────────────────────────────────────────
-const STATUS_LABELS = {
-  confirmado: 'Confirmado',
-  atribuido: 'Atribuído',
-  em_recolha: 'Em Recolha',
-  em_transito: 'Em Trânsito',
-  no_destino: 'No Destino'
-}
-
-const HISTORY_LABELS = {
-  entregue: 'Concluído',
-  trocado: 'Trocado',
-  cancelado: 'Cancelado',
-  rejeitado: 'Rejeitado'
-}
+import { STATUS_LABELS, statusChipStyle, statusDotColor } from '../utils/orderStatus'
 
 const priorityBg = {
-  economica: '#6b7280',
-  standard: '#3b82f6',
-  express: '#f59e0b',
-  flash: '#ef4444',
-  ultra: '#111'
+  economica: '#D4C4AE',
+  standard:  '#B89878',
+  express:   '#9B7250',
+  flash:     '#6B4226',
+  ultra:     '#2C1A0E'
 }
 
 const priorityLabel = {
@@ -364,12 +379,6 @@ function formatDate(dateStr) {
   return d.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
-function historyBadgeClass(status) {
-  if (status === 'cancelado' || status === 'rejeitado') return 'badge-cancelled'
-  if (status === 'trocado') return 'badge-trocado'
-  return ''
-}
-
 // ── Map ───────────────────────────────────────────────────
 let map = null
 
@@ -409,7 +418,7 @@ async function renderMap(order) {
     iconSize: [30, 30], iconAnchor: [15, 15]
   })
 
-  const storeIcon = makeIcon(`<svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 22V12h6v10"/></svg>`)
+  const storeIcon = makeIcon(`<svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="2 1.5 20 20"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 7H4l1-7z"/></svg>`)
   const homeIcon  = makeIcon(`<svg width="13" height="13" fill="none" stroke="#1C1510" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>`)
 
   const tooltip = (label) => `<div style="background:#1C1510;color:#fff;border-radius:6px;padding:3px 8px;font-size:9px;font-weight:700;letter-spacing:1px;">${label}</div>`
@@ -508,51 +517,87 @@ onBeforeUnmount(() => { if (map) { map.remove(); map = null } })
 <style scoped>
 .encomendas { display: flex; flex-direction: column; gap: 2.5rem; padding-bottom: 2.5rem; }
 
+/* ── Page header ── */
 .page-header { display: flex; align-items: center; justify-content: space-between; }
 .page-title  { font-size: 2rem; font-weight: 800; color: #111; letter-spacing: -0.02em; }
 .header-logo { height: 2.5rem; width: auto; object-fit: contain; }
-.section-title    { font-size: 1.25rem; font-weight: 700; color: #111; margin-bottom: 1.25rem; }
-.section-title-sm { font-size: 1.25rem; font-weight: 700; color: #111; }
-.section-title-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
-.section-title-row .section-title { margin-bottom: 0; }
 
+/* ── Section typography ── */
+.section-eyebrow  { font-size: 0.5rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.15em; color: #9ca3af; margin-bottom: 0.25rem; }
+.section-title    { font-size: 1.25rem; font-weight: 800; color: #111; margin-bottom: 0; }
+.section-title-sm { font-size: 1.125rem; font-weight: 800; color: #111; display: flex; align-items: center; gap: 0.5rem; }
+.section-title-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+.hdr-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.375rem; height: 1.375rem; background: #2D241C; color: #EACFA8; border-radius: 99px; font-size: 0.5rem; font-weight: 900; padding: 0 0.4rem; }
+
+/* ── Navigation counter ── */
 .pending-counter { font-size: 0.75rem; font-weight: 700; color: #6b7280; display: flex; align-items: center; gap: 0.4rem; }
-.nav-btn { background: #f3f4f6; border: none; border-radius: 4px; width: 24px; height: 24px; font-size: 1rem; cursor: pointer; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.nav-btn { background: #f3f4f6; border: none; border-radius: 4px; width: 24px; height: 24px; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .nav-btn:not(:disabled):hover { background: #e5e7eb; }
 
-.empty-pending { display: flex; align-items: center; gap: 0.75rem; padding: 2rem 1.5rem; background: #fff; border-radius: 0.75rem; border: 1px solid #f3f4f6; color: #6b7280; font-size: 0.875rem; font-weight: 600; }
+/* ── Empty states ── */
+.empty-pending { display: flex; align-items: center; gap: 1rem; padding: 2rem 1.75rem; background: #fff; border-radius: 1.25rem; border: 1px solid #f0ece6; }
+.empty-icon { width: 2.5rem; height: 2.5rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.empty-icon--green { background: #dcfce7; color: #16a34a; }
+.empty-icon--muted { background: #f3f4f6; color: #9ca3af; }
+.empty-title { font-size: 0.875rem; font-weight: 800; color: #111; margin-bottom: 0.2rem; }
+.empty-sub   { font-size: 0.75rem; font-weight: 500; color: #9ca3af; }
+.empty-history { padding: 2.5rem; text-align: center; color: #9ca3af; font-size: 0.875rem; font-weight: 600; }
+.empty-table-cell { padding: 2.5rem !important; }
+.empty-table-state { display: flex; align-items: center; justify-content: center; gap: 0.75rem; color: #9ca3af; font-size: 0.875rem; font-weight: 600; }
 
-/* Pending Card */
-.pending-card { background: #fff; border-radius: 0.75rem; padding: 1.5rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; display: flex; flex-direction: row; gap: 1.5rem; align-items: stretch; flex-wrap: wrap; }
-.pending-data { flex: 1; display: flex; flex-direction: column; gap: 2rem; justify-content: space-between; }
-.pending-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
-.pending-id-row { display: flex; align-items: center; gap: 1rem; }
-.order-id { font-size: 0.625rem; font-weight: 800; color: #111; text-transform: uppercase; letter-spacing: 0.1em; }
-.priority-badge { display: inline-block; color: #fff; font-size: 0.5625rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 0.375rem; text-transform: uppercase; letter-spacing: 0.1em; }
-.pending-stats { display: flex; align-items: center; gap: 3rem; }
-.stat-item { display: flex; flex-direction: column; gap: 0.25rem; }
-.stat-label { font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #6b7280; }
-.stat-value { font-size: 0.875rem; font-weight: 700; color: #111; }
-.text-right { text-align: right; }
-.pending-addresses { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
-.addr-col { display: flex; flex-direction: column; gap: 1.5rem; }
-.addr-item { display: flex; flex-direction: column; gap: 0.125rem; }
-.addr-email { font-size: 0.75rem; font-weight: 500; color: #9ca3af; margin-top: 0.125rem; }
-.addr-text { font-size: 0.875rem; font-weight: 500; color: #1f2937; }
+/* ── Pending Card (two-column grid) ── */
+.pending-card {
+  background: #fff;
+  border-radius: 1.25rem;
+  border: 1px solid #f0ece6;
+  border-top: 3px solid #2D241C;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  overflow: hidden;
+}
 
-.pending-map { width: 100%; max-width: 320px; height: 180px; border-radius: 0.75rem; border: 1px solid #f3f4f6; overflow: hidden; flex-shrink: 0; }
-.pending-actions { display: flex; flex-direction: column; gap: 0.75rem; justify-content: center; border-left: 1px solid #f3f4f6; padding-left: 1.5rem; flex-shrink: 0; }
-.btn-accept { background: #2D241C; color: #fff; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.875rem 2rem; border-radius: 0.5rem; border: none; cursor: pointer; transition: background 0.2s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+/* Left column */
+.pending-main { padding: 1.75rem; display: flex; flex-direction: column; gap: 1.5rem; }
+.pending-header-row { display: flex; align-items: center; justify-content: space-between; }
+.pending-id-wrap { display: flex; align-items: center; gap: 0.75rem; }
+.order-id { font-size: 1.125rem; font-weight: 900; color: #111; letter-spacing: -0.02em; }
+.priority-badge { display: inline-block; color: #fff; font-size: 0.5rem; font-weight: 800; padding: 0.3rem 0.75rem; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.1em; }
+.pending-date-lbl { font-size: 0.75rem; font-weight: 600; color: #9ca3af; }
+
+/* Stat pills row */
+.pending-stats-row { display: flex; gap: 0.75rem; }
+.stat-pill { flex: 1; display: flex; flex-direction: column; gap: 0.2rem; background: #FDFAF6; border-radius: 0.75rem; padding: 0.75rem 1rem; border: 1px solid #f0ece6; }
+.stat-label { font-size: 0.4375rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.12em; color: #9ca3af; }
+.stat-value { font-size: 0.9375rem; font-weight: 800; color: #111; }
+
+/* Route card */
+.pending-route { border: 1px solid #f0ece6; border-radius: 1rem; overflow: hidden; }
+.route-stop { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.25rem; background: #FDFCFB; }
+.route-divider { height: 1px; background: #f0ece6; }
+.route-icon { width: 2.25rem; height: 2.25rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.route-icon--store { background: #2D241C; color: #EACFA8; }
+.route-icon--home  { background: #f0ece6; color: #4b5563; }
+.route-stop-info { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.route-stop-type { font-size: 0.4375rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.12em; color: #9ca3af; }
+.route-stop-name { font-size: 0.875rem; font-weight: 700; color: #111; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.route-stop-addr { font-size: 0.75rem; font-weight: 500; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Right column: map + actions */
+.pending-side { border-left: 1px solid #f0ece6; display: flex; flex-direction: column; min-height: 320px; }
+.pending-map  { flex: 1; min-height: 220px; }
+.pending-actions { display: flex; gap: 0.75rem; padding: 1rem 1.25rem; border-top: 1px solid #f0ece6; flex-shrink: 0; }
+.btn-accept { flex: 1; background: #2D241C; color: #EACFA8; font-size: 0.5625rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem; border-radius: 0.625rem; border: none; cursor: pointer; transition: background 0.2s; box-shadow: 0 4px 10px rgba(45,36,28,0.2); }
 .btn-accept:hover:not(:disabled) { background: #111; }
-.btn-reject { background: #fff; border: 1px solid #2D241C; color: #2D241C; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.875rem 2rem; border-radius: 0.5rem; cursor: pointer; transition: background 0.2s; }
-.btn-reject:hover:not(:disabled) { background: #f9fafb; }
-.btn-accept:disabled, .btn-reject:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-reject { flex: 1; background: transparent; border: 1.5px solid #e5e7eb; color: #6b7280; font-size: 0.5625rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.75rem; border-radius: 0.625rem; cursor: pointer; transition: all 0.2s; }
+.btn-reject:hover:not(:disabled) { border-color: #7C2E2E; color: #7C2E2E; }
+.btn-accept:disabled, .btn-reject:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* Table */
-.table-section { background: #fff; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; overflow: hidden; }
-.table-header { padding: 1.5rem; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between; }
-.table-wrap { overflow-x: auto; }
+/* ── Active Table ── */
+.table-section { background: #fff; border-radius: 1.25rem; box-shadow: 0 2px 12px rgba(0,0,0,0.05); border: 1px solid #f0ece6; overflow: hidden; }
+.table-header  { padding: 1.5rem 1.75rem; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between; }
+.table-wrap    { overflow-x: auto; }
 table { width: 100%; font-size: 0.875rem; text-align: left; border-collapse: collapse; }
 thead { background: #FDFCFB; border-bottom: 1px solid #f3f4f6; }
 thead th { padding: 1rem 1.5rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #9ca3af; }
@@ -561,41 +606,57 @@ tbody tr:last-child { border-bottom: none; }
 tbody tr:hover { background: #FDFAF6; border-left-color: #2D241C; }
 tbody td { padding: 1.25rem 1.5rem; }
 .text-center { text-align: center; }
-.text-right { text-align: right; }
+.text-right  { text-align: right; }
 .td-bold  { font-weight: 700; color: #111; }
 .td-semi  { font-weight: 600; color: #374151; }
 .td-muted { color: #4b5563; }
-.empty-row { text-align: center; color: #9ca3af; font-size: 0.875rem; padding: 2rem; }
-.status-row { display: flex; align-items: center; gap: 0.5rem; }
-.status-dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; flex-shrink: 0; }
-.status-dot--blue   { background: #2563eb; }
-.status-dot--orange { background: #ea580c; }
-.td-blue   { font-weight: 800; font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.1em; color: #2563eb; }
-.td-orange { font-weight: 800; font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.1em; color: #ea580c; }
+.status-chip-sm { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.3rem 0.7rem; border-radius: 9999px; white-space: nowrap; }
+.chip-dot-sm { width: 0.375rem; height: 0.375rem; border-radius: 50%; flex-shrink: 0; }
 .link-map { display: flex; align-items: center; gap: 0.5rem; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #2D241C; text-decoration: none; transition: color 0.2s; }
 .link-map:hover { color: #c2410c; }
-.link-action { font-size: 0.625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #2D241C; text-decoration: none; }
 .link-arrow { color: #9ca3af; display: inline-flex; padding: 0.25rem; transition: color 0.15s; text-decoration: none; }
 .link-arrow:hover { color: #111; }
 
-/* History */
-.history-section { background: #fff; border-radius: 0.75rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #f3f4f6; padding: 1.5rem; }
-.history-list { border: 1px solid #f3f4f6; border-radius: 0.5rem; overflow: hidden; }
-.history-row { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem; border-bottom: 1px solid #f3f4f6; transition: background 0.15s; }
-.history-row:hover { background: #f9fafb; }
-.history-row--last { border-bottom: none; }
-.history-left  { display: flex; align-items: center; gap: 2rem; width: 50%; }
-.history-right { display: flex; align-items: center; justify-content: flex-end; gap: 2.5rem; width: 50%; }
-.badge-done { background: #E4F4EC; color: #21895B; font-size: 0.5625rem; font-weight: 800; padding: 0.375rem 0.75rem; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap; }
-.badge-cancelled { background: #FEE2E2; color: #dc2626; }
-.badge-trocado { background: #EDE9FE; color: #7C3AED; }
-.badge-exchange { display: inline-block; background: #7C3AED; color: #fff; font-size: 0.5rem; font-weight: 800; padding: 2px 6px; border-radius: 99px; letter-spacing: 0.05em; margin-left: 4px; vertical-align: middle; }
+/* ── History ── */
+.history-section { background: #fff; border-radius: 1.25rem; box-shadow: 0 2px 12px rgba(0,0,0,0.05); border: 1px solid #f0ece6; overflow: hidden; }
+.history-list { display: flex; flex-direction: column; }
 
-/* Assign button */
+.history-col-hdr {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr auto 150px 36px;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.75rem;
+  background: #FDFCFB;
+  border-bottom: 1px solid #f3f4f6;
+}
+.history-col-hdr > span { font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #9ca3af; }
+
+.history-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr auto 150px 36px;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.75rem;
+  border-bottom: 1px solid #f9fafb;
+  border-left: 3px solid transparent;
+  transition: background 0.15s;
+}
+.history-row:hover { background: #FDFAF6; }
+.history-row--last { border-bottom: none; }
+
+.h-num    { font-size: 0.875rem; font-weight: 700; color: #111; display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; }
+.h-store  { font-size: 0.8125rem; font-weight: 600; color: #374151; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-client { font-size: 0.8125rem; font-weight: 500; color: #6b7280; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-date   { font-size: 0.75rem; font-weight: 600; color: #9ca3af; }
+
+.badge-exchange { display: inline-block; background: #7C3AED; color: #fff; font-size: 0.5rem; font-weight: 800; padding: 2px 6px; border-radius: 99px; letter-spacing: 0.05em; }
+
+/* ── Assign button ── */
 .btn-assign { background: #2D241C; color: #EACFA8; border: none; font-size: 0.5625rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.4rem 0.875rem; border-radius: 0.375rem; cursor: pointer; transition: all 0.15s; white-space: nowrap; box-shadow: 0 1px 4px rgba(45,36,28,0.25); }
 .btn-assign:hover { background: #111; color: #fff; }
 
-/* Assign modal */
+/* ── Assign modal ── */
 .assign-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 100; }
 .assign-panel { background: #fff; border-radius: 1.25rem; width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); overflow: hidden; }
 .assign-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.5rem; border-bottom: 1px solid #f3f4f6; }
@@ -623,13 +684,13 @@ tbody td { padding: 1.25rem 1.5rem; }
 .assign-courier-status--offline    { color: #9ca3af; }
 .assign-check { color: #2D241C; flex-shrink: 0; }
 .assign-actions { display: flex; gap: 0.75rem; justify-content: flex-end; padding: 1rem 1.5rem; border-top: 1px solid #f3f4f6; }
-.btn-assign-cancel { padding: 0.625rem 1.25rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.75rem; font-weight: 700; color: #6b7280; background: #fff; cursor: pointer; font-family: inherit; transition: background 0.15s; }
-.btn-assign-cancel:hover { background: #f9fafb; }
+.btn-assign-cancel  { padding: 0.625rem 1.25rem; border: 1px solid #e5e7eb; border-radius: 0.75rem; font-size: 0.75rem; font-weight: 700; color: #6b7280; background: #fff; cursor: pointer; font-family: inherit; transition: background 0.15s; }
+.btn-assign-cancel:hover  { background: #f9fafb; }
 .btn-assign-confirm { padding: 0.625rem 1.5rem; background: #2D241C; color: #fff; border: none; border-radius: 0.75rem; font-size: 0.75rem; font-weight: 800; cursor: pointer; font-family: inherit; transition: background 0.15s; }
 .btn-assign-confirm:hover:not(:disabled) { background: #111; }
 .btn-assign-confirm:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* Courier cell */
+/* ── Courier cell ── */
 .courier-cell { display: flex; align-items: center; gap: 0.625rem; }
 .courier-av-img { width: 1.75rem; height: 1.75rem; border-radius: 50%; object-fit: cover; border: 1px solid #e5e7eb; flex-shrink: 0; }
 .courier-av-initials { width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #2D241C; color: #EACFA8; font-size: 0.5rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; letter-spacing: 0.05em; }

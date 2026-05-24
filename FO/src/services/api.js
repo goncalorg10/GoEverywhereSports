@@ -92,9 +92,15 @@ export const orderService = {
     '/orders?sort[0]=createdAt:desc' +
     '&populate[store][fields][0]=name&populate[store][fields][1]=address&populate[store][fields][2]=latitude&populate[store][fields][3]=longitude' +
     '&populate[deliveryAddress][fields][0]=address&populate[deliveryAddress][fields][1]=city&populate[deliveryAddress][fields][2]=postalCode&populate[deliveryAddress][fields][3]=latitude&populate[deliveryAddress][fields][4]=longitude' +
-    '&populate[courier][populate][0]=user'
+    '&populate[courier][populate][0]=user' +
+    '&populate[items][populate][product][fields][0]=name'
   ),
   getOne: (id) => apiFetch(`/orders/${id}?populate[courier][populate][0]=user`),
+  getOneDetailed: (id) => apiFetch(
+    `/orders/${id}?populate[store]=true&populate[deliveryAddress]=true` +
+    `&populate[courier][populate][0]=user` +
+    `&populate[items][populate][product][populate][0]=image`
+  ),
   create: (data) => apiFetch('/orders', { method: 'POST', body: JSON.stringify({ data }) }),
   updateStatus: (id, orderStatus) =>
     apiFetch(`/orders/${id}`, { method: 'PUT', body: JSON.stringify({ data: { orderStatus } }) })
@@ -104,6 +110,24 @@ export const orderService = {
 export const orderItemService = {
   create: (data) =>
     apiFetch('/order-items', { method: 'POST', body: JSON.stringify({ data }) })
+}
+
+// ── Stats ─────────────────────────────────────────────────
+async function adminFetch(endpoint) {
+  // tenta bo_jwt (admin) primeiro, cai para jwt (utilizador) como fallback
+  const token = localStorage.getItem('bo_jwt') || localStorage.getItem('jwt') || ''
+  const res = await fetch(`${API_URL}${endpoint}`, {
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+  })
+  if (!res.ok) throw new Error(`${res.status}`)
+  return res.json()
+}
+
+export const statsService = {
+  deliveryCount: () =>
+    adminFetch('/orders?filters[orderStatus][$eq]=entregue&pagination[pageSize]=1'),
+  storeCount: () =>
+    publicFetch('/stores?pagination[pageSize]=1')
 }
 
 // ── Addresses ─────────────────────────────────────────────

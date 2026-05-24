@@ -31,6 +31,98 @@ const myProducts = ref([])
 const sizes = ref([])
 const totalStock = ref(0)
 
+// ── Search ────────────────────────────────────────────────
+const searchQuery = ref('')
+const filteredProducts = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return myProducts.value
+  return myProducts.value.filter(p =>
+    p.name.toLowerCase().includes(q) ||
+    p.description?.toLowerCase().includes(q) ||
+    p.category?.toLowerCase().includes(q)
+  )
+})
+
+// ── Delete ────────────────────────────────────────────────
+const deletingId    = ref(null)
+const isDeleting    = ref(false)
+
+const confirmDelete = (documentId) => { deletingId.value = documentId }
+const cancelDelete  = ()           => { deletingId.value = null }
+
+const doDelete = async (documentId) => {
+  isDeleting.value = true
+  try {
+    const res = await fetch(`${API}/products/${documentId}`, {
+      method: 'DELETE', headers: authHeaders()
+    })
+    if (!res.ok) throw new Error()
+    myProducts.value = myProducts.value.filter(p => p.documentId !== documentId)
+    deletingId.value = null
+  } catch {
+    alert('Erro ao apagar produto.')
+  } finally {
+    isDeleting.value = false
+  }
+}
+
+// ── Edit ──────────────────────────────────────────────────
+const editingProduct    = ref(null)
+const editForm          = ref({ name: '', description: '', price: '' })
+const editVariants      = ref([])
+const editTotalStock    = ref(0)
+const isEditSubmitting  = ref(false)
+
+const hasEditVariants = computed(() => editVariants.value.some(v => v.size))
+
+const openEdit = (p) => {
+  editingProduct.value = p
+  editForm.value = { name: p.name, description: p.description, price: p.price }
+  editVariants.value = p.variants.map(v => ({ ...v }))
+  editTotalStock.value = !p.variants.some(v => v.size) ? (p.variants[0]?.stock ?? 0) : 0
+}
+
+const closeEdit = () => { editingProduct.value = null }
+
+const saveEdit = async () => {
+  if (!editingProduct.value || isEditSubmitting.value) return
+  isEditSubmitting.value = true
+  try {
+    const pPrice = typeof editForm.value.price === 'string'
+      ? parseFloat(editForm.value.price.replace(',', '.'))
+      : editForm.value.price
+
+    const res = await fetch(`${API}/products/${editingProduct.value.documentId}`, {
+      method: 'PUT', headers: authHeaders(),
+      body: JSON.stringify({ data: { name: editForm.value.name, description: editForm.value.description, price: pPrice } })
+    })
+    if (!res.ok) throw new Error('Erro ao atualizar produto')
+
+    if (hasEditVariants.value) {
+      for (const v of editVariants.value) {
+        if (v.documentId) {
+          await fetch(`${API}/product-variants/${v.documentId}`, {
+            method: 'PUT', headers: authHeaders(),
+            body: JSON.stringify({ data: { stock: Number(v.stock) } })
+          })
+        }
+      }
+    } else if (editVariants.value[0]?.documentId) {
+      await fetch(`${API}/product-variants/${editVariants.value[0].documentId}`, {
+        method: 'PUT', headers: authHeaders(),
+        body: JSON.stringify({ data: { stock: Number(editTotalStock.value) } })
+      })
+    }
+
+    closeEdit()
+    await fetchProducts()
+  } catch (e) {
+    alert(`Erro: ${e.message}`)
+  } finally {
+    isEditSubmitting.value = false
+  }
+}
+
 function buildSizes(category) {
   return SIZES_BY_CATEGORY[category]?.map(s => ({ size: s, stock: 0 })) ?? []
 }
@@ -194,16 +286,20 @@ const submitForm = async () => {
       <!-- HEADER -->
       <header class="partner-header">
         <div class="ph-left">
-          <img src="/images/logos/goeverywhere.png" alt="GoEverywhere Sports" class="ph-logo" />
+          <span class="ph-portal-tag">PARTNER PORTAL</span>
         </div>
         <div class="ph-right">
-          <h2 class="ph-store">{{ storeInfo?.name ? storeInfo.name.toUpperCase() : 'A CARREGAR...' }}</h2>
+          <div class="ph-store-wrap">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" style="opacity:0.5">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <h2 class="ph-store">{{ storeInfo?.name ? storeInfo.name.toUpperCase() : 'A CARREGAR…' }}</h2>
+          </div>
         </div>
       </header>
 
       <!-- TITLE AREA -->
       <div class="partner-title-area">
-        <span class="badge-dark">PARTNER PORTAL</span>
         <h1 class="pt-title">Painel do Parceiro</h1>
         <p class="pt-subtitle">Gere o inventário da tua loja com precisão e elegância.</p>
       </div>
@@ -284,18 +380,26 @@ const submitForm = async () => {
         <!-- RIGHT: MY PRODUCTS -->
         <div class="products-panel">
           <div class="pp-header">
-            <h3 class="panel-heading outline">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-              OS MEUS PRODUTOS
-            </h3>
+            <div>
+              <h3 class="panel-heading outline">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                OS MEUS PRODUTOS
+              </h3>
+              <p class="pp-count">{{ myProducts.length }} {{ myProducts.length === 1 ? 'artigo' : 'artigos' }} no catálogo</p>
+            </div>
             <div class="search-box">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input type="text" placeholder="Procurar stock..." />
+              <input type="text" v-model="searchQuery" placeholder="Procurar produto..." />
             </div>
           </div>
 
+          <div v-if="filteredProducts.length === 0" class="no-results">
+            <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="opacity:0.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <p>Nenhum produto encontrado.</p>
+          </div>
+
           <div class="products-list">
-            <div class="product-card" v-for="p in myProducts" :key="p.id">
+            <div class="product-card" v-for="p in filteredProducts" :key="p.id">
               <div class="pc-image">
                 <span class="pc-cat">{{ p.category }}</span>
                 <img :src="p.image" :alt="p.name" />
@@ -324,14 +428,21 @@ const submitForm = async () => {
                 </div>
 
                 <div class="pc-actions">
-                  <button class="pc-btn edit">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                    EDITAR
-                  </button>
-                  <button class="pc-btn delete">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                    APAGAR
-                  </button>
+                  <template v-if="deletingId === p.documentId">
+                    <span class="delete-confirm-text">Tens a certeza?</span>
+                    <button class="pc-btn delete-yes" @click="doDelete(p.documentId)" :disabled="isDeleting">{{ isDeleting ? '…' : 'SIM' }}</button>
+                    <button class="pc-btn edit" @click="cancelDelete">NÃO</button>
+                  </template>
+                  <template v-else>
+                    <button class="pc-btn edit" @click="openEdit(p)">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                      EDITAR
+                    </button>
+                    <button class="pc-btn delete" @click="confirmDelete(p.documentId)">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                      APAGAR
+                    </button>
+                  </template>
                 </div>
               </div>
             </div>
@@ -340,6 +451,54 @@ const submitForm = async () => {
 
       </div>
     </div>
+
+    <!-- Edit Modal -->
+    <div v-if="editingProduct" class="modal-overlay" @click.self="closeEdit">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">EDITAR PRODUTO</h3>
+          <button class="modal-close" @click="closeEdit">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="form-group">
+          <label>NOME DO ARTIGO</label>
+          <input type="text" v-model="editForm.name" />
+        </div>
+        <div class="form-group">
+          <label>DESCRIÇÃO</label>
+          <textarea v-model="editForm.description" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label>PREÇO (€)</label>
+          <input type="number" step="0.01" v-model="editForm.price" />
+        </div>
+
+        <div class="sizes-box" v-if="hasEditVariants">
+          <label>STOCK POR TAMANHO</label>
+          <div class="sizes-grid">
+            <div class="size-item" v-for="v in editVariants" :key="v.documentId">
+              <span class="s-label">{{ v.size }}</span>
+              <input type="number" min="0" v-model="v.stock" />
+            </div>
+          </div>
+        </div>
+        <div class="form-group" v-else>
+          <label>STOCK TOTAL</label>
+          <input type="number" min="0" v-model="editTotalStock" />
+        </div>
+
+        <div class="form-actions">
+          <button class="btn-primary" @click="saveEdit" :disabled="isEditSubmitting">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            {{ isEditSubmitting ? 'A GUARDAR...' : 'GUARDAR ALTERAÇÕES' }}
+          </button>
+          <button class="btn-outline" @click="closeEdit" :disabled="isEditSubmitting">CANCELAR</button>
+        </div>
+      </div>
+    </div>
+
   </div>
 </template>
 
@@ -373,7 +532,7 @@ const submitForm = async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.25rem 2rem;
+  padding: 1.75rem 3rem;
   background: rgba(255,255,255,0.45);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -422,21 +581,32 @@ const submitForm = async () => {
   35%  { left: 55%; top: 20%; transform: scale(0.85); }
   70%  { left: 85%; top: 70%; transform: scale(1.2); }
 }
-.ph-logo { height: 28px; width: auto; filter: contrast(1.2); position: relative; z-index: 1; }
-.ph-store { font-size: 1.1rem; font-weight: 900; letter-spacing: 1px; color: #1a1614; margin: 0; position: relative; z-index: 1; }
+.ph-left { display: flex; align-items: center; gap: 0.75rem; position: relative; z-index: 1; }
+.ph-logo { height: 24px; width: auto; filter: contrast(1.2); }
+.ph-portal-tag {
+  font-size: 0.65rem; font-weight: 800; letter-spacing: 2px;
+  background: #1a1614; color: #fff;
+  padding: 0.5rem 1.1rem; border-radius: 100px;
+}
+.ph-right { position: relative; z-index: 1; }
+.ph-store-wrap { display: flex; align-items: center; gap: 0.6rem; }
+.ph-store { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.8px; color: #1a1614; margin: 0; }
 
 /* Title Area */
 .partner-title-area { margin-bottom: 3rem; }
-.badge-dark {
-  display: inline-block; background: #1a1614; color: #fff;
-  font-size: 0.6rem; font-weight: 800; letter-spacing: 2px;
-  padding: 0.4rem 1rem; border-radius: 100px; margin-bottom: 1rem;
-}
 .pt-title {
-  font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 900; color: #2d1a10;
-  letter-spacing: -0.04em; line-height: 1; margin-bottom: 0.5rem;
+  font-size: clamp(2.5rem, 5vw, 3.75rem); font-weight: 900; color: #2d1a10;
+  letter-spacing: -0.04em; line-height: 1; margin-bottom: 0.75rem;
+  white-space: nowrap;
 }
-.pt-subtitle { font-size: 1.05rem; font-weight: 500; color: rgba(45,26,16,0.6); }
+.pt-subtitle { font-size: 1rem; font-weight: 500; color: rgba(45,26,16,0.55); }
+
+/* Products count */
+.pp-count {
+  font-size: 0.75rem; font-weight: 500;
+  color: rgba(45,26,16,0.45);
+  margin-top: 0.25rem;
+}
 
 /* Grid Layout */
 .partner-grid {
@@ -637,6 +807,48 @@ textarea { resize: vertical; min-height: 80px; }
 .pc-btn.edit:hover { background: #1a1614; color: #fff; border-color: #1a1614; }
 .pc-btn.delete { background: transparent; border: none; color: #dc2626; padding-right: 0; }
 .pc-btn.delete:hover { opacity: 0.7; }
+.pc-btn.delete-yes { background: #dc2626; border: none; color: #fff; }
+.pc-btn.delete-yes:hover:not(:disabled) { background: #b91c1c; }
+.delete-confirm-text { font-size: 0.65rem; font-weight: 700; color: #dc2626; margin-right: 0.25rem; }
+
+/* No results */
+.no-results {
+  display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
+  padding: 3rem 0; color: rgba(45,26,16,0.4);
+  font-size: 0.85rem; font-weight: 600;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(26,22,20,0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  padding: 1.5rem;
+}
+.modal-card {
+  background: rgba(255,255,255,0.97);
+  border: 1px solid rgba(255,255,255,0.9);
+  border-radius: 28px;
+  padding: 2.5rem;
+  width: 100%; max-width: 480px;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 24px 64px rgba(26,22,20,0.18);
+}
+.modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 2rem;
+}
+.modal-title { font-size: 1.1rem; font-weight: 900; letter-spacing: 0.5px; color: #2d1a10; }
+.modal-close {
+  width: 36px; height: 36px;
+  background: rgba(26,22,20,0.06); border: none; border-radius: 50%;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: #1a1614; transition: background 0.2s;
+}
+.modal-close:hover { background: rgba(26,22,20,0.12); }
 
 /* Responsive */
 @media (max-width: 1100px) {
