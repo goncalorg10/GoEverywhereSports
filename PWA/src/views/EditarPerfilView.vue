@@ -8,7 +8,7 @@
         </svg>
       </button>
       <h1 class="header-title">PERFIL</h1>
-      <div class="header-spacer"></div>
+      <NotifBell />
     </header>
     <div class="header-separator"></div>
 
@@ -152,6 +152,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { mediaUrl } from '../services/api'
+import NotifBell from '../components/NotifBell.vue'
 
 const router = useRouter()
 

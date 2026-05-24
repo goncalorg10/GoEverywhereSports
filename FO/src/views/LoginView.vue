@@ -8,7 +8,6 @@ const router = useRouter()
 
 const email = ref('')
 const password = ref('')
-const remember = ref(false)
 const error = ref('')
 const loading = ref(false)
 
@@ -91,15 +90,6 @@ function continueAsGuest() {
               </span>
               <input v-model="password" type="password" placeholder="••••••••" class="form-input" autocomplete="current-password" />
             </div>
-          </div>
-
-          <div class="form-options">
-            <label class="checkbox-label">
-              <input v-model="remember" type="checkbox" class="cb-input" />
-              <span class="cb-custom"></span>
-              <span class="cb-text">Manter sessão<br/>iniciada</span>
-            </label>
-            <a href="#" class="forgot-link">Esqueceste-te da<br/>palavra-passe?</a>
           </div>
 
           <p v-if="error" class="form-error">{{ error }}</p>
@@ -350,59 +340,6 @@ function continueAsGuest() {
   border-color: rgba(255,255,255,0.3);
 }
 
-.form-options {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  margin: 0.5rem 0 1.25rem;
-}
-
-.checkbox-label {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  cursor: pointer;
-  user-select: none;
-}
-
-.cb-input { position: absolute; opacity: 0; pointer-events: none; }
-
-.cb-custom {
-  width: 18px; height: 18px;
-  border-radius: 50%;
-  border: 1.5px solid var(--color-text);
-  flex-shrink: 0;
-  display: inline-block;
-  margin-top: 1px;
-  position: relative;
-  transition: background-color 0.15s;
-}
-.cb-input:checked + .cb-custom {
-  background-color: var(--color-text);
-  box-shadow: inset 0 0 0 3px rgba(253,250,246,0.8);
-}
-
-.cb-text { font-size: 0.78rem; line-height: 1.2; color: rgba(255,255,255,0.6); }
-
-.cb-custom {
-  border-color: rgba(255,255,255,0.35);
-}
-.cb-input:checked + .cb-custom {
-  background-color: #fff;
-  box-shadow: inset 0 0 0 3px rgba(20,12,8,0.9);
-}
-
-.forgot-link {
-  font-size: 0.78rem;
-  font-weight: 800;
-  line-height: 1.2;
-  color: rgba(255,255,255,0.7);
-  text-decoration: none;
-  text-align: right;
-}
-.forgot-link:hover { color: #fff; }
-
 .form-error {
   font-size: 0.8rem;
   color: #c94040;
@@ -413,6 +350,7 @@ function continueAsGuest() {
 .btn-login-submit {
   width: 100%;
   padding: 1rem;
+  margin-top: 1.5rem;
   border-radius: var(--radius-full);
   background-color: #fff;
   color: #1a0e08;

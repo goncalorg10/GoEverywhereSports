@@ -53,15 +53,6 @@
           </div>
         </div>
 
-        <div class="form-row">
-          <label class="remember">
-            <input type="checkbox" v-model="rememberMe" class="cb-native" />
-            <span class="cb-box"></span>
-            <span class="cb-text">Manter sessão</span>
-          </label>
-          <router-link to="/forgot-password" class="recover-link">Recuperar acesso</router-link>
-        </div>
-
         <button type="submit" class="btn-submit" :disabled="loading">
           {{ loading ? 'A entrar…' : 'Iniciar Sessão' }}
           <svg v-if="!loading" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
@@ -69,7 +60,7 @@
 
       </form>
 
-      <p class="card-footer">GoEverywhere Sports &bull; v2.4</p>
+      <p class="card-footer">GoEverywhere Sports</p>
     </div>
 
   </div>
@@ -77,22 +68,16 @@
 
 <script setup>
 const logoUrl = '/assets/logo.png'
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authService, courierService } from '../services/api'
 
 const router = useRouter()
 const email        = ref('')
 const password     = ref('')
-const rememberMe   = ref(false)
 const showPassword = ref(false)
 const errorMessage = ref('')
 const loading      = ref(false)
-
-onMounted(() => {
-  const saved = localStorage.getItem('pwa_saved_email')
-  if (saved) { email.value = saved; rememberMe.value = true }
-})
 
 // Localizações fixas em pontos conhecidos de Lisboa
 const COURIER_LOCATIONS = [
@@ -125,8 +110,6 @@ const handleLogin = async () => {
   try {
     const res = await authService.login(email.value, password.value)
     localStorage.setItem('pwa_jwt', res.jwt)
-    if (rememberMe.value) localStorage.setItem('pwa_saved_email', email.value)
-    else localStorage.removeItem('pwa_saved_email')
     try {
       const profileRes = await courierService.getMyProfile()
       const profiles = profileRes.data ?? []
@@ -321,54 +304,6 @@ const handleLogin = async () => {
   transition: color 0.15s;
 }
 .eye-btn:hover { color: #2C1A0E; }
-
-/* ── Options ───────────────────────────────────────────────── */
-.form-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.remember { display: flex; align-items: center; gap: 9px; cursor: pointer; }
-.cb-native { display: none; }
-
-.cb-box {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-  border: 1.5px solid #C4BDB6;
-  background: transparent;
-  flex-shrink: 0;
-  position: relative;
-  transition: all 0.15s;
-}
-
-.cb-native:checked ~ .cb-box {
-  background: #2C1A0E;
-  border-color: #2C1A0E;
-}
-
-.cb-native:checked ~ .cb-box::after {
-  content: '';
-  position: absolute;
-  left: 6px;
-  top: 3px;
-  width: 4px;
-  height: 8px;
-  border: solid #EACFA8;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.cb-text { font-size: 13px; color: #8C7B6B; }
-
-.recover-link {
-  font-size: 13px;
-  font-weight: 700;
-  color: #2C1A0E;
-  text-decoration: none;
-}
-.recover-link:hover { text-decoration: underline; }
 
 /* ── Button ────────────────────────────────────────────────── */
 .btn-submit {

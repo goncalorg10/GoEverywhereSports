@@ -297,11 +297,21 @@ const todayLabel = computed(() =>
 )
 
 const ACTIVE_STATUSES = ['atribuido', 'em_recolha', 'em_transito', 'no_destino']
-
-// IDs de encomendas 'atribuido' já conhecidas — evita notificar na carga inicial
-const seenAssignedIds = new Set()
-let initialLoadDone = false
+const NOTIFIED_KEY = 'pwa_notified_assigned_ids'
 let pollTimer = null
+
+function loadNotifiedIds() {
+  try { return new Set(JSON.parse(localStorage.getItem(NOTIFIED_KEY) || '[]')) }
+  catch { return new Set() }
+}
+
+function markNotified(id) {
+  const ids = loadNotifiedIds()
+  ids.add(id)
+  // Limita a 200 IDs para não crescer indefinidamente
+  const trimmed = [...ids].slice(-200)
+  localStorage.setItem(NOTIFIED_KEY, JSON.stringify(trimmed))
+}
 
 async function fetchOrders(silent = false) {
   if (!silent) loading.value = true
@@ -309,25 +319,18 @@ async function fetchOrders(silent = false) {
     const res = await orderService.getActive()
     const fetched = (res.data ?? []).filter(o => ACTIVE_STATUSES.includes(o.orderStatus))
 
-    if (initialLoadDone) {
-      // Detectar encomendas 'atribuido' novas (apareceram após a carga inicial)
-      fetched
-        .filter(o => o.orderStatus === 'atribuido' && !seenAssignedIds.has(o.documentId))
-        .forEach(o => {
-          addNotification(
-            'delivery',
-            'Nova entrega atribuída',
-            `A loja ${o.store?.name ?? '—'} tem uma nova entrega para ti.`
-          )
-        })
-    }
-
-    // Registar todas as 'atribuido' actuais como vistas
+    const notifiedIds = loadNotifiedIds()
     fetched
-      .filter(o => o.orderStatus === 'atribuido')
-      .forEach(o => seenAssignedIds.add(o.documentId))
+      .filter(o => o.orderStatus === 'atribuido' && !notifiedIds.has(o.documentId))
+      .forEach(o => {
+        addNotification(
+          'delivery',
+          'Nova entrega atribuída',
+          `A loja ${o.store?.name ?? '—'} tem uma nova entrega para ti.`
+        )
+        markNotified(o.documentId)
+      })
 
-    initialLoadDone = true
     orders.value = fetched
   } catch (e) {
     console.error('Erro ao carregar entregas:', e)
@@ -338,7 +341,7 @@ async function fetchOrders(silent = false) {
 
 onMounted(async () => {
   await fetchOrders()
-  pollTimer = setInterval(() => fetchOrders(true), 10000)
+  pollTimer = setInterval(() => fetchOrders(true), 8000)
 })
 
 onUnmounted(() => {

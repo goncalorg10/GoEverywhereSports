@@ -9,6 +9,7 @@
           <span class="status-pip"></span>
           {{ STATUS_LABELS[courierStatus] ?? '—' }}
         </span>
+        <NotifBell />
       </div>
 
       <div class="avatar-wrap">
@@ -163,6 +164,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { mediaUrl, courierService, authService } from '../services/api'
+import NotifBell from '../components/NotifBell.vue'
 
 const router = useRouter()
 

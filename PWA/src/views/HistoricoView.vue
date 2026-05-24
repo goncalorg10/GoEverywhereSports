@@ -3,7 +3,10 @@
 
     <!-- Dark hero -->
     <div class="hero">
-      <span class="hero-badge">HISTÓRICO</span>
+      <div class="hero-top-row">
+        <span class="hero-badge">HISTÓRICO</span>
+        <NotifBell />
+      </div>
       <h1 class="hero-title">Entregas</h1>
       <p class="hero-sub">Todas as tuas entregas concluídas</p>
 
@@ -93,6 +96,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { orderService } from '../services/api'
+import NotifBell from '../components/NotifBell.vue'
 
 const orders  = ref([])
 const loading = ref(true)
@@ -167,6 +171,13 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.hero-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
 }
 
 .hero-badge {

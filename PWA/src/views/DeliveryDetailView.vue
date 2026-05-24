@@ -9,7 +9,7 @@
         </svg>
       </button>
       <h1 class="header-title">DETALHES DA ENTREGA</h1>
-      <div style="width:44px"></div>
+      <NotifBell />
     </header>
 
     <div v-if="loading" class="loading-state">
@@ -158,6 +158,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { orderService, courierService } from '../services/api'
 import { getCourierLocation } from '../utils/courierLocations'
 import ChatPanel from '../components/ChatPanel.vue'
+import NotifBell from '../components/NotifBell.vue'
 
 const route  = useRoute()
 const router = useRouter()

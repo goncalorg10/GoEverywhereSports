@@ -8,7 +8,7 @@
         </svg>
       </button>
       <h1 class="header-title">A Caminho do Cliente</h1>
-      <div style="width:44px"></div>
+      <NotifBell />
     </header>
 
     <main class="main-content">
@@ -64,6 +64,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { orderService } from '../services/api'
+import NotifBell from '../components/NotifBell.vue'
 
 const route  = useRoute()
 const router = useRouter()
