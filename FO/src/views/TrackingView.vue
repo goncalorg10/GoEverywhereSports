@@ -4,6 +4,7 @@ import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { orderService, productService } from '@/services/api'
 import { isLoggedIn } from '@/stores/auth'
 import { getCourierLocation } from '@/utils/courierLocations'
+import ChatPanel from '@/components/ChatPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -548,7 +549,7 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- Morada de entrega -->
+        <!-- Morada de entrega + chat -->
         <div class="courier-card">
           <h3 class="card-label">MORADA DE ENTREGA</h3>
           <div v-if="activeOrder.deliveryAddress" class="addr-block">
@@ -559,10 +560,11 @@ onUnmounted(() => {
             </p>
           </div>
           <p v-else class="addr-missing">Sem morada registada.</p>
-          <RouterLink to="/tracking/contactar" class="btn-contact">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            Contactar suporte
-          </RouterLink>
+          <!-- Chat disponível a partir do momento em que o estafeta é atribuído -->
+          <ChatPanel
+            v-if="activeOrder.courier"
+            :orderId="activeOrder.documentId"
+          />
         </div>
       </div>
     </div>
@@ -755,14 +757,12 @@ onUnmounted(() => {
 .tl-line.active { background: linear-gradient(90deg, #c94a0c 50%, #eae6e1 50%); }
 
 /* Delivery address card */
-.courier-card { background: #fff; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 24px rgba(0,0,0,0.07); display: flex; flex-direction: column; }
-.addr-block { flex: 1; margin-bottom: 1.5rem; }
+.courier-card { background: #fff; border-radius: 20px; padding: 2rem 2rem 0; box-shadow: 0 4px 24px rgba(0,0,0,0.07); display: flex; flex-direction: column; overflow: hidden; }
+.addr-block { margin-bottom: 1.5rem; }
 .addr-label { font-size: 0.65rem; font-weight: 800; letter-spacing: 1.5px; opacity: 0.45; margin-bottom: 0.35rem; }
 .addr-street { font-size: 1rem; font-weight: 700; line-height: 1.4; }
 .addr-city { font-size: 0.8rem; opacity: 0.5; margin-top: 0.2rem; }
-.addr-missing { flex: 1; font-size: 0.85rem; opacity: 0.45; }
-.btn-contact { display: flex; align-items: center; justify-content: center; gap: 0.5rem; background: #1a1614; color: #fff; text-decoration: none; padding: 0.85rem 1rem; border-radius: 100px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.3px; transition: transform 0.15s, box-shadow 0.15s; margin-top: auto; }
-.btn-contact:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(26,22,20,0.2); }
+.addr-missing { font-size: 0.85rem; opacity: 0.45; margin-bottom: 1.5rem; }
 
 @media (max-width: 1024px) { .bottom-row { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {

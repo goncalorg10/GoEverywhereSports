@@ -130,6 +130,9 @@
         </div>
       </div>
 
+      <!-- Chat -->
+      <ChatPanel :orderId="order.documentId" />
+
     </template>
 
     <!-- Action bar -->
@@ -154,6 +157,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { orderService, courierService } from '../services/api'
 import { getCourierLocation } from '../utils/courierLocations'
+import ChatPanel from '../components/ChatPanel.vue'
 
 const route  = useRoute()
 const router = useRouter()

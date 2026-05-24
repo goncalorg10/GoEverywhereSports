@@ -130,6 +130,17 @@ export const statsService = {
     publicFetch('/stores?pagination[pageSize]=1')
 }
 
+// ── Messages (chat) ───────────────────────────────────────
+export const messageService = {
+  getMessages: (orderId) =>
+    apiFetch(`/messages?orderId=${orderId}`),
+  sendMessage: (orderId, text) =>
+    apiFetch('/messages', {
+      method: 'POST',
+      body: JSON.stringify({ data: { orderId, text } })
+    })
+}
+
 // ── Addresses ─────────────────────────────────────────────
 export const addressService = {
   getMyAddresses: () => apiFetch('/addresses'),

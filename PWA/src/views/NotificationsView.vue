@@ -80,100 +80,20 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { useNotifications } from '../composables/useNotifications'
 
 const router = useRouter()
-
 const goBack = () => router.go(-1)
 
-// Notificações de exemplo (serão substituídas por dados reais do Strapi)
-const initialNotifications = [
-  {
-    id: 1,
-    type: 'delivery',
-    title: 'Nova entrega atribuída',
-    body: 'Foi-te atribuída uma entrega do DECATHLON para o Porto.',
-    time: 'Agora mesmo',
-    read: false,
-    group: 'Hoje'
-  },
-  {
-    id: 2,
-    type: 'message',
-    title: 'Mensagem do cliente',
-    body: 'João Costa: "Estou em casa, pode subir ao 4.º andar."',
-    time: 'Há 12 min',
-    read: false,
-    group: 'Hoje'
-  },
-  {
-    id: 3,
-    type: 'system',
-    title: 'Entrega confirmada',
-    body: 'A entrega #8492 foi registada com sucesso no sistema.',
-    time: 'Há 1h',
-    read: true,
-    group: 'Hoje'
-  },
-  {
-    id: 4,
-    type: 'delivery',
-    title: 'Nova entrega atribuída',
-    body: 'Foi-te atribuída uma entrega do JD Sports para Lisboa.',
-    time: 'Ontem às 18:30',
-    read: true,
-    group: 'Ontem'
-  },
-  {
-    id: 5,
-    type: 'system',
-    title: 'Avaliação recebida',
-    body: 'O cliente João Costa avaliou a tua entrega com 5 estrelas ⭐',
-    time: 'Ontem às 15:10',
-    read: true,
-    group: 'Ontem'
-  }
-]
+const { notifications, unreadCount, groupedNotifications, markRead, markAllRead, clearAll: clearAllBase } = useNotifications()
 
-const notifications = ref([])
+const hasUnread = computed(() => unreadCount.value > 0)
 
-onMounted(() => {
-  const saved = localStorage.getItem('notifications_data')
-  if (saved) {
-    notifications.value = JSON.parse(saved)
-  } else {
-    // Primeira vez: carrega os mocks e guarda
-    notifications.value = initialNotifications
-    localStorage.setItem('notifications_data', JSON.stringify(initialNotifications))
-  }
-})
-
-// Persistir sempre que houver mudanças
-watch(notifications, (newVal) => {
-  localStorage.setItem('notifications_data', JSON.stringify(newVal))
-}, { deep: true })
-
-const hasUnread = computed(() => notifications.value.some(n => !n.read))
-
-const groupedNotifications = computed(() => {
-  const groups = {}
-  for (const n of notifications.value) {
-    if (!groups[n.group]) groups[n.group] = { label: n.group, items: [] }
-    groups[n.group].items.push(n)
-  }
-  return Object.values(groups)
-})
-
-const markRead = (n) => { n.read = true }
-
-const markAllRead = () => {
-  notifications.value.forEach(n => n.read = true)
-}
-
-const clearAll = () => {
+function clearAll() {
   if (confirm('Tem a certeza que deseja remover todas as notificações?')) {
-    notifications.value = []
+    clearAllBase()
   }
 }
 </script>

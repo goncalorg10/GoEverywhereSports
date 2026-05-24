@@ -13,6 +13,7 @@
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
           </svg>
+          <span v-if="unreadCount > 0" class="notif-badge">{{ unreadCount > 9 ? '9+' : unreadCount }}</span>
         </button>
       </div>
 
@@ -234,11 +235,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { orderService } from '../services/api'
+import { useNotifications } from '../composables/useNotifications'
 
 const router = useRouter()
+const { unreadCount, addNotification } = useNotifications()
 
 const STATUS_LABELS = {
   atribuido:   'Atribuída',
@@ -295,19 +298,52 @@ const todayLabel = computed(() =>
 
 const ACTIVE_STATUSES = ['atribuido', 'em_recolha', 'em_transito', 'no_destino']
 
-async function fetchOrders() {
-  loading.value = true
+// IDs de encomendas 'atribuido' já conhecidas — evita notificar na carga inicial
+const seenAssignedIds = new Set()
+let initialLoadDone = false
+let pollTimer = null
+
+async function fetchOrders(silent = false) {
+  if (!silent) loading.value = true
   try {
     const res = await orderService.getActive()
-    orders.value = (res.data ?? []).filter(o => ACTIVE_STATUSES.includes(o.orderStatus))
+    const fetched = (res.data ?? []).filter(o => ACTIVE_STATUSES.includes(o.orderStatus))
+
+    if (initialLoadDone) {
+      // Detectar encomendas 'atribuido' novas (apareceram após a carga inicial)
+      fetched
+        .filter(o => o.orderStatus === 'atribuido' && !seenAssignedIds.has(o.documentId))
+        .forEach(o => {
+          addNotification(
+            'delivery',
+            'Nova entrega atribuída',
+            `A loja ${o.store?.name ?? '—'} tem uma nova entrega para ti.`
+          )
+        })
+    }
+
+    // Registar todas as 'atribuido' actuais como vistas
+    fetched
+      .filter(o => o.orderStatus === 'atribuido')
+      .forEach(o => seenAssignedIds.add(o.documentId))
+
+    initialLoadDone = true
+    orders.value = fetched
   } catch (e) {
     console.error('Erro ao carregar entregas:', e)
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
 
-onMounted(fetchOrders)
+onMounted(async () => {
+  await fetchOrders()
+  pollTimer = setInterval(() => fetchOrders(true), 10000)
+})
+
+onUnmounted(() => {
+  if (pollTimer) clearInterval(pollTimer)
+})
 </script>
 
 <style scoped>
@@ -349,6 +385,7 @@ onMounted(fetchOrders)
 }
 
 .notif-btn {
+  position: relative;
   width: 44px; height: 44px; padding: 0;
   background: rgba(234,207,168,0.1);
   border: 1px solid rgba(234,207,168,0.18);
@@ -358,6 +395,21 @@ onMounted(fetchOrders)
   transition: background 0.2s;
 }
 .notif-btn:hover { background: rgba(234,207,168,0.18); }
+
+.notif-badge {
+  position: absolute;
+  top: -3px; right: -3px;
+  min-width: 17px; height: 17px;
+  background: #EF4444;
+  color: #fff;
+  border-radius: 99px;
+  font-size: 9px;
+  font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 4px;
+  border: 2px solid #2C1A0E;
+  pointer-events: none;
+}
 
 .hero-status-row {
   display: flex;

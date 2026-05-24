@@ -124,6 +124,17 @@ export const orderService = {
     })
 }
 
+// ── Messages (chat) ───────────────────────────────────────
+export const messageService = {
+  getMessages: (orderId) =>
+    apiFetch(`/messages?orderId=${orderId}`),
+  sendMessage: (orderId, text) =>
+    apiFetch('/messages', {
+      method: 'POST',
+      body: JSON.stringify({ data: { orderId, text } })
+    })
+}
+
 // ── Products ──────────────────────────────────────────────
 export const productService = {
   getOne: (documentId) =>
