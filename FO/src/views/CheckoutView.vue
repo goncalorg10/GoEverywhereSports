@@ -80,6 +80,8 @@ const distanceKm = ref(5.2)
 const routeDurationMin = ref(0) // Real driving time from OSRM
 const routeFound = ref(false)
 
+const ultraAvailable = computed(() => distanceKm.value < 10)
+
 const currentPriority = computed(() => priorities.find(p => p.id === selectedPriority.value) || priorities[0])
 const deliveryCost = computed(() => currentPriority.value.fixed + currentPriority.value.perKm * distanceKm.value)
 const totalCost = computed(() => cartSubtotal.value + deliveryCost.value)
@@ -123,7 +125,7 @@ async function confirmOrder() {
         orderItemService.create({
           order: orderDocumentId,
           product: item.productId,
-          ...(item.variantId ? { variant: item.variantId } : {}),
+          ...(item.variantId ? { variant: { connect: [item.variantId] } } : {}),
           quantity: item.quantity,
           unitPrice: item.price
         })
@@ -196,6 +198,10 @@ async function updateRoute() {
         distanceKm.value = parseFloat((route.distance / 1000).toFixed(1))
         routeDurationMin.value = Math.ceil(route.duration / 60)
         routeFound.value = true
+
+        if (distanceKm.value >= 10 && selectedPriority.value === 'ultra') {
+          selectedPriority.value = 'flash'
+        }
 
         const latLngs = coords.map(c => [c[1], c[0]])
 
@@ -330,17 +336,19 @@ async function updateRoute() {
               v-for="p in priorities"
               :key="p.id"
               class="priority-card"
-              :class="[p.style, { active: selectedPriority === p.id }]"
+              :class="[p.style, { active: selectedPriority === p.id, 'p-disabled': p.id === 'ultra' && !ultraAvailable }]"
+              :disabled="p.id === 'ultra' && !ultraAvailable"
               @click="selectedPriority = p.id"
             >
               <span class="p-label">{{ p.label }}</span>
               <span class="p-time">{{ p.time }}</span>
               <span class="p-price">{{ p.price }}</span>
+              <span v-if="p.id === 'ultra' && !ultraAvailable" class="p-unavail">só &lt; 10 km</span>
             </button>
           </div>
 
-          <div v-if="selectedPriority === 'ultra'" class="info-alert">
-            <strong>A prioridade Ultra está disponível apenas num raio de 10km.</strong> (Distância atual: {{ distanceKm.toFixed(1) }}km)
+          <div v-if="!ultraAvailable && routeFound" class="info-alert info-alert--warn">
+            <strong>Ultra indisponível</strong> — esta prioridade só está disponível para distâncias inferiores a 10 km. A distância atual é {{ distanceKm.toFixed(1) }} km.
           </div>
         </section>
 
@@ -755,6 +763,21 @@ async function updateRoute() {
   margin-top: auto;
 }
 
+.p-unavail {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-top: auto;
+}
+
+.priority-card.p-disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  filter: grayscale(40%);
+}
+
 .info-alert {
   background-color: var(--color-surface);
   padding: 0.85rem 1rem;
@@ -762,6 +785,13 @@ async function updateRoute() {
   font-size: 0.8rem;
   margin-top: 1rem;
   opacity: 0.85;
+}
+
+.info-alert--warn {
+  background-color: #fef3c7;
+  border: 1px solid #fcd34d;
+  opacity: 1;
+  color: #92400e;
 }
 
 /* Payment */

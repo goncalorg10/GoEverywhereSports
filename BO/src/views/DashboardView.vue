@@ -89,8 +89,8 @@
               <span class="legend-label">Concluído</span>
             </div>
             <div class="legend-item">
-              <div class="legend-dot" style="background:#6B4B9A"></div>
-              <span class="legend-label legend-label--purple">Trocado</span>
+              <div class="legend-dot" style="background:#7A6B3C"></div>
+              <span class="legend-label legend-label--amber">Trocado</span>
             </div>
             <div class="legend-item">
               <div class="legend-dot" style="background:#EACFA8"></div>
@@ -239,7 +239,7 @@ const activePct = computed(() => Math.max(0, 100 - donePct.value - exchangedPct.
 
 const statusChartData = computed(() => ({
   labels: ['Concluído', 'Trocado', 'Em Curso', 'Pendente', 'Cancelado/Rejeitado'],
-  datasets: [{ backgroundColor: ['#2D241C', '#6B4B9A', '#EACFA8', '#C4701F', '#7C2E2E'], borderWidth: 0, data: [donePct.value, exchangedPct.value, activePct.value, pendingPct.value, cancelPct.value], cutout: '75%' }]
+  datasets: [{ backgroundColor: ['#2D241C', '#7A6B3C', '#EACFA8', '#C4701F', '#7C2E2E'], borderWidth: 0, data: [donePct.value, exchangedPct.value, activePct.value, pendingPct.value, cancelPct.value], cutout: '75%' }]
 }))
 
 const volumeChartData = ref({
@@ -373,7 +373,7 @@ onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 .kpi-card--g5 { background: linear-gradient(135deg, #9B8878, #7A6A5C); }
 .kpi-card--g6 { background: linear-gradient(135deg, #F0EBE3, #E2D9CE); }
 .kpi-card--g7 { background: linear-gradient(135deg, #5C1F1F, #7C2E2E); }
-.kpi-card--g8 { background: linear-gradient(135deg, #3B2A5C, #6B4B9A); }
+.kpi-card--g8 { background: linear-gradient(135deg, #4A3E1A, #7A6B3C); }
 .kpi-watermark { position: absolute; bottom: -8px; right: -8px; width: 68px; height: 68px; opacity: 0.1; pointer-events: none; }
 .kpi-watermark svg { width: 100%; height: 100%; }
 .kpi-label { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem; }
@@ -405,7 +405,7 @@ onUnmounted(() => { if (dashMap) { dashMap.remove(); dashMap = null } })
 .legend-label--muted { color: #9C7F59; }
 .legend-label--orange { color: #C4701F; }
 .legend-label--red   { color: #7C2E2E; }
-.legend-label--purple { color: #6B4B9A; }
+.legend-label--amber  { color: #7A6B3C; }
 .priority-list { display: flex; flex-direction: column; gap: 0.875rem; flex: 1; justify-content: center; }
 .priority-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 0.25rem; }
 .priority-name { font-size: 0.625rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #2D241C; }

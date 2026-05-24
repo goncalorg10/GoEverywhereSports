@@ -207,6 +207,28 @@ export default factories.createCoreController('api::order.order' as any, ({ stra
         documentId: id,
         data: updateData
       })
+
+      // Decrementa stock das variantes ao entregar
+      if (orderStatus === 'entregue') {
+        try {
+          const orderWithItems = await strapi.documents('api::order.order').findOne({
+            documentId: id,
+            populate: { items: { populate: { variant: true } } }
+          })
+          for (const item of (orderWithItems?.items || [])) {
+            if (!item.variant?.documentId) continue
+            const newStock = Math.max(0, (item.variant.stock ?? 0) - (item.quantity ?? 1))
+            await strapi.documents('api::product-variant.product-variant').update({
+              documentId: item.variant.documentId,
+              data: { stock: newStock }
+            })
+          }
+        } catch (e) {
+          strapi.log.error('Erro ao decrementar stock após entrega:', e)
+          console.error('[stock] error:', e)
+        }
+      }
+
       return { data: updated }
     }
 

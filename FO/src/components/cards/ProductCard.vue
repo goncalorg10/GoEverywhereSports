@@ -1,5 +1,5 @@
 <script setup>
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { defineProps, ref } from 'vue'
 import { addToCart } from '@/stores/cart'
 
@@ -10,19 +10,34 @@ const props = defineProps({
   index: { type: Number, default: 0 }
 })
 
+const router = useRouter()
 const staggerClass = `stagger-${(props.index % 5) + 1}`
 const justAdded = ref(false)
 
 function handleAdd(e) {
   e.preventDefault()
   e.stopPropagation()
+
+  const variants = props.product.variants ?? []
+  const hasSizes = variants.some(v => v.size !== null && v.size !== '')
+
+  // Products with sized variants require size selection — go to product page
+  if (hasSizes) {
+    router.push(`/lojas/${props.storeId}/produto/${props.product.documentId ?? props.product.id}`)
+    return
+  }
+
+  // Pick the first variant with stock, or just the first variant
+  const variant = variants.find(v => v.stock > 0) ?? variants[0] ?? null
+
   addToCart({
     storeId: props.storeId,
     storeName: props.storeName || props.storeId,
-    productId: props.product.id,
+    productId: props.product.documentId ?? props.product.id,
     name: props.product.name,
     image: props.product.image,
     price: props.product.price,
+    variantId: variant?.documentId ?? null,
     quantity: 1
   })
   justAdded.value = true

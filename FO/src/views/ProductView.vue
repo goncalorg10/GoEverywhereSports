@@ -29,7 +29,7 @@ onMounted(async () => {
     product.value = productRes.data ?? productRes
     store.value = (storeRes.data ?? [])[0] ?? null
 
-    if (hasSizes.value) {
+    if (variants.value.length > 0) {
       selectedVariant.value = variants.value.find(v => v.stock > 0) ?? variants.value[0]
     }
   } catch (e) {

@@ -1,5 +1,5 @@
 <template>
-  <div class="chat-panel">
+  <div class="chat-panel" :class="{ 'chat-panel--open': open }">
 
     <!-- Toggle header -->
     <button class="chat-toggle" @click="open = !open">

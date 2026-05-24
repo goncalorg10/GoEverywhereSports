@@ -19,6 +19,11 @@ const router = createRouter({
       meta: { public: true }
     },
     {
+      path: '/auth/google/callback',
+      component: () => import('../views/GoogleCallbackView.vue'),
+      meta: { public: true }
+    },
+    {
       path: '/',
       component: AppLayout,
       meta: { requiresAuth: true },

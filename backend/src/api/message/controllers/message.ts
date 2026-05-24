@@ -14,7 +14,7 @@ async function resolveUser(ctx: any, strapi: any) {
   if (!authHeader.startsWith('Bearer ')) return null
   const token = authHeader.slice(7)
   try {
-    const jwtService = strapi.plugins['users-permissions'].services.jwt
+    const jwtService = strapi.plugin('users-permissions').service('jwt')
     const { id } = await jwtService.verify(token)
     return await strapi.query('plugin::users-permissions.user').findOne({
       where: { id: Number(id) },

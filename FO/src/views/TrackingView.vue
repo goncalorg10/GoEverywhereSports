@@ -39,7 +39,7 @@ const currentStatusLabel = computed(() =>
 )
 
 const tlStep = computed(() => {
-  const map = { pendente: 0, confirmado: 0, atribuido: 1, em_recolha: 2, em_transito: 3, no_destino: 4, entregue: 5, cancelado: -1, rejeitado: -1 }
+  const map = { pendente: 0, confirmado: 1, atribuido: 2, em_recolha: 3, em_transito: 4, no_destino: 5, entregue: 6, cancelado: -1, rejeitado: -1 }
   return map[activeOrder.value?.orderStatus] ?? 0
 })
 
@@ -213,7 +213,7 @@ watch(activeOrder, async (order, prev) => {
   if (mapInstance) { mapInstance.remove(); mapInstance = null }
   await initMap(order)
   // Polling para sincronizar posição do courier e detectar mudanças de estado
-  if (['confirmado', 'atribuido', 'em_recolha', 'em_transito', 'no_destino'].includes(order.orderStatus)) {
+  if (['pendente', 'confirmado', 'atribuido', 'em_recolha', 'em_transito', 'no_destino'].includes(order.orderStatus)) {
     pollingInterval = setInterval(async () => {
       try {
         const res = await orderService.getOne(activeOrder.value?.documentId)
@@ -443,31 +443,33 @@ onUnmounted(() => {
         Outras encomendas
       </button>
 
-      <!-- Metrics -->
-      <div class="metric-strip">
-        <div class="metric">
-          <span class="metric-label">Tempo Inicial</span>
-          <span class="metric-value">{{ activeOrder.etaMinutes || '—' }}<small v-if="activeOrder.etaMinutes">min</small></span>
+      <!-- Métricas + Chat -->
+      <div :class="['top-section', { 'top-section--chat': activeOrder.courier }]">
+        <div class="metrics-grid">
+          <div class="mc">
+            <span class="mc-label">Tempo Inicial</span>
+            <span class="mc-value">{{ activeOrder.etaMinutes || '—' }}<small v-if="activeOrder.etaMinutes"> min</small></span>
+          </div>
+          <div class="mc">
+            <span class="mc-label">Distância</span>
+            <span class="mc-value">{{ (activeOrder.totalDistanceKm ?? activeOrder.distanceKm)?.toFixed(1) || '—' }}<small v-if="activeOrder.totalDistanceKm ?? activeOrder.distanceKm"> km</small></span>
+          </div>
+          <div class="mc mc--highlight">
+            <span class="mc-label">Tempo Restante</span>
+            <span class="mc-value">{{ (activeOrder.currentEta ?? activeOrder.etaMinutes) || '—' }}<small v-if="activeOrder.currentEta ?? activeOrder.etaMinutes"> min</small></span>
+          </div>
+          <div class="mc">
+            <span class="mc-label">Prioridade</span>
+            <span class="mc-value mc-value--sm">{{ activeOrder.priority?.toUpperCase() || '—' }}</span>
+          </div>
+          <div class="mc">
+            <span class="mc-label">Total</span>
+            <span class="mc-value mc-value--sm">{{ fmt(activeOrder.total) }}</span>
+          </div>
         </div>
-        <div class="metric-sep"></div>
-        <div class="metric">
-          <span class="metric-label">Distância Total</span>
-          <span class="metric-value">{{ (activeOrder.totalDistanceKm ?? activeOrder.distanceKm)?.toFixed(1) || '—' }}<small v-if="activeOrder.totalDistanceKm ?? activeOrder.distanceKm">km</small></span>
-        </div>
-        <div class="metric-sep"></div>
-        <div class="metric highlight">
-          <span class="metric-label">Tempo Restante</span>
-          <span class="metric-value">{{ (activeOrder.currentEta ?? activeOrder.etaMinutes) || '—' }}<small v-if="activeOrder.currentEta ?? activeOrder.etaMinutes">min</small></span>
-        </div>
-        <div class="metric-sep"></div>
-        <div class="metric">
-          <span class="metric-label">Prioridade</span>
-          <span class="metric-value speed-val">{{ activeOrder.priority?.toUpperCase() || '—' }}</span>
-        </div>
-        <div class="metric-sep"></div>
-        <div class="metric">
-          <span class="metric-label">Total</span>
-          <span class="metric-value speed-val">{{ fmt(activeOrder.total) }}</span>
+
+        <div v-if="activeOrder.courier" class="chat-float-anchor">
+          <ChatPanel :orderId="activeOrder.documentId" />
         </div>
       </div>
 
@@ -483,73 +485,90 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- Bottom row -->
+      <!-- Bottom row: timeline | address+chat -->
       <div class="bottom-row">
         <!-- Timeline -->
         <div class="timeline-card">
           <h3 class="card-label">ESTADO DA ENTREGA</h3>
           <div class="timeline">
+            <!-- 1. Encomenda realizada (pendente) — sempre concluído -->
             <div class="tl-step" :class="{ done: tlStep >= 0 }">
               <div class="tl-dot">
                 <svg v-if="tlStep >= 0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>1</span>
               </div>
-              <div class="tl-content"><p class="tl-title">Pedido confirmado</p><p class="tl-time">{{ formatDate(activeOrder.createdAt) }}</p></div>
+              <div class="tl-content"><p class="tl-title">Encomenda realizada</p><p class="tl-time">{{ formatDate(activeOrder.createdAt) }}</p></div>
             </div>
 
             <div class="tl-line" :class="{ done: tlStep >= 1 }"></div>
 
+            <!-- 2. Encomenda confirmada (confirmado) — aceite no BO -->
             <div class="tl-step" :class="{ done: tlStep >= 2, active: tlStep === 1 }">
               <div class="tl-dot">
                 <svg v-if="tlStep >= 2" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>2</span>
               </div>
-              <div class="tl-content"><p class="tl-title">Estafeta atribuído</p><p class="tl-time">—</p></div>
+              <div class="tl-content"><p class="tl-title">Encomenda confirmada</p><p class="tl-time">—</p></div>
             </div>
 
             <div class="tl-line" :class="{ done: tlStep >= 2, active: tlStep === 2 }"></div>
 
+            <!-- 3. Estafeta atribuído (atribuido) -->
             <div class="tl-step" :class="{ done: tlStep >= 3, active: tlStep === 2 }">
               <div class="tl-dot">
                 <svg v-if="tlStep >= 3" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>3</span>
               </div>
-              <div class="tl-content"><p class="tl-title">Recolha na loja</p><p class="tl-time">—</p></div>
+              <div class="tl-content"><p class="tl-title">Estafeta atribuído</p><p class="tl-time">—</p></div>
             </div>
 
             <div class="tl-line" :class="{ done: tlStep >= 3, active: tlStep === 3 }"></div>
 
+            <!-- 4. Recolha na loja (em_recolha) -->
             <div class="tl-step" :class="{ done: tlStep >= 4, active: tlStep === 3 }">
               <div class="tl-dot">
                 <svg v-if="tlStep >= 4" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>4</span>
               </div>
-              <div class="tl-content"><p class="tl-title">Em trânsito</p><p class="tl-time">{{ tlStep === 3 ? ((activeOrder.currentEta ?? activeOrder.etaMinutes) + ' min') : '—' }}</p></div>
+              <div class="tl-content"><p class="tl-title">Recolha na loja</p><p class="tl-time">—</p></div>
             </div>
 
             <div class="tl-line" :class="{ done: tlStep >= 4, active: tlStep === 4 }"></div>
 
+            <!-- 5. Em trânsito (em_transito) -->
             <div class="tl-step" :class="{ done: tlStep >= 5, active: tlStep === 4 }">
               <div class="tl-dot">
                 <svg v-if="tlStep >= 5" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>5</span>
               </div>
-              <div class="tl-content"><p class="tl-title" :class="{ muted: tlStep < 4 }">No destino</p><p class="tl-time" :class="{ muted: tlStep < 4 }">{{ tlStep === 4 ? 'Chegou' : '—' }}</p></div>
+              <div class="tl-content"><p class="tl-title">Em trânsito</p><p class="tl-time">{{ tlStep === 4 ? ((activeOrder.currentEta ?? activeOrder.etaMinutes) + ' min') : '—' }}</p></div>
             </div>
 
-            <div class="tl-line" :class="{ done: tlStep >= 5 }"></div>
+            <div class="tl-line" :class="{ done: tlStep >= 5, active: tlStep === 5 }"></div>
 
-            <div class="tl-step" :class="{ done: tlStep >= 5 }">
+            <!-- 6. No destino (no_destino) -->
+            <div class="tl-step" :class="{ done: tlStep >= 6, active: tlStep === 5 }">
               <div class="tl-dot">
-                <svg v-if="tlStep >= 5" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <svg v-if="tlStep >= 6" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
                 <span v-else>6</span>
               </div>
-              <div class="tl-content"><p class="tl-title" :class="{ muted: tlStep < 5 }">Entregue</p><p class="tl-time" :class="{ muted: tlStep < 5 }">{{ tlStep >= 5 ? '✓' : '—' }}</p></div>
+              <div class="tl-content"><p class="tl-title" :class="{ muted: tlStep < 5 }">No destino</p><p class="tl-time" :class="{ muted: tlStep < 5 }">{{ tlStep === 5 ? 'Chegou' : '—' }}</p></div>
+            </div>
+
+            <div class="tl-line" :class="{ done: tlStep >= 6 }"></div>
+
+            <!-- 7. Entregue -->
+            <div class="tl-step" :class="{ done: tlStep >= 6 }">
+              <div class="tl-dot">
+                <svg v-if="tlStep >= 6" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                <span v-else>7</span>
+              </div>
+              <div class="tl-content"><p class="tl-title" :class="{ muted: tlStep < 6 }">Entregue</p><p class="tl-time" :class="{ muted: tlStep < 6 }">{{ tlStep >= 6 ? '✓' : '—' }}</p></div>
             </div>
           </div>
         </div>
 
-        <!-- Morada de entrega + chat -->
+        <!-- Morada de entrega -->
         <div class="courier-card">
           <h3 class="card-label">MORADA DE ENTREGA</h3>
           <div v-if="activeOrder.deliveryAddress" class="addr-block">
@@ -560,11 +579,6 @@ onUnmounted(() => {
             </p>
           </div>
           <p v-else class="addr-missing">Sem morada registada.</p>
-          <!-- Chat disponível a partir do momento em que o estafeta é atribuído -->
-          <ChatPanel
-            v-if="activeOrder.courier"
-            :orderId="activeOrder.documentId"
-          />
         </div>
       </div>
     </div>
@@ -706,16 +720,92 @@ onUnmounted(() => {
 .pk-arrow { color: rgba(255,255,255,0.22); display: flex; align-items: center; transition: color 0.2s, transform 0.2s; }
 .picker-card:hover .pk-arrow { color: rgba(255,255,255,0.65); transform: translateX(3px); }
 
-/* Metrics */
-.metric-strip { display: flex; align-items: stretch; background: #fff; border-radius: 20px; overflow: hidden; margin-bottom: 1.25rem; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
-.metric { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.35rem 0.75rem; text-align: center; }
-.metric-sep { width: 1px; background: rgba(0,0,0,0.07); margin: 0.75rem 0; }
-.metric-label { font-size: 0.5rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.4; margin-bottom: 0.3rem; }
-.metric-value { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
-.metric-value small { font-size: 0.65rem; font-weight: 700; opacity: 0.45; margin-left: 2px; }
-.speed-val { font-size: 1rem; letter-spacing: -0.01em; }
-.metric.highlight { background: #1a1614; color: #fff; flex: 1.2; border-radius: 16px; margin: -2px; z-index: 2; box-shadow: 0 0 0 2px #fff inset; }
-.metric.highlight .metric-label { color: rgba(255,255,255,0.5); opacity: 1; }
+/* Top section: métricas + chat lado a lado */
+.top-section { margin-bottom: 1.25rem; }
+.top-section--chat {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+/* Métricas */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.75rem;
+}
+.mc {
+  background: #fff;
+  border-radius: 18px;
+  padding: 1.1rem 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.3rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+}
+.mc--highlight {
+  background: #1a1614;
+  color: #fff;
+  box-shadow: 0 8px 28px rgba(26,22,20,0.22);
+}
+.mc-label {
+  font-size: 0.48rem;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  opacity: 0.38;
+}
+.mc--highlight .mc-label { opacity: 0.55; }
+.mc-value {
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.mc-value small { font-size: 0.55rem; font-weight: 700; opacity: 0.45; margin-left: 1px; }
+.mc-value--sm { font-size: 0.9rem; letter-spacing: 0.3px; }
+
+/* Chat flutuante — mesma altura que as métricas, body flutua sobre o mapa */
+.chat-float-anchor {
+  position: relative;
+  z-index: 500;
+  height: 100%;
+}
+.chat-float-anchor :deep(.chat-panel) {
+  margin-top: 0;
+  height: 100%;
+  border-radius: 18px;
+  border-color: rgba(0,0,0,0.07);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+  overflow: visible;
+}
+.chat-float-anchor :deep(.chat-toggle) {
+  padding: 0.9rem 1.1rem;
+  border-radius: 18px;
+  height: 100%;
+  box-sizing: border-box;
+}
+/* Quando aberto: toggle perde raio inferior, body ganha raio inferior */
+.chat-float-anchor :deep(.chat-panel--open .chat-toggle) {
+  border-radius: 18px 18px 0 0;
+}
+.chat-float-anchor :deep(.chat-body) {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-top: none;
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.14);
+  z-index: 1;
+}
+.chat-float-anchor :deep(.msgs) { height: 220px; }
 
 /* Map */
 .map-card { background: #fff; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.07); margin-bottom: 1.25rem; }
@@ -726,14 +816,14 @@ onUnmounted(() => {
 .eta-unit { font-size: 0.6rem; font-weight: 700; opacity: 0.55; }
 
 /* Bottom row */
-.bottom-row { display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem; }
-.card-label { font-size: 0.55rem; font-weight: 800; letter-spacing: 2px; opacity: 0.35; margin-bottom: 1.5rem; }
+.bottom-row { display: grid; grid-template-columns: 1fr 260px; gap: 1.25rem; align-items: stretch; }
+.card-label { font-size: 0.5rem; font-weight: 800; letter-spacing: 2px; opacity: 0.3; margin-bottom: 1rem; }
 
 /* Timeline */
-.timeline-card { background: #fff; border-radius: 20px; padding: 2rem; box-shadow: 0 4px 24px rgba(0,0,0,0.07); }
+.timeline-card { background: #fff; border-radius: 20px; padding: 1.5rem 1.75rem; box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
 .timeline { display: flex; align-items: flex-start; justify-content: space-between; }
 .tl-step { display: flex; flex-direction: column; align-items: center; flex: 1; text-align: center; position: relative; z-index: 2; }
-.tl-dot { position: relative; overflow: visible; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #f0ede8; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; color: rgba(0,0,0,0.3); margin-bottom: 0.6rem; transition: background 0.4s ease, color 0.4s ease; }
+.tl-dot { position: relative; overflow: visible; width: 2rem; height: 2rem; border-radius: 50%; background: #f0ede8; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; font-weight: 800; color: rgba(0,0,0,0.3); margin-bottom: 0.45rem; transition: background 0.4s ease, color 0.4s ease; }
 .tl-step.done .tl-dot { background: #1a1614; color: #fff; }
 .tl-step.active .tl-dot { background: #1a1614; color: #fff; }
 .tl-step.active .tl-dot::before {
@@ -749,35 +839,33 @@ onUnmounted(() => {
   0%   { transform: scale(1);   opacity: 0.7; }
   100% { transform: scale(2.4); opacity: 0; }
 }
-.tl-title { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.3px; margin-bottom: 0.15rem; }
-.tl-time { font-size: 0.6rem; font-weight: 600; opacity: 0.35; }
-.tl-title.muted, .tl-time.muted { opacity: 0.28; }
-.tl-line { flex: 1; height: 2px; background: #eae6e1; margin: 0 -12px; position: relative; top: 1.375rem; z-index: 1; transition: background 0.5s; }
+.tl-title { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.2px; margin-bottom: 0.1rem; }
+.tl-time { font-size: 0.5rem; font-weight: 600; opacity: 0.3; }
+.tl-title.muted, .tl-time.muted { opacity: 0.22; }
+.tl-line { flex: 1; height: 2px; background: #eae6e1; margin: 0 -8px; position: relative; top: 1rem; z-index: 1; transition: background 0.5s; }
 .tl-line.done { background: #1a1614; }
 .tl-line.active { background: linear-gradient(90deg, #c94a0c 50%, #eae6e1 50%); }
 
-/* Delivery address card */
-.courier-card { background: #fff; border-radius: 20px; padding: 2rem 2rem 0; box-shadow: 0 4px 24px rgba(0,0,0,0.07); display: flex; flex-direction: column; overflow: hidden; }
-.addr-block { margin-bottom: 1.5rem; }
-.addr-label { font-size: 0.65rem; font-weight: 800; letter-spacing: 1.5px; opacity: 0.45; margin-bottom: 0.35rem; }
-.addr-street { font-size: 1rem; font-weight: 700; line-height: 1.4; }
-.addr-city { font-size: 0.8rem; opacity: 0.5; margin-top: 0.2rem; }
-.addr-missing { font-size: 0.85rem; opacity: 0.45; margin-bottom: 1.5rem; }
+/* Delivery address card — mesma altura que a timeline */
+.courier-card { background: #fff; border-radius: 20px; padding: 1.5rem; box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
+.addr-block { margin-bottom: 0; }
+.addr-label { font-size: 0.55rem; font-weight: 800; letter-spacing: 1.5px; opacity: 0.4; margin-bottom: 0.3rem; }
+.addr-street { font-size: 0.9rem; font-weight: 700; line-height: 1.4; }
+.addr-city { font-size: 0.75rem; opacity: 0.5; margin-top: 0.15rem; }
+.addr-missing { font-size: 0.8rem; opacity: 0.4; }
 
 @media (max-width: 1024px) { .bottom-row { grid-template-columns: 1fr; } }
 @media (max-width: 900px) {
-  .metric-strip { flex-wrap: wrap; }
-  .metric { min-width: 45%; }
-  .metric-sep { display: none; }
-  .metric.highlight { margin: 0; border-radius: 12px; flex: 1 0 45%; }
+  .metrics-grid { grid-template-columns: repeat(3, 1fr); }
   .map-wrapper { height: 300px; }
 }
 @media (max-width: 600px) {
+  .metrics-grid { grid-template-columns: repeat(2, 1fr); }
   .hero-title { font-size: 2rem; }
   .picker-grid { grid-template-columns: 1fr; }
-  .timeline-card { padding: 1.5rem; }
-  .timeline { flex-direction: column; gap: 0.75rem; align-items: flex-start; }
-  .tl-step { flex-direction: row; width: 100%; text-align: left; gap: 0.75rem; }
+  .timeline-card { padding: 1.25rem; }
+  .timeline { flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+  .tl-step { flex-direction: row; width: 100%; text-align: left; gap: 0.65rem; }
   .tl-dot { margin-bottom: 0; flex-shrink: 0; }
   .tl-line { display: none; }
 }

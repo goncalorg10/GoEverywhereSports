@@ -4,22 +4,18 @@
     <!-- Hero -->
     <div class="hero">
       <div class="hero-texture" aria-hidden="true"></div>
-      <div class="hero-top">
+      <div class="hero-body">
         <img :src="logoUrl" alt="GoEverywhere Sports" class="logo" />
-      </div>
-      <div class="hero-center">
-        <span class="hero-pill">Portal do Estafeta</span>
+        <h2 class="brand-name">GoEverywhere Sports</h2>
+        <span class="hero-badge">Portal do Estafeta</span>
       </div>
     </div>
 
     <!-- Card -->
     <div class="card">
-
-      <div class="card-top">
-        <div class="card-titles">
-          <h1 class="title">Iniciar Sessão</h1>
-          <p class="subtitle">Bem-vindo de volta</p>
-        </div>
+      <div class="card-titles">
+        <h1 class="title">Iniciar Sessão</h1>
+        <p class="subtitle">Acede à tua conta de estafeta</p>
       </div>
 
       <form @submit.prevent="handleLogin" class="form">
@@ -54,7 +50,7 @@
         </div>
 
         <button type="submit" class="btn-submit" :disabled="loading">
-          {{ loading ? 'A entrar…' : 'Iniciar Sessão' }}
+          <span>{{ loading ? 'A entrar…' : 'Iniciar Sessão' }}</span>
           <svg v-if="!loading" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         </button>
 
@@ -142,83 +138,79 @@ const handleLogin = async () => {
 /* ── Hero ──────────────────────────────────────────────────── */
 .hero {
   position: relative;
-  background: linear-gradient(170deg, #1a0d06 0%, #2C1A0E 45%, #3d2514 100%);
-  padding: 36px 18px 32px;
+  background: linear-gradient(160deg, #1a0d06 0%, #2C1A0E 50%, #3d2514 100%);
+  padding: 56px 24px 64px;
   overflow: hidden;
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  gap: 0;
+  align-items: center;
+  justify-content: center;
 }
 
 .hero-texture {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(234,207,168,0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(234,207,168,0.05) 1px, transparent 1px);
-  background-size: 32px 32px;
+    linear-gradient(rgba(234,207,168,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(234,207,168,0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
   pointer-events: none;
-  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.6) 40%, rgba(0,0,0,0.8) 100%);
+  mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.5) 0%, transparent 75%);
 }
 
-.hero-top {
+.hero-body {
   position: relative;
   z-index: 1;
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
 }
 
 .logo {
-  width: 80px;
+  width: 72px;
   height: auto;
   filter: brightness(0) invert(1);
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
-.hero-center {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex: 1;
-  padding: 24px 0 4px;
+.brand-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(234,207,168,0.55);
 }
 
-.hero-pill {
-  font-size: 16px;
+.hero-badge {
+  font-size: 15px;
   font-weight: 800;
-  letter-spacing: 1px;
-  color: rgba(234,207,168,0.85);
-  border: 1px solid rgba(234,207,168,0.25);
+  letter-spacing: 0.5px;
+  color: #EACFA8;
+  border: 1px solid rgba(234,207,168,0.2);
   border-radius: 99px;
-  padding: 12px 28px;
-  background: rgba(234,207,168,0.07);
+  padding: 10px 24px;
+  background: rgba(234,207,168,0.06);
+  margin-top: 4px;
 }
 
 /* ── Card ──────────────────────────────────────────────────── */
 .card {
   flex: 1;
   background: #FDFAF6;
-  border-radius: 24px 24px 0 0;
-  margin-top: -20px;
-  padding: 32px 28px 40px;
+  border-radius: 28px 28px 0 0;
+  margin-top: -28px;
+  padding: 36px 28px 40px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 28px;
-  box-shadow: 0 -4px 24px rgba(44,26,14,0.08);
+  gap: 32px;
+  box-shadow: 0 -8px 32px rgba(44,26,14,0.1);
 }
 
-.card-top {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-}
+.card-titles { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
 
 .title {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.5px;
@@ -227,13 +219,12 @@ const handleLogin = async () => {
 
 .subtitle {
   font-size: 14px;
-  color: #8C7B6B;
+  color: #9C8E82;
   font-weight: 500;
-  margin-top: 6px;
 }
 
 /* ── Form ──────────────────────────────────────────────────── */
-.form { display: flex; flex-direction: column; gap: 16px; }
+.form { display: flex; flex-direction: column; gap: 18px; }
 
 .error-banner {
   display: flex;
@@ -243,18 +234,18 @@ const handleLogin = async () => {
   color: #B91C1C;
   font-size: 13px;
   font-weight: 600;
-  padding: 11px 14px;
+  padding: 12px 14px;
   border-radius: 12px;
 }
 
-.field { display: flex; flex-direction: column; gap: 7px; }
+.field { display: flex; flex-direction: column; gap: 8px; }
 
 .field-label {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: #8C7B6B;
+  color: #9C8E82;
 }
 
 .input-wrap {
@@ -266,24 +257,24 @@ const handleLogin = async () => {
 .input-icon {
   position: absolute;
   left: 16px;
-  color: #B2A9A0;
+  color: #C4BAB0;
   pointer-events: none;
 }
 
 .input-wrap input {
   width: 100%;
-  background: #F0EDE8;
+  background: #F2EEE8;
   border: 1.5px solid transparent;
-  border-radius: 14px;
-  padding: 15px 15px 15px 44px;
+  border-radius: 16px;
+  padding: 16px 16px 16px 46px;
   font-size: 15px;
   color: #1A1208;
   font-family: inherit;
   transition: border-color 0.18s, background 0.18s;
 }
 
-.input-wrap input.has-right { padding-right: 44px; }
-.input-wrap input::placeholder { color: #C4BDB6; }
+.input-wrap input.has-right { padding-right: 46px; }
+.input-wrap input::placeholder { color: #C8C0B8; }
 .input-wrap input:focus {
   outline: none;
   border-color: #2C1A0E;
@@ -295,12 +286,12 @@ const handleLogin = async () => {
   right: 13px;
   background: none;
   border: none;
-  padding: 4px;
+  padding: 6px;
   cursor: pointer;
-  color: #B2A9A0;
+  color: #C4BAB0;
   display: flex;
   align-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
   transition: color 0.15s;
 }
 .eye-btn:hover { color: #2C1A0E; }
@@ -311,7 +302,7 @@ const handleLogin = async () => {
   background: #2C1A0E;
   color: #EACFA8;
   border: none;
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 18px 22px;
   font-size: 15px;
   font-weight: 800;
@@ -320,8 +311,8 @@ const handleLogin = async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 4px;
   letter-spacing: 0.2px;
+  margin-top: 24px;
   transition: background 0.18s, transform 0.15s;
 }
 
@@ -335,10 +326,11 @@ const handleLogin = async () => {
 /* ── Footer ────────────────────────────────────────────────── */
 .card-footer {
   text-align: center;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: #C4BDB6;
+  color: #C8C0B8;
+  margin-top: auto;
 }
 </style>
